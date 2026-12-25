@@ -1,7 +1,6 @@
-# Preksha (प्रेक्षा) — project handover and working agreement
+# Preksha - working agreement and product scope
 
-> Financial foresight, in your language.  
-> Aaj ka faisla. Kal ka hisaab.
+> Financial foresight, in your language.
 
 ## How we work together
 
@@ -16,71 +15,53 @@
 
 If Adithya asks a design question, answer it first. A question alone is not an instruction to edit files.
 
-## Product and agreed constraints
+## Product direction
 
-Preksha is a conversational financial simulator for everyday Indian consumers. It helps someone compare a decision with what would happen if their recent income and spending continued. The user can ask a follow-up in their own language and see exactly which assumption changed.
+Preksha is a multilingual conversational financial decision simulator for Indian consumers across salaried, freelance, gig, self-employed and household income profiles. Its differentiator is personalized simulation, historical replay and conversational exploration in Indian languages.
 
-- **Timebox** — five-day Sarvam AI hackathon proof of concept for the *Save More Money* track.
-- **Interaction** — support both typed and spoken questions. Show the assumptions, projected rupee amounts and the difference between choices.
-- **Privacy** — use only a fictional persona and synthetic financial records. Never request or ingest personal statements, bank credentials, email, SMS, UPI history or the developer's finances. Mark the demo clearly. Use fictional examples for microphone tests and explain when audio goes to a hosted service. Avoid persisting raw audio or transcripts by default.
-- **AI** — use Sarvam for all AI features in the running product. Keep model calls behind small interfaces. Hosted inference is acceptable for this demo. Keep on-device inference as a future option.
-- **Storage** — use PostgreSQL from day one, including database integration tests. Do not introduce SQLite as a fallback.
-- **Status at handover** — concept and working agreement established. No application implementation, migration, integration or passing test is assumed.
+The hackathon has two synthetic personas: a salaried professional exploring lifestyle and career decisions, and a self-employed worker managing variable earnings, household costs, EMIs and school fees. Both use the same domain models, calculation services and interface. Irregular income is an important demonstration of engine flexibility.
 
-## First design session
+## Core behavior
 
-Start with this proposed exchange. Discuss what the answer should show before choosing tables or writing endpoints.
+- Historical replay uses observed ledger entries as its baseline and calculates alternative spending decisions.
+- Future simulations use explicit anticipated income, expenses, recurring obligations and one-time events.
+- Support daily cash flow over the next 30 to 60 days, with dated funding gaps, peak amounts, duration and recovery.
+- Scenario changes include delayed income, reduced earnings, spending reductions, unexpected costs and postponed purchases.
+- Follow-ups edit validated assumptions while retaining the rest of the scenario.
+- Preserve observed records. Keep hypothetical events and results separate.
+- Use a conversation-first interface with a small financial overview, visible assumptions, charts and daily/monthly comparisons.
+- Start with English, Hindi and Hinglish. Respect ordered user language preferences. Regional-language accessibility is central.
+- Sarvam handles intent interpretation and response language. Saaras supports voice input. Bulbul spoken responses are optional.
+- Deterministic Python code owns every financial result. Validate structured model output before execution and clarify ambiguous requests.
 
-> **User** — “Agar main teen mahine ka unpaid break loon, toh kitna paisa bachega?”  
-> **Preksha** — “Aapke paas ₹60,000 bachenge, agar kharcha ₹40,000 mahina raha.”  
-> **User** — “Aur agar main har mahine ₹5,000 kam kharch karun?”  
-> **Preksha** — “Tab ₹75,000 bachenge. Teen mahine mein ₹15,000 zyada.”
+## Stack and engineering
 
-Use a fictional opening balance of ₹1,80,000. Assume three complete months, monthly take-home pay of ₹70,000, expenses of ₹40,000, no other cash flows and zero salary during the break. Treat expenses as inclusive of recurring obligations. Ignore interest and inflation in this example.
+- Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy and Alembic, with Next.js and TypeScript.
+- Use uv for Python dependencies and execution, npm for the frontend.
+- Backend packages live under backend/app: models for SQLAlchemy entities, schemas for Pydantic contracts, repositories for persistence queries, api for routes, and services for calculations. backend/main.py is the FastAPI entry point and backend/db.py owns database sessions.
+- Keep calculations pure and independently testable. Use integer paise or exact decimal arithmetic.
+- Reuse the existing users, accounts, balances, ledger, chats and messages where appropriate. Discuss schema changes before migrating.
+- Design application entities for product behavior. Synthetic fixtures populate those entities. Preserve user contact, country and multiple language preferences.
+- Use PostgreSQL for database integration tests and a separate test database. Avoid SQLite substitutes.
+- Use mocked AI calls in ordinary tests. Agree before paid live calls.
+- Keep keys and database credentials outside source control. Use synthetic financial data, clearly identified as demo data.
+- Avoid persisting raw audio or transcripts by default. Agree on chat saving and retention.
+- Share minimal context with hosted services and explain audio transmission in the voice experience.
 
-| Path | Monthly cash flow | End of month 1 | End of month 2 | End of month 3 |
-| --- | ---: | ---: | ---: | ---: |
-| Continue working | +₹30,000 | ₹2,10,000 | ₹2,40,000 | ₹2,70,000 |
-| Unpaid break | −₹40,000 | ₹1,40,000 | ₹1,00,000 | ₹60,000 |
-| Break and cut spending by ₹5,000 per month | −₹35,000 | ₹1,45,000 | ₹1,10,000 | ₹75,000 |
+## Hackathon boundaries
 
-The follow-up keeps the unpaid break and changes one assumption. Its ₹15,000 improvement is relative to the original break. Label the comparison clearly. The baseline and source transactions must stay unchanged.
+Defer live bank integration, statement processing, portfolio recommendations, stock-market backtesting, external market/economic feeds, automated transactions, comprehensive budgeting, on-device inference, production authentication and complex infrastructure.
 
-**Suggested opening question for the agent**
+## Current foundation and next increment
 
-> I suggest we start with the three-month break. Should we show the closing balance first or how long the savings will last? My pick is closing balance because the question specifies a time period. Would you like to write the projection function while I write the example tests, or swap roles?
+The repository has dependency scaffolds, PostgreSQL Compose, six financial/conversation tables, SQLAlchemy sessions and Alembic migrations. Read HANDOVER.md and TODO.md for verified progress.
 
-## Proposed technical approach
+The first calculation increment is a shared daily cash flow engine with explicit dated events, baseline/scenario comparisons and funding gaps. Exercise a salaried unpaid-income scenario and a self-employed delayed-payment scenario. Review the contract and behavior together before recurrence expansion, persistence or API integration.
 
-These are starting points for discussion. PostgreSQL, synthetic financial data, Sarvam-only product AI, voice and text are already decided.
+For the first increment, use one spendable account, inclusive dates and end-of-day netting. Opening balance applies immediately before the first date. Negative balances track unmet funding requirements. Same-day ordering, interest and penalties need further design.
 
-- **Stack** — Python with FastAPI, Pydantic and pytest, plus a single Next.js/TypeScript screen. Prefer existing repository conventions. Start with one backend process and one local PostgreSQL database.
-- **Data** — agree on the smallest schema together. One option is a persona with an opening balance and its effective date, plus dated, categorized transactions. Derive typical monthly income and expenses from three complete prior months of synthetic history. Keep the projection start balance separate so past transactions are never counted twice. Store money as integer paise or exact decimals throughout. Use a repeatable seed and a versioned migration.
-- **Conversation** — start with English and Hindi/Hinglish. Test Malayalam if time allows. Keep the active scenario as validated session state. Treat follow-ups as edits to that state. Ask a focused clarification if a duration, amount or reference is ambiguous.
-- **Calculation** — deterministic code computes each month's closing balance from opening balance plus income minus expenses. Carry it forward. Report a shortfall if negative. Never let a model invent totals, run generated SQL or modify the ledger.
-- **Presentation** — show a short answer, the baseline and scenario side by side, a monthly breakdown and editable assumptions. Use exact calculated values in the response. Label projections as conditional. Avoid guarantees and investment picks.
+## Verification and continuity
 
-### Sarvam integration map
+From backend run uv run python -m pytest -q. Run migrations with uv run alembic upgrade head. PREKSHA_DB selects preksha_test for database checks and defaults to preksha.
 
-| Step | Implementation to explore |
-| --- | --- |
-| Voice input | [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras) transcribes the question. Show the transcript and let the user correct it. Typed input joins here. |
-| Interpret | [Sarvam chat](https://docs.sarvam.ai/api/token-factory/chat-completions) extracts a structured change such as unpaid months or a monthly spending reduction. Validate the fields and units before calculating. |
-| Explain | Render the computed result in the user's language. Start with localized templates. If using model-generated prose, check every amount against the result and fall back to the template on mismatch. |
-| Optional audio and translation | [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview) can speak the answer. [Mayura](https://docs.sarvam.ai/api/api-guides-tutorials/models/mayura) is an optional translation step if direct multilingual handling falls short. |
-
-Check current model identifiers and language support before integration. Keep keys on the server and out of source control. Send only the minimum context needed. Test with fixtures and distinguish live calls from simulated responses. If speech fails, keep typed input available.
-
-## Suggested five-day plan
-
-| Day | Demonstrable outcome |
-| --- | --- |
-| 1 | Agree on the interaction, split ownership and test the three projections. Smoke-test one synthetic Hinglish utterance early. |
-| 2 | Seed PostgreSQL and reproduce the same projections from synthetic history through the backend. |
-| 3 | Type the question and follow-up. Validate Sarvam's interpretation and show the comparison on one screen. |
-| 4 | Complete the voice path. Check that spoken and typed versions yield identical amounts. Test an ambiguous follow-up and a failed transcription. |
-| 5 | Rehearse a clean reset and demo. Polish the explanation and document the limits. Add a second scenario only if the first one is reliable. |
-
-A useful stretch scenario is replaying the last three months with lower food-delivery spending. Defer live bank connections, statement uploads, external economic feeds, investment recommendations and on-device inference.
-
-**Demo check.** From a clean seed, a spoken question and a typed follow-up reproduce the table. Resetting restores the baseline. Adithya can explain the calculation, point to the code that preserves context and show what happens when the model returns invalid data.
+Record what was implemented, actual verification results, open assumptions and the next owner in HANDOVER.md. Maintain TODO.md after each increment. Offer Adithya meaningful implementation work and agree on the split before moving to the next feature.
