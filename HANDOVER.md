@@ -25,3 +25,15 @@ Adithya and the agent review this contract before further implementation. Discus
 Database mapping, recurring schedules, simulation persistence, conversational follow-ups, Sarvam integration, Next.js pages are pending. A concrete delayed-payment fixture is tested, while realistic complete persona histories still need seeding. Changes remain uncommitted.
 
 Backend structure follows the requested packages under backend/app: models, schemas, repositories, api and services, with db.py and main.py at backend root. ORM entities are grouped by domain modules and Alembic imports models metadata. Repositories has no query implementations yet and api exports an empty router. Verified 13 passing tests, FastAPI OpenAPI access and Alembic current/check after restructuring. The FastAPI client smoke check emitted an HTTPX deprecation warning from Starlette. No dependency changes were made for that warning.
+
+## Async and Sarvam integration increment
+
+FastAPI now owns an async SQLAlchemy engine, async session factory and shared async HTTP client through lifespan. The database dependency yields a request-scoped AsyncSession. Alembic retains its standalone synchronous engine. The db:event_loop factory selects SelectorEventLoop on Windows for Psycopg compatibility. Start from backend with uv run python main.py or uv run uvicorn main:app --reload --loop db:event_loop.
+
+Added app/providers/sarvam.py using AsyncSarvamAI and scripts/smoke_sarvam.py as an explicit paid smoke check. SARVAM_API_KEY is read at runtime. Defaults are sarvam-105b, saaras:v4 and bulbul:v3. Structured output still requires application-level Pydantic validation.
+
+Live results passed: seven-day delay extraction from Hinglish, short synthetic Hindi WAV synthesis and transcription retaining the delay. Audio stayed in memory. One chat request returned HTTP 400 because reasoning_effort none was unsupported; changed to low and retried only chat successfully. No tool execution or real microphone quality claim is established.
+
+All 18 unit tests passed. Additional manual integration checks verified two concurrent sessions against preksha_test, ORM insert/rollback, lifespan cleanup and OpenAPI access. Alembic remains at 593ec3eb4c8d and check reports no schema differences.
+
+Next shared backend discussion: define the cash-flow retrieval contract, anticipated-event storage and initial simulation endpoint. Agree on the implementation split before building repositories and AI orchestration.

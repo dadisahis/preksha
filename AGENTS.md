@@ -39,6 +39,8 @@ The hackathon has two synthetic personas: a salaried professional exploring life
 - Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy and Alembic, with Next.js and TypeScript.
 - Use uv for Python dependencies and execution, npm for the frontend.
 - Backend packages live under backend/app: models for SQLAlchemy entities, schemas for Pydantic contracts, repositories for persistence queries, api for routes, and services for calculations. backend/main.py is the FastAPI entry point and backend/db.py owns database sessions.
+- Use async database sessions and provider calls. FastAPI lifespan owns shared clients and the engine. Each request or concurrent database task has its own session. Keep database transactions short across model calls. Alembic uses its separate migration engine.
+- Sarvam adapters belong in backend/app/providers. Live checks are explicit scripts outside ordinary pytest discovery.
 - Keep calculations pure and independently testable. Use integer paise or exact decimal arithmetic.
 - Reuse the existing users, accounts, balances, ledger, chats and messages where appropriate. Discuss schema changes before migrating.
 - Design application entities for product behavior. Synthetic fixtures populate those entities. Preserve user contact, country and multiple language preferences.

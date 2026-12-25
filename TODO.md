@@ -41,7 +41,9 @@ The latest development revision was verified as 593ec3eb4c8d. Backend and fronte
 ## Backend and simulation
 
 - [x] Organize root backend packages and add main.py as the FastAPI entry point.
-- [ ] Add engine lifecycle management and a validated simulation endpoint.
+- [x] Add async SQLAlchemy sessions and application-owned engine/HTTP client lifecycle.
+- [x] Verify concurrent PostgreSQL test sessions, ORM rollback and FastAPI lifespan.
+- [ ] Implement a validated simulation endpoint after agreeing on data retrieval.
 - [ ] Add account ownership checks and database-to-engine event mapping.
 - [ ] Expand recurring obligations into dated events.
 - [ ] Add convenient historical category/percentage spending changes with an explicit rounding rule.
@@ -56,7 +58,10 @@ The latest development revision was verified as 593ec3eb4c8d. Backend and fronte
 - [ ] Build the Next.js page with a supporting financial overview.
 - [ ] Show baseline/scenario charts, visible editable assumptions and daily/monthly breakdowns.
 - [ ] Agree on chat saving and retention.
-- [ ] Verify current Sarvam model/language support and add small provider interfaces.
+- [x] Verify current API contracts and add an async Sarvam gateway.
+- [x] Live-test sarvam-105b structured extraction, bulbul:v3 synthesis and saaras:v4 transcription using synthetic content.
+- [x] Run 18 unit tests with mocked provider calls.
+- [ ] Verify model tool-calling behavior and human voice recognition before conversational integration.
 - [ ] Interpret typed English/Hindi/Hinglish into validated financial intent.
 - [ ] Clarify incomplete dates, amounts, references and assumptions.
 - [ ] Use computed values in localized explanations.

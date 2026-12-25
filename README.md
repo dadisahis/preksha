@@ -16,13 +16,14 @@ Historical replay compares observed cash flows with hypothetical changes. Future
 ## Current implementation
 
 - PostgreSQL 16 in Docker Compose, with development and test databases.
+- Async SQLAlchemy sessions managed by the FastAPI lifespan.
 - SQLAlchemy models for users, accounts, dated balances, ledger entries, chats and messages.
 - Alembic migrations, including user contact and ordered language preferences.
 - A pure daily, single-account simulation service and validated Pydantic contracts.
 - Baseline/scenario comparison, daily balances and funding-gap periods.
 - Tests exercising both income profiles, historical purchase removal and validation.
 
-Next.js dependencies are installed. The conversation interface, database-to-simulation adapter, recurrence expansion and Sarvam calls are pending.
+Next.js dependencies are installed. The conversation interface, database-to-simulation adapter, recurrence expansion and AI tool orchestration are pending. Async Sarvam chat, synthesis and transcription adapters have passed small live checks.
 
 ## Local setup
 
@@ -106,4 +107,22 @@ backend/
 
 Models define database entities, schemas validate inputs and outputs, repositories hold database queries, services implement calculations, and api holds routes. The repositories package and API router are ready for the next agreed feature.
 
-Start FastAPI from backend with uv run uvicorn main:app --reload. Interactive API documentation is available at http://127.0.0.1:8000/docs.
+Start FastAPI from backend with uv run uvicorn main:app --reload --loop db:event_loop. Interactive API documentation is available at http://127.0.0.1:8000/docs.
+
+## Sarvam integration
+
+The current model defaults are sarvam-105b for chat, saaras:v4 for transcription and bulbul:v3 for speech output. Gateway constructor arguments can override the model identifiers. Set SARVAM_API_KEY in the root .env or process environment. Database and provider clients are created during FastAPI lifespan and closed on shutdown. An absent Sarvam key leaves the gateway unavailable while allowing database-only work.
+
+The explicit live check makes paid calls using synthetic content. It extracts a seven-day delay from a Hinglish sentence, generates a short Hindi WAV with Bulbul and uploads it to Saaras. Audio remains in memory. This verifies connectivity and a synthetic round trip. Human microphone recognition and model tool execution still need testing.
+
+From backend run the following only when you intend to use the hosted APIs.
+
+```powershell
+uv run python -m scripts.smoke_sarvam
+```
+
+For a chat-only check use uv run python -m scripts.smoke_sarvam --chat-only. The ordinary pytest suite mocks the provider and makes no live calls.
+
+The checked endpoint accepts reasoning_effort low, medium or high. The gateway uses low. The first chat attempt with none returned HTTP 400 and was corrected.
+
+On Windows, async Psycopg requires a Selector event loop. The db:event_loop factory handles this. Starting with uv run python main.py also selects that factory. Alembic runs synchronously through its own engine and uses the same database URL configuration.

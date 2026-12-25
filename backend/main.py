@@ -1,12 +1,40 @@
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+from dotenv import dotenv_values
 from fastapi import FastAPI
+from sarvamai import AsyncSarvamAI
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.api import router
+from app.providers.sarvam import SarvamGateway
+from db import database_url
 
-app = FastAPI(title="Preksha")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    engine = create_async_engine(database_url(), pool_pre_ping=True)
+    app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with httpx.AsyncClient(timeout=45) as http_client:
+            local = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
+            key = os.getenv("SARVAM_API_KEY") or local.get("SARVAM_API_KEY")
+            app.state.sarvam = None
+            if key:
+                client = AsyncSarvamAI(api_subscription_key=key, httpx_client=http_client)
+                app.state.sarvam = SarvamGateway(client)
+            yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title="Preksha", lifespan=lifespan)
 app.include_router(router)
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="127.0.0.1", port=8000)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, loop="db:event_loop")
