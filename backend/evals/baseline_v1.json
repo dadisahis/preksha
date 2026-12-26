@@ -1,6 +1,8 @@
 {
+  "engine_sha256": "923c960074ee796fe9ae2907ac1bfb8e00d894363c64460f9e9a4a9fc35e747c",
+  "grader_version": 2,
   "version": 1,
-  "timestamp": "2026-12-26T11:17:16.363557+00:00",
+  "timestamp": "2026-12-26T17:52:04.170973+00:00",
   "model": "sarvam-105b",
   "reference_date": "2026-04-01",
   "suite_sha256": "3252e8fbb8b080284b7367ac84ed24114a94dfc725c882e80e1be76fd2d6c6c5",
@@ -8,8 +10,8 @@
   "turns": 10,
   "passed": 3,
   "failed_by_stage": {
-    "answer": 5,
-    "plan": 5,
+    "answer": 3,
+    "plan": 6,
     "execution": 1
   },
   "results": [
@@ -21,21 +23,21 @@
         "action": "financial_report",
         "dimension": "category",
         "measure": "net_spending",
-        "ordering": "value_desc",
+        "ordering": "group_asc",
         "operation": "list_months",
         "display": "table",
-        "reuse_scope": false,
+        "reuse_scope": true,
         "category": null,
         "period": null,
         "start_date": null,
-        "end_date": null,
+        "end_date": "2026-04-01",
         "month": null,
         "year": null,
-        "year_reference": "most_recent",
+        "year_reference": null,
         "quarter": null,
         "count": null,
         "clarification_question": null,
-        "kind": "financial_concept",
+        "kind": null,
         "answer": null
       },
       "tools": [
@@ -45,20 +47,123 @@
         "ConversationPlan",
         "InterpreterReply"
       ],
-      "answer": "Sure, here's your category-wise total breakdown for rent: INR 11,000.00, utilities: INR 2,200.00, shopping: INR 2,000.00, groceries: INR 1,650.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, dining out: INR 900.00, medical consultation: INR 800.00, medicine: INR 500.00, cabs: INR 400.00, metro: INR 140.00, bus: INR 40.00. Total: INR 21,930.00.",
+      "answer": "Here is your category-wise breakdown. Your total net spending this month is ₹bus: INR 40.00, cabs: INR 400.00, dining out: INR 900.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, groceries: INR 1,650.00, medical consultation: INR 800.00, medicine: INR 500.00, metro: INR 140.00, rent: INR 11,000.00, shopping: INR 2,000.00, utilities: INR 2,200.00. Total: INR 21,930.00. Most of it went to groceries and bills. If you want, I can show how this compares to last month or break it down by week.",
       "narration": "generated",
       "error": null,
       "failures": {
         "plan": [],
         "execution": [],
-        "answer": [
-          {
-            "check": "expected amount in prose",
-            "expected": true,
-            "actual": false
-          }
-        ]
-      }
+        "answer": []
+      },
+      "response": {
+        "id": "83a24460-7bed-4d75-bf0f-d1815e018e7c",
+        "status": "answered",
+        "answer": "Here is your category-wise breakdown. Your total net spending this month is ₹bus: INR 40.00, cabs: INR 400.00, dining out: INR 900.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, groceries: INR 1,650.00, medical consultation: INR 800.00, medicine: INR 500.00, metro: INR 140.00, rent: INR 11,000.00, shopping: INR 2,000.00, utilities: INR 2,200.00. Total: INR 21,930.00. Most of it went to groceries and bills. If you want, I can show how this compares to last month or break it down by week.",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": null,
+        "report": {
+          "spec": {
+            "measure": "net_spending",
+            "dimension": "category",
+            "ordering": "group_asc",
+            "category": null
+          },
+          "rows": [
+            {
+              "label": "bus",
+              "value": 4000
+            },
+            {
+              "label": "cabs",
+              "value": 40000
+            },
+            {
+              "label": "dining_out",
+              "value": 90000
+            },
+            {
+              "label": "food_delivery",
+              "value": 130000
+            },
+            {
+              "label": "fuel",
+              "value": 100000
+            },
+            {
+              "label": "groceries",
+              "value": 165000
+            },
+            {
+              "label": "medical_consultation",
+              "value": 80000
+            },
+            {
+              "label": "medicine",
+              "value": 50000
+            },
+            {
+              "label": "metro",
+              "value": 14000
+            },
+            {
+              "label": "rent",
+              "value": 1100000
+            },
+            {
+              "label": "shopping",
+              "value": 200000
+            },
+            {
+              "label": "utilities",
+              "value": 220000
+            }
+          ],
+          "total": 2193000,
+          "first_record": "2026-02-12",
+          "last_record": "2026-03-31",
+          "unit": "INR_paise"
+        },
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": null,
+          "start_date": null,
+          "end_date": null
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "report",
+          "x_key": "label",
+          "y_key": "value",
+          "unit": "INR_paise"
+        },
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 1.534,
+      "plans": [
+        {
+          "action": "financial_report",
+          "dimension": "category",
+          "measure": "net_spending",
+          "ordering": "group_asc",
+          "operation": "list_months",
+          "display": "table",
+          "reuse_scope": true,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": "2026-04-01",
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": null,
+          "answer": null
+        }
+      ]
     },
     {
       "case": "hinglish-total",
@@ -70,59 +175,10 @@
         "measure": "net_spending",
         "ordering": null,
         "operation": null,
-        "display": "table",
+        "display": null,
         "reuse_scope": false,
         "category": null,
         "period": "last_month",
-        "start_date": null,
-        "end_date": null,
-        "month": null,
-        "year": null,
-        "year_reference": null,
-        "quarter": null,
-        "count": null,
-        "clarification_question": null,
-        "kind": "financial_concept",
-        "answer": null
-      },
-      "tools": [
-        "resolve_date_range",
-        "spending_summary"
-      ],
-      "stages": [
-        "ConversationPlan",
-        "ConversationPlan",
-        "Narration"
-      ],
-      "answer": "आपके पिछले 2026-03-01 – 2026-03-31 में 19 लेन-देन दर्ज हैं। कुल सकल खरीदारी INR 22,080.00 थी। आपको INR 250.00 का रिफंड मिला। इसलिए, आपका नेट खर्च INR 21,830.00 है। total spending",
-      "narration": "generated",
-      "error": null,
-      "failures": {
-        "plan": [],
-        "execution": [],
-        "answer": [
-          {
-            "check": "Latin script",
-            "expected": true,
-            "actual": false
-          }
-        ]
-      }
-    },
-    {
-      "case": "discovery-ranking",
-      "split": "regression",
-      "text": "In which months did I spend?",
-      "plan": {
-        "action": "spending_breakdown",
-        "dimension": "month",
-        "measure": "purchase_count",
-        "ordering": "group_asc",
-        "operation": "list_months",
-        "display": "table",
-        "reuse_scope": false,
-        "category": null,
-        "period": null,
         "start_date": null,
         "end_date": null,
         "month": null,
@@ -135,20 +191,329 @@
         "answer": null
       },
       "tools": [
-        "spending_breakdown"
+        "resolve_date_range",
+        "spending_summary"
       ],
       "stages": [
         "ConversationPlan",
-        "InterpreterReply"
+        "Narration"
       ],
-      "answer": "Here are the months with recorded expenses: February 2026, March 2026.",
+      "answer": "आपके द्वारा 2026-03-01 – 2026-03-31 के दौरान दर्ज किए गए कुल खर्च में से INR 22,080.00 की खरीदारी और INR 250.00 के रिफंड शामिल हैं। नेट खर्च INR 21,830.00 है। इस अवधि में 19 लेनदेन दर्ज किए गए।",
       "narration": "generated",
       "error": null,
       "failures": {
         "plan": [],
         "execution": [],
+        "answer": [
+          {
+            "check": "Latin script",
+            "expected": true,
+            "actual": false
+          }
+        ]
+      },
+      "response": {
+        "id": "9efc4acf-f295-413e-ac5c-62a0c91593e4",
+        "status": "answered",
+        "answer": "आपके द्वारा 2026-03-01 – 2026-03-31 के दौरान दर्ज किए गए कुल खर्च में से INR 22,080.00 की खरीदारी और INR 250.00 के रिफंड शामिल हैं। नेट खर्च INR 21,830.00 है। इस अवधि में 19 लेनदेन दर्ज किए गए।",
+        "reference_date": "2026-04-01",
+        "language": "hi-IN",
+        "spending": {
+          "user_id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+          "category": null,
+          "resolved_categories": null,
+          "account_ids": [
+            "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+            "7c0afb74-7b0f-5599-aec9-45ce61c871ee"
+          ],
+          "start_date": "2026-03-01",
+          "end_date": "2026-03-31",
+          "currency_code": "INR",
+          "gross_spent_paise": 2208000,
+          "refunds_paise": 25000,
+          "net_spent_paise": 2183000,
+          "transaction_count": 19,
+          "evidence": [
+            {
+              "id": "28edc3b8-2b40-5755-9ab5-d454ee4c8bd8",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-01",
+              "category": "groceries",
+              "amount_paise": -105000
+            },
+            {
+              "id": "0a3fc85b-6af2-518b-9e6c-82853a57fa28",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-02",
+              "category": "rent",
+              "amount_paise": -1100000
+            },
+            {
+              "id": "c843434c-ff3e-5bb8-93b9-ecc7aaa95ca3",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-05",
+              "category": "food_delivery",
+              "amount_paise": -45000
+            },
+            {
+              "id": "a7b78fbb-899d-5122-b546-7e2c7b419f2f",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-06",
+              "category": "utilities",
+              "amount_paise": -220000
+            },
+            {
+              "id": "36a42800-8de0-57ff-9636-0b6ad8730d65",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-08",
+              "category": "cabs",
+              "amount_paise": -22000
+            },
+            {
+              "id": "c69e2bab-67cb-5f27-b437-3bfeda62c5bf",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-08",
+              "category": "cabs",
+              "amount_paise": -18000
+            },
+            {
+              "id": "2bbe2b10-4ae8-5b30-8706-54e01c58c3b6",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-09",
+              "category": "medicine",
+              "amount_paise": -50000
+            },
+            {
+              "id": "3293dcb3-3814-5f21-9100-3281cff53dbf",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-09",
+              "category": "medical_consultation",
+              "amount_paise": -80000
+            },
+            {
+              "id": "05259af7-2dcb-57d2-9926-c77b3b679b72",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-10",
+              "category": "metro",
+              "amount_paise": -8000
+            },
+            {
+              "id": "51f30139-606c-5563-9778-37f01ef67441",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-10",
+              "category": "metro",
+              "amount_paise": -6000
+            },
+            {
+              "id": "ab71314f-770f-54ab-911c-a936fe59ce2f",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-11",
+              "category": "bus",
+              "amount_paise": -4000
+            },
+            {
+              "id": "a0042d7b-2f34-59a3-b3fb-6454fae0abde",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-12",
+              "category": "groceries",
+              "amount_paise": -65000
+            },
+            {
+              "id": "cfdcf619-55e0-5230-9b11-bb3a4b1dca0d",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-14",
+              "category": "groceries",
+              "amount_paise": 15000
+            },
+            {
+              "id": "d7640984-9c40-53b9-b468-75f2d0f7e25c",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-15",
+              "category": "dining_out",
+              "amount_paise": -90000
+            },
+            {
+              "id": "11773629-ac40-5bac-a6fa-3549feb01527",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-19",
+              "category": "food_delivery",
+              "amount_paise": -35000
+            },
+            {
+              "id": "37c321fc-63f2-517d-87c1-461042eb342a",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-20",
+              "category": "fuel",
+              "amount_paise": -100000
+            },
+            {
+              "id": "8a4da767-85d0-5b95-9473-9b7975465d8d",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-22",
+              "category": "shopping",
+              "amount_paise": -200000
+            },
+            {
+              "id": "3a347ce4-fc31-57fd-969b-c32f437b0bca",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-31",
+              "category": "food_delivery",
+              "amount_paise": 10000
+            },
+            {
+              "id": "e03e2647-8e89-52f8-a596-5a995fcb0899",
+              "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+              "occurred_on": "2026-03-31",
+              "category": "food_delivery",
+              "amount_paise": -60000
+            }
+          ],
+          "evidence_truncated": false
+        },
+        "report": null,
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": null,
+          "start_date": "2026-03-01",
+          "end_date": "2026-03-31"
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "evidence",
+          "x_key": "occurred_on",
+          "y_key": "amount_paise",
+          "unit": "INR_paise"
+        },
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 0.958,
+      "plans": [
+        {
+          "action": "spending_summary",
+          "dimension": null,
+          "measure": "net_spending",
+          "ordering": null,
+          "operation": null,
+          "display": null,
+          "reuse_scope": false,
+          "category": null,
+          "period": "last_month",
+          "start_date": null,
+          "end_date": null,
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": null,
+          "answer": null
+        }
+      ]
+    },
+    {
+      "case": "discovery-ranking",
+      "split": "regression",
+      "text": "In which months did I spend?",
+      "plan": {
+        "action": "spending_breakdown",
+        "dimension": "month",
+        "measure": "purchase_count",
+        "ordering": "value_desc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": false,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "spending_breakdown"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "February 2026, March 2026",
+      "narration": "fallback",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
         "answer": []
-      }
+      },
+      "response": {
+        "id": "27f4dedc-01ae-4da2-b94b-63b7b34778f4",
+        "status": "answered",
+        "answer": "February 2026, March 2026",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": null,
+        "report": null,
+        "monthly": {
+          "rows": [
+            {
+              "month": "2026-02-01",
+              "net_paise": 10000,
+              "purchases": 1
+            },
+            {
+              "month": "2026-03-01",
+              "net_paise": 2183000,
+              "purchases": 17
+            }
+          ]
+        },
+        "scope": {
+          "operation": "list_months",
+          "category": null,
+          "start_date": null,
+          "end_date": null
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "months",
+          "x_key": "month",
+          "y_key": "net_paise",
+          "unit": "INR_paise"
+        },
+        "narration_status": "fallback"
+      },
+      "elapsed_seconds": 3.015,
+      "plans": [
+        {
+          "action": "spending_breakdown",
+          "dimension": "month",
+          "measure": "purchase_count",
+          "ordering": "value_desc",
+          "operation": "list_months",
+          "display": "table",
+          "reuse_scope": false,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": null,
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "financial_concept",
+          "answer": null
+        }
+      ]
     },
     {
       "case": "discovery-ranking",
@@ -157,11 +522,11 @@
       "plan": {
         "action": "spending_breakdown",
         "dimension": "month",
-        "measure": "net_spending",
+        "measure": "purchase_count",
         "ordering": "value_desc",
-        "operation": "highest_month",
+        "operation": "list_months",
         "display": "table",
-        "reuse_scope": true,
+        "reuse_scope": false,
         "category": null,
         "period": null,
         "start_date": null,
@@ -187,10 +552,72 @@
       "narration": "fallback",
       "error": null,
       "failures": {
-        "plan": [],
+        "plan": [
+          {
+            "check": "operation",
+            "expected": "highest_month",
+            "actual": "list_months"
+          }
+        ],
         "execution": [],
         "answer": []
-      }
+      },
+      "response": {
+        "id": "97e9f9ee-f175-4916-9a66-89bc52bdfc7d",
+        "status": "answered",
+        "answer": "March 2026 (INR 21,830.00)",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": null,
+        "report": null,
+        "monthly": {
+          "rows": [
+            {
+              "month": "2026-03-01",
+              "net_paise": 2183000,
+              "purchases": 17
+            }
+          ]
+        },
+        "scope": {
+          "operation": "highest_month",
+          "category": null,
+          "start_date": null,
+          "end_date": null
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "months",
+          "x_key": "month",
+          "y_key": "net_paise",
+          "unit": "INR_paise"
+        },
+        "narration_status": "fallback"
+      },
+      "elapsed_seconds": 2.427,
+      "plans": [
+        {
+          "action": "spending_breakdown",
+          "dimension": "month",
+          "measure": "purchase_count",
+          "ordering": "value_desc",
+          "operation": "list_months",
+          "display": "table",
+          "reuse_scope": false,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": null,
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "financial_concept",
+          "answer": null
+        }
+      ]
     },
     {
       "case": "year-switch",
@@ -200,9 +627,9 @@
         "action": "spending_summary",
         "dimension": null,
         "measure": "net_spending",
-        "ordering": "value_desc",
-        "operation": "list_months",
-        "display": "table",
+        "ordering": null,
+        "operation": null,
+        "display": null,
         "reuse_scope": false,
         "category": "groceries",
         "period": "custom",
@@ -214,7 +641,7 @@
         "quarter": null,
         "count": null,
         "clarification_question": null,
-        "kind": "financial_concept",
+        "kind": null,
         "answer": null
       },
       "tools": [
@@ -225,8 +652,8 @@
         "ConversationPlan",
         "Narration"
       ],
-      "answer": "Recorded net spending during 2025-03-01 – 2025-03-31 was INR 0.00. Purchases were INR 0.00, with INR 0.00 in refunds.",
-      "narration": "fallback",
+      "answer": "In 2025-03-01 – 2025-03-31, you had 0 recorded transactions for groceries. Your net spending was INR 0.00. INR 0.00 INR 0.00.",
+      "narration": "generated",
       "error": null,
       "failures": {
         "plan": [
@@ -238,7 +665,68 @@
         ],
         "execution": [],
         "answer": []
-      }
+      },
+      "response": {
+        "id": "d954d184-c684-4490-a4b9-3e272fe382f2",
+        "status": "answered",
+        "answer": "In 2025-03-01 – 2025-03-31, you had 0 recorded transactions for groceries. Your net spending was INR 0.00. INR 0.00 INR 0.00.",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": {
+          "user_id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+          "category": "groceries",
+          "resolved_categories": [
+            "groceries"
+          ],
+          "account_ids": [
+            "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+            "7c0afb74-7b0f-5599-aec9-45ce61c871ee"
+          ],
+          "start_date": "2025-03-01",
+          "end_date": "2025-03-31",
+          "currency_code": "INR",
+          "gross_spent_paise": 0,
+          "refunds_paise": 0,
+          "net_spent_paise": 0,
+          "transaction_count": 0,
+          "evidence": [],
+          "evidence_truncated": false
+        },
+        "report": null,
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": "groceries",
+          "start_date": "2025-03-01",
+          "end_date": "2025-03-31"
+        },
+        "presentation": null,
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 1.033,
+      "plans": [
+        {
+          "action": "spending_summary",
+          "dimension": null,
+          "measure": "net_spending",
+          "ordering": null,
+          "operation": null,
+          "display": null,
+          "reuse_scope": false,
+          "category": "groceries",
+          "period": "custom",
+          "start_date": "2025-03-01",
+          "end_date": "2025-03-31",
+          "month": 3,
+          "year": 2025,
+          "year_reference": "explicit",
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": null,
+          "answer": null
+        }
+      ]
     },
     {
       "case": "year-switch",
@@ -254,11 +742,11 @@
         "reuse_scope": true,
         "category": "groceries",
         "period": "custom",
-        "start_date": "2025-03-01",
-        "end_date": "2025-03-31",
-        "month": 4,
+        "start_date": "2025-04-01",
+        "end_date": "2025-04-30",
+        "month": null,
         "year": null,
-        "year_reference": "this_year",
+        "year_reference": null,
         "quarter": null,
         "count": null,
         "clarification_question": null,
@@ -271,9 +759,10 @@
       ],
       "stages": [
         "ConversationPlan",
+        "ConversationPlan",
         "Narration"
       ],
-      "answer": "We recorded 0 transactions for 2025-03-01 – 2025-03-31. The total gross spending was INR 0.00, but after accounting for INR 0.00, the net spending is INR 0.00. The category is groceries.",
+      "answer": "Over the last 2025-04-01 – 2025-04-30, you spent INR 0.00 on groceries. 0 transactions were recorded with INR 0.00 in refunds. If there are no matching recorded transactions, say there are no matching recorded transactions.",
       "narration": "generated",
       "error": null,
       "failures": {
@@ -282,6 +771,11 @@
             "check": "period",
             "expected": "calendar_month",
             "actual": "custom"
+          },
+          {
+            "check": "year_reference",
+            "expected": "this_year",
+            "actual": null
           }
         ],
         "execution": [],
@@ -289,15 +783,76 @@
           {
             "check": "spending.start_date",
             "expected": "2026-04-01",
-            "actual": "2025-03-01"
+            "actual": "2025-04-01"
           },
           {
             "check": "spending.end_date",
             "expected": "2026-04-30",
-            "actual": "2025-03-31"
+            "actual": "2025-04-30"
           }
         ]
-      }
+      },
+      "response": {
+        "id": "3ba7ed76-56b6-4ce4-8f4d-6dfca24a2e51",
+        "status": "answered",
+        "answer": "Over the last 2025-04-01 – 2025-04-30, you spent INR 0.00 on groceries. 0 transactions were recorded with INR 0.00 in refunds. If there are no matching recorded transactions, say there are no matching recorded transactions.",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": {
+          "user_id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+          "category": "groceries",
+          "resolved_categories": [
+            "groceries"
+          ],
+          "account_ids": [
+            "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+            "7c0afb74-7b0f-5599-aec9-45ce61c871ee"
+          ],
+          "start_date": "2025-04-01",
+          "end_date": "2025-04-30",
+          "currency_code": "INR",
+          "gross_spent_paise": 0,
+          "refunds_paise": 0,
+          "net_spent_paise": 0,
+          "transaction_count": 0,
+          "evidence": [],
+          "evidence_truncated": false
+        },
+        "report": null,
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": "groceries",
+          "start_date": "2025-04-01",
+          "end_date": "2025-04-30"
+        },
+        "presentation": null,
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 2.734,
+      "plans": [
+        {
+          "action": "spending_summary",
+          "dimension": null,
+          "measure": "net_spending",
+          "ordering": "value_desc",
+          "operation": "highest_month",
+          "display": "table",
+          "reuse_scope": true,
+          "category": "groceries",
+          "period": "custom",
+          "start_date": "2025-04-01",
+          "end_date": "2025-04-30",
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": null,
+          "answer": null
+        }
+      ]
     },
     {
       "case": "emi",
@@ -314,7 +869,7 @@
         "category": null,
         "period": null,
         "start_date": null,
-        "end_date": null,
+        "end_date": "2026-04-01",
         "month": null,
         "year": null,
         "year_reference": null,
@@ -327,10 +882,9 @@
       "tools": [],
       "stages": [
         "ConversationPlan",
-        "ConversationPlan",
         "InterpreterReply"
       ],
-      "answer": "EMI, या Equated Monthly Instalment, एक तय रकम है जो आप हर महीने लोन या क्रेडिट कार्ड बकाया पर चुकाते हैं। उदाहरण के लिए, अगर आप 10,000 रुपये का लोन लेते हैं, तो हर महीने एक निश्चित रकम तब तक देनी होती है जब तक पूरा बकाया चुका न जाए। यह मूल रकम और ब्याज दोनों को कवर करता है।",
+      "answer": "EMI, or Equated Monthly Installment, is the fixed amount you pay every month to repay a loan. For example, if you borrow ₹50,000 for a phone and repay it over 12 months, your EMI might be around ₹4,200 per month. It includes both the principal and the interest, so your debt slowly reduces over time.",
       "narration": "generated",
       "error": null,
       "failures": {
@@ -342,14 +896,45 @@
           }
         ],
         "execution": [],
-        "answer": [
-          {
-            "check": "Latin script",
-            "expected": true,
-            "actual": false
-          }
-        ]
-      }
+        "answer": []
+      },
+      "response": {
+        "id": "7fdd7fdc-e927-445c-9773-552915b1133e",
+        "status": "answered",
+        "answer": "EMI, or Equated Monthly Installment, is the fixed amount you pay every month to repay a loan. For example, if you borrow ₹50,000 for a phone and repay it over 12 months, your EMI might be around ₹4,200 per month. It includes both the principal and the interest, so your debt slowly reduces over time.",
+        "reference_date": "2026-04-01",
+        "language": "hi-IN",
+        "spending": null,
+        "report": null,
+        "monthly": null,
+        "scope": null,
+        "presentation": null,
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 1.059,
+      "plans": [
+        {
+          "action": "respond",
+          "dimension": null,
+          "measure": null,
+          "ordering": null,
+          "operation": null,
+          "display": null,
+          "reuse_scope": false,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": "2026-04-01",
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "greeting",
+          "answer": null
+        }
+      ]
     },
     {
       "case": "emi",
@@ -373,15 +958,16 @@
         "quarter": null,
         "count": null,
         "clarification_question": null,
-        "kind": "greeting",
+        "kind": "capabilities",
         "answer": null
       },
       "tools": [],
       "stages": [
         "ConversationPlan",
+        "ConversationPlan",
         "InterpreterReply"
       ],
-      "answer": "आपकी EMI की जानकारी देखने के लिए मुझे आपके रिकॉर्ड्स चेक करने होंगे। क्या आप चाहें कि मैं आपकी हाल की ट्रांज़ैक्शन्स या खर्चों का सारांश देखूं? अगर आपके पास कोई खास लोन या EMI का रिकॉर्ड है, तो मुझे बताएं ताकि मैं मदद कर सकूं। फिलहाल मैं आपके रिकॉर्ड्स से सीधे EMI का आंकड़ा नहीं निकाल सकता।",
+      "answer": "आपकी EMI जानने के लिए, मुझे यह जाँच करनी होगी कि आपके रिकॉर्ड में कोई लोन या EMI ट्रांज़ैक्शन दर्ज है या नहीं। क्या आप चाहेंगे कि मैं आपके खर्च के रिकॉर्ड देखकर यह पता लगाऊँ? अगर हाँ, तो कृपया बताएं कि कौन सी तारीख़ से लेकर कौन सी तारीख़ तक देखना है।",
       "narration": "generated",
       "error": null,
       "failures": {
@@ -389,27 +975,64 @@
           {
             "check": "kind",
             "expected": "unsupported",
-            "actual": "greeting"
+            "actual": "capabilities"
           }
         ],
         "execution": [],
         "answer": []
-      }
+      },
+      "response": {
+        "id": "e415530b-0f5e-4f42-be85-8e6fd982b7de",
+        "status": "answered",
+        "answer": "आपकी EMI जानने के लिए, मुझे यह जाँच करनी होगी कि आपके रिकॉर्ड में कोई लोन या EMI ट्रांज़ैक्शन दर्ज है या नहीं। क्या आप चाहेंगे कि मैं आपके खर्च के रिकॉर्ड देखकर यह पता लगाऊँ? अगर हाँ, तो कृपया बताएं कि कौन सी तारीख़ से लेकर कौन सी तारीख़ तक देखना है।",
+        "reference_date": "2026-04-01",
+        "language": "hi-IN",
+        "spending": null,
+        "report": null,
+        "monthly": null,
+        "scope": null,
+        "presentation": null,
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 2.644,
+      "plans": [
+        {
+          "action": "respond",
+          "dimension": null,
+          "measure": null,
+          "ordering": null,
+          "operation": null,
+          "display": null,
+          "reuse_scope": false,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": null,
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "capabilities",
+          "answer": null
+        }
+      ]
     },
     {
       "case": "groceries-paraphrase",
       "split": "holdout",
       "text": "For the month before this one, what did groceries come to after refunds?",
       "plan": {
-        "action": "spending_summary",
-        "dimension": null,
+        "action": "financial_report",
+        "dimension": "category",
         "measure": "net_spending",
-        "ordering": null,
-        "operation": null,
-        "display": null,
-        "reuse_scope": false,
+        "ordering": "group_asc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": true,
         "category": "groceries",
-        "period": null,
+        "period": "last_month",
         "start_date": null,
         "end_date": null,
         "month": null,
@@ -418,23 +1041,27 @@
         "quarter": null,
         "count": null,
         "clarification_question": null,
-        "kind": null,
+        "kind": "financial_concept",
         "answer": null
       },
-      "tools": [],
+      "tools": [
+        "resolve_date_range",
+        "financial_report"
+      ],
       "stages": [
         "ConversationPlan",
-        "ConversationPlan"
+        "ConversationPlan",
+        "InterpreterReply"
       ],
-      "answer": null,
-      "narration": null,
-      "error": "ValidationError",
+      "answer": "For the month before this one, groceries came to ₹groceries: INR 1,550.00. Total: INR 1,550.00 after refunds.",
+      "narration": "generated",
+      "error": null,
       "failures": {
         "plan": [
           {
-            "check": "period",
-            "expected": "last_month",
-            "actual": null
+            "check": "action",
+            "expected": "spending_summary",
+            "actual": "financial_report"
           }
         ],
         "execution": [
@@ -444,7 +1071,10 @@
               "resolve_date_range",
               "spending_summary"
             ],
-            "actual": []
+            "actual": [
+              "resolve_date_range",
+              "financial_report"
+            ]
           }
         ],
         "answer": [
@@ -452,19 +1082,74 @@
             "check": "spending.net_spent_paise",
             "expected": 155000,
             "actual": "<missing>"
-          },
-          {
-            "check": "nonempty",
-            "expected": true,
-            "actual": false
-          },
-          {
-            "check": "expected amount in prose",
-            "expected": true,
-            "actual": false
           }
         ]
-      }
+      },
+      "response": {
+        "id": "7846d8d9-4501-40fc-8899-f69f6700d9b4",
+        "status": "answered",
+        "answer": "For the month before this one, groceries came to ₹groceries: INR 1,550.00. Total: INR 1,550.00 after refunds.",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": null,
+        "report": {
+          "spec": {
+            "measure": "net_spending",
+            "dimension": "category",
+            "ordering": "group_asc",
+            "category": "groceries"
+          },
+          "rows": [
+            {
+              "label": "groceries",
+              "value": 155000
+            }
+          ],
+          "total": 155000,
+          "first_record": "2026-03-01",
+          "last_record": "2026-03-14",
+          "unit": "INR_paise"
+        },
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": "groceries",
+          "start_date": "2026-03-01",
+          "end_date": "2026-03-31"
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "report",
+          "x_key": "label",
+          "y_key": "value",
+          "unit": "INR_paise"
+        },
+        "narration_status": "generated"
+      },
+      "elapsed_seconds": 2.74,
+      "plans": [
+        {
+          "action": "financial_report",
+          "dimension": "category",
+          "measure": "net_spending",
+          "ordering": "group_asc",
+          "operation": "list_months",
+          "display": "table",
+          "reuse_scope": true,
+          "category": "groceries",
+          "period": "last_month",
+          "start_date": null,
+          "end_date": null,
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "financial_concept",
+          "answer": null
+        }
+      ]
     },
     {
       "case": "category-paraphrase",
@@ -474,14 +1159,14 @@
         "action": "financial_report",
         "dimension": "category",
         "measure": "net_spending",
-        "ordering": "value_desc",
+        "ordering": "group_asc",
         "operation": "list_months",
         "display": "table",
-        "reuse_scope": true,
+        "reuse_scope": false,
         "category": null,
         "period": null,
         "start_date": null,
-        "end_date": null,
+        "end_date": "2026-04-01",
         "month": null,
         "year": null,
         "year_reference": null,
@@ -498,14 +1183,123 @@
         "ConversationPlan",
         "InterpreterReply"
       ],
-      "answer": "I checked your recorded expenses and grouped them by category. Here is the net spending per category: rent: INR 11,000.00, utilities: INR 2,200.00, shopping: INR 2,000.00, groceries: INR 1,650.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, dining out: INR 900.00, medical consultation: INR 800.00, medicine: INR 500.00, cabs: INR 400.00, metro: INR 140.00, bus: INR 40.00. Total: INR 21,930.00.",
-      "narration": "generated",
+      "answer": "bus: INR 40.00, cabs: INR 400.00, dining out: INR 900.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, groceries: INR 1,650.00, medical consultation: INR 800.00, medicine: INR 500.00, metro: INR 140.00, rent: INR 11,000.00, shopping: INR 2,000.00, utilities: INR 2,200.00. Total: INR 21,930.00",
+      "narration": "fallback",
       "error": null,
       "failures": {
         "plan": [],
         "execution": [],
         "answer": []
-      }
+      },
+      "response": {
+        "id": "6a14b4e2-906a-408e-bf43-1bf311713705",
+        "status": "answered",
+        "answer": "bus: INR 40.00, cabs: INR 400.00, dining out: INR 900.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, groceries: INR 1,650.00, medical consultation: INR 800.00, medicine: INR 500.00, metro: INR 140.00, rent: INR 11,000.00, shopping: INR 2,000.00, utilities: INR 2,200.00. Total: INR 21,930.00",
+        "reference_date": "2026-04-01",
+        "language": "en-IN",
+        "spending": null,
+        "report": {
+          "spec": {
+            "measure": "net_spending",
+            "dimension": "category",
+            "ordering": "group_asc",
+            "category": null
+          },
+          "rows": [
+            {
+              "label": "bus",
+              "value": 4000
+            },
+            {
+              "label": "cabs",
+              "value": 40000
+            },
+            {
+              "label": "dining_out",
+              "value": 90000
+            },
+            {
+              "label": "food_delivery",
+              "value": 130000
+            },
+            {
+              "label": "fuel",
+              "value": 100000
+            },
+            {
+              "label": "groceries",
+              "value": 165000
+            },
+            {
+              "label": "medical_consultation",
+              "value": 80000
+            },
+            {
+              "label": "medicine",
+              "value": 50000
+            },
+            {
+              "label": "metro",
+              "value": 14000
+            },
+            {
+              "label": "rent",
+              "value": 1100000
+            },
+            {
+              "label": "shopping",
+              "value": 200000
+            },
+            {
+              "label": "utilities",
+              "value": 220000
+            }
+          ],
+          "total": 2193000,
+          "first_record": "2026-02-12",
+          "last_record": "2026-03-31",
+          "unit": "INR_paise"
+        },
+        "monthly": null,
+        "scope": {
+          "operation": "monthly_totals",
+          "category": null,
+          "start_date": null,
+          "end_date": null
+        },
+        "presentation": {
+          "type": "table",
+          "dataset": "report",
+          "x_key": "label",
+          "y_key": "value",
+          "unit": "INR_paise"
+        },
+        "narration_status": "fallback"
+      },
+      "elapsed_seconds": 0.76,
+      "plans": [
+        {
+          "action": "financial_report",
+          "dimension": "category",
+          "measure": "net_spending",
+          "ordering": "group_asc",
+          "operation": "list_months",
+          "display": "table",
+          "reuse_scope": false,
+          "category": null,
+          "period": null,
+          "start_date": null,
+          "end_date": "2026-04-01",
+          "month": null,
+          "year": null,
+          "year_reference": null,
+          "quarter": null,
+          "count": null,
+          "clarification_question": null,
+          "kind": "financial_concept",
+          "answer": null
+        }
+      ]
     }
   ]
 }

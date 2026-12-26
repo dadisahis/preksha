@@ -589,7 +589,7 @@ export function AppShell({ children }: AppShellProps) {
           sx={{
             flex: 1,
             width: '100%',
-            maxWidth: { xs: '100%', md: '80%' },
+            maxWidth: { xs: '100%', md: location.pathname === '/ask' ? '100%' : '80%' },
             mx: 'auto',
             px: { xs: 2, md: 2 },
             py: { xs: 2, md: 3.5 },

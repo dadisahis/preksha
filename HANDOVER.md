@@ -206,3 +206,21 @@ ToolContext now carries a reference_date from the request/application, defaultin
 This preserves the bounded structured-plan architecture. The model supplies semantic date arguments and Python enforces the dependency order. No native provider function-calling loop, additional model round trip, new financial endpoint or schema migration was introduced. Existing direct calendar consumers keep using app/dates.py.
 
 217 backend tests passed against preksha_test. New coverage checks registration, context-owned year resolution, argument injection, invalid custom dates, date-before-spending order, early failure and greetings skipping tools. Live API returned 200 and April 2026 for April this year. Next remains collaborative review before any wider agent-loop change.
+
+
+## Analyst eval baseline
+
+Added backend/evals/analyst_v1.json, scripts/eval_analyst.py, evals/README.md and offline grader regression tests. The fixed suite has seven conversations and ten turns, with regression/paraphrase labels and reference date 2026-04-01. An extra February INR 100 expense in the rollback-only test fixture makes month ranking nontrivial.
+
+The runner invokes the existing ConversationService with real Sarvam and traced tools, preserving per-conversation history/scope. It records planner attempts, stage calls, tool order, structured response, failures by plan/execution/answer, latency and source/suite/fixture hashes. --case filters conversations. Exit 1 means scored failures. The saved baseline contains fictional fixture data only. Default local outputs are ignored.
+
+228 backend tests passed. The live baseline passed 3/10 turns with failed-stage counts plan 6, execution 1 and answer 3. Failures include a planner operation masked by the English ranking override, custom dates replacing required symbolic labels, stale dates in a follow-up, intent errors, wrong script and a grocery paraphrase routed incorrectly. Both category report cases passed. Baseline failures are retained for follow-up engine work. The currency grader initially mishandled sentence-ending punctuation and was corrected with offline tests before the final baseline. Verified the outer transaction removed the fixture from preksha_test after completion.
+
+
+## Voice input increment
+
+Added VoiceInput.tsx and POST /api/transcriptions. The browser records up to 25 seconds using MediaRecorder, releases microphone tracks, sends audio to Saaras and places editable text into the current draft. The user sends the edited question through the existing conversation flow. New/profile changes/unmount cancel recording/upload; typed submit is disabled while recording/transcribing. Audio disclosure is visible.
+
+The API streams the request with a 5 MiB bound, validates supported MIME type and supported language parameters, and handles empty audio, empty/oversized transcripts, timeout and provider failure. The existing adapter now accepts filename, content type and script_style with previous WAV defaults preserved. Auto language uses unknown; selected Hinglish uses translit mode.
+
+233 backend tests passed. Frontend TypeScript and isolated production build passed. Live Bulbul-generated English speech was sent through the transcription endpoint, then into the conversation endpoint; both returned 200 and the report total was 2183000 paise. No physical browser microphone was available in this verification. User should review permission handling and accent/language transcription locally.

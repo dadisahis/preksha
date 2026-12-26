@@ -375,3 +375,16 @@ The current bounded planner supplies date labels in its spending plan. Execution
 The date tool wraps app/dates.py. Direct application consumers such as overview calculations continue using that same deterministic module. Date rules are not duplicated inside the tool.
 
 217 backend tests passed, including tool order, context-injection rejection, date failure stopping financial queries, and direct replies skipping tools. The running API also returned April 1-30, 2026 for April this year with reference_date=2026-12-26.
+
+
+## Voice input
+
+Ask Preksha has a Speak control. Grant microphone access, record a question, press Stop recording, review the transcript in the existing question field, then Send. Recording stops automatically after 25 seconds. Localhost or HTTPS is required for browser microphone access.
+
+The browser sends WebM, Ogg or MP4 audio to POST /api/transcriptions. The backend also accepts WAV, limits uploads to 5 MiB and uses the application-owned Saaras v4 adapter. Auto mode requests automatic spoken-language detection. A selected language is passed as a hint, and Hinglish requests romanized transcription. The edited text uses the existing conversation endpoint and retains its history, selected profile and report rendering.
+
+Audio is sent to Sarvam for transcription. The UI displays this beside the microphone. The endpoint processes recordings in memory. New, profile changes and unmount stop microphone tracks and cancel pending uploads. Permission, unsupported-browser, transcription and empty-audio errors are displayed locally.
+
+The 25-second browser limit leaves margin under the documented 30-second REST limit. Supported formats and language detection are described at https://docs.sarvam.ai/api-reference/speech-to-text/transcribe.
+
+Verification passed with 233 backend tests, frontend TypeScript and an isolated production build. A live in-memory generated English clip transcribed through the endpoint and produced the existing category report with 2183000 paise net spending. Physical microphone permission/capture and accent accuracy need local browser testing.

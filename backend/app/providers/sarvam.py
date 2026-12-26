@@ -70,10 +70,12 @@ class SarvamGateway:
             raise ValueError("Bulbul returned no audio")
         return tuple(base64.b64decode(audio, validate=True) for audio in response.audios)
 
-    async def transcribe(self, audio: bytes, language_code: str) -> str:
+    async def transcribe(self, audio: bytes, language_code: str, *,
+                         filename: str = "speech.wav", content_type: str = "audio/wav",
+                         script_style: str = "native") -> str:
         response = await self.client.speech_to_text.transcribe(
-            file=("speech.wav", audio, "audio/wav"), model=self.speech_model,
-            mode="transcribe", language_code=language_code,
+            file=(filename, audio, content_type), model=self.speech_model,
+            mode="translit" if script_style == "romanized" else "transcribe", language_code=language_code,
             request_options={"max_retries": 0},
         )
         if not response.transcript or not response.transcript.strip():

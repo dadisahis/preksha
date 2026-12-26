@@ -1,4 +1,4 @@
-﻿"""Run explicitly with python -m scripts.eval_analyst. See evals/README.md."""
+"""Run explicitly with python -m scripts.eval_analyst. See evals/README.md."""
 import argparse
 import asyncio
 import hashlib
@@ -7,6 +7,8 @@ import os
 import re
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
+from time import perf_counter
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -40,6 +42,12 @@ def lookup(obj, path):
     return obj
 
 
+
+def contains_amount(answer, expected_paise):
+    amounts = re.findall(r"(?:INR|\u20b9|Rs\.?)\s*(-?\d[\d,]*(?:\.\d{1,2})?)", answer)
+    return any(Decimal(amount.replace(",", "")) * 100 == expected_paise for amount in amounts)
+
+
 def evaluate(turn, plan, calls, response):
     failures = {"plan": [], "execution": [], "answer": []}
 
@@ -55,10 +63,7 @@ def evaluate(turn, plan, calls, response):
     answer = response.get("answer", "")
     check("answer", "nonempty", bool(answer.strip()), True)
     if "amount" in turn:
-        numbers = re.findall(r"(?<![\d.])-?\d+(?:\.\d+)?(?![\d.])", answer.replace(",", ""))
-        from decimal import Decimal
-        check("answer", "expected amount in prose",
-              any(Decimal(n) * 100 == turn["amount"] for n in numbers), True)
+        check("answer", "expected amount in prose", contains_amount(answer, turn["amount"]), True)
     if turn.get("reconcile"):
         report = response.get("report") or {}
         rows = report.get("rows", [])
@@ -129,6 +134,7 @@ async def run(args):
                         gateway.plans.clear()
                         gateway.calls.clear()
                         registry.calls = []
+                        started = perf_counter()
                         error = None
                         try:
                             response = await service.answer(user, ConversationRequest(text=turn["text"],
@@ -143,7 +149,9 @@ async def run(args):
                         failures = evaluate(turn, plan, registry.calls, payload)
                         results.append(dict(case=case["id"], split=case["split"], text=turn["text"],
                             plan=plan, tools=registry.calls, stages=list(gateway.calls), answer=payload.get("answer"),
-                            narration=payload.get("narration_status"), error=error, failures=failures))
+                            narration=payload.get("narration_status"), error=error, failures=failures,
+                            response=payload, elapsed_seconds=round(perf_counter()-started, 3),
+                            plans=list(gateway.plans)))
                         print(case["id"], "FAIL" if any(failures.values()) or error else "PASS", flush=True)
             finally:
                 await tx.rollback()
@@ -151,10 +159,14 @@ async def run(args):
         await engine.dispose()
     counts = Counter(stage for row in results for stage, errors in row["failures"].items() if errors)
     passed = sum(not any(r["failures"].values()) and not r["error"] for r in results)
-    report = dict(version=suite["version"], timestamp=datetime.now(timezone.utc).isoformat(), model=model,
+    source_files = [ROOT / "app/prompts.py", ROOT / "app/services/conversation.py",
+                    ROOT / "app/schemas/conversation.py", ROOT / "app/providers/sarvam.py"]
+    engine_hash = hashlib.sha256(b"".join(p.read_bytes() for p in source_files)).hexdigest()
+    report = dict(engine_sha256=engine_hash, grader_version=2, version=suite["version"], timestamp=datetime.now(timezone.utc).isoformat(), model=model,
         reference_date=suite["reference_date"], suite_sha256=hashlib.sha256(SUITE.read_bytes()).hexdigest(),
         fixture_sha256=hashlib.sha256(fixture.read_bytes()).hexdigest(), turns=len(results),
         passed=passed, failed_by_stage=dict(counts), results=results)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(f"{passed}/{len(results)} turns passed. {args.output}")
     return int(passed != len(results))

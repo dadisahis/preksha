@@ -214,3 +214,13 @@ Live banking, statement ingestion, comprehensive budgeting, portfolio recommenda
 - [x] Describe date-tool use in the planner prompt.
 - [x] Verify order, context protection, failure handling and direct-reply bypass with 217 backend tests.
 - [x] Live-check April this year through the running API.
+
+
+## Analyst evals
+
+- [x] Version seven conversations and ten turns with fixed reference date.
+- [x] Score plans, tool execution, financial results, script and presentation independently.
+- [x] Add rollback-only PostgreSQL fixture with multiple purchase months.
+- [x] Save live baseline with model/stage traces and reproducibility hashes.
+- [x] Test grader regressions offline and document focused run commands.
+- [ ] Review baseline failures together before changing planner prompts or routing.
