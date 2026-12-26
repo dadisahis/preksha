@@ -29,7 +29,7 @@ def test_financial_seed_and_database_constraints():
                     assert await seed(session) == 21
                     fee = await session.scalar(select(PlannedCashFlow).where(
                         PlannedCashFlow.category == "education",
-                        PlannedCashFlow.scheduled_date == date(2027, 3, 8)))
+                        PlannedCashFlow.scheduled_date == date(2026, 3, 8)))
                     assert fee is not None
                     loan = await session.scalar(select(Account).where(
                         Account.user_id == (await session.get(Account, fee.account_id)).user_id,

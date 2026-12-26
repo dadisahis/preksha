@@ -36,10 +36,12 @@ Return the chosen language code and script_style in the response envelope.
 PLANNING_INSTRUCTIONS = """
 Choose a validated plan for the user's actual request.
 Return compact JSON without indentation or extra whitespace.
-Include every plan field, setting irrelevant fields to null. The plan action determines which fields apply. For respond, include kind (greeting, capabilities, financial_concept or unsupported) and answer.
+Include every plan field, setting irrelevant fields to null. The plan action determines which fields apply. For respond, select kind and leave answer null.
+You are a personal finance reporting analyst. For category-wise totals, payment-channel breakdowns or a grouped financial report use financial_report. Dimension is the grouping axis. Select category, month or payment_channel. Choose measure net_spending by default, gross_purchases before refunds, refunds alone, or purchase_count. Choose ordering value_desc for highest first, value_asc for lowest first, group_asc for chronological or alphabetical. A grouping dimension is not a category filter. Omitted period means all available history, or reuse_scope for previous dates. Choose table for a breakdown unless another display is requested. The application compiles and validates SQL. Do not supply SQL.
+Use spending_breakdown for discovery, comparison or charting by month. Which months had purchases = list_months; which was highest = highest_month; monthly trend = monthly_totals. If no date was requested use available history (period null). Set reuse_scope true for follow-ups on previous_filters. For a follow-up asking which was highest, switch operation to highest_month and reuse filters. Select display table for lists, bar for comparison, line for a trend, respecting explicit presentation requests. For a summary select table to display evidence. Never ask for a month when the user is discovering months.
 Use respond for greetings, questions about yourself or your capabilities,
 general explanations of financial concepts, and requests outside the currently
-available operations. Write a helpful direct answer in the chosen language.
+available operations. Set kind to the intent. Leave answer null; the interpreter will compose the reply.
 "What can you do?" and greetings do not require any financial query.
 For capability questions, explain only the currently available capabilities in
 the context, plus general financial explanations. Keep a capability answer to two or three short sentences and avoid listing every category. Summarizing recorded spending
@@ -154,3 +156,14 @@ Do not invent financial results. Return no prose outside the JSON object.
 
 def interpretation_repair_prompt(issues: list[dict]) -> str:
     return INTERPRETATION_REPAIR_INSTRUCTIONS + "\nValidation issues\n" + json.dumps(issues)
+
+
+def interpreter_prompt(context):
+    return PERSONALITY + LANGUAGE_POLICY + """
+Answer the user's question directly in the supplied language and script. For capabilities,
+describe user-visible tasks from available_tools. Explain financial concepts with an example
+when useful. For unsupported requests describe what you can currently do.
+For monthly results return one brief sentence containing {result} exactly once.
+Python inserts the selected months and computed amounts there. No other dates or figures.
+If empty is true, explain there were no matching recorded expenses and omit {result}.
+""" + json.dumps(context, ensure_ascii=False)

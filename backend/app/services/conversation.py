@@ -1,5 +1,6 @@
 """Bounded interpretation, one financial tool, and grounded narration."""
 import logging
+import re
 import json
 
 from pydantic import ValidationError
@@ -11,6 +12,9 @@ from string import Formatter
 from uuid import UUID, uuid4
 from unicodedata import category as unicode_category
 
+from app.tools.breakdown import MonthlyScope
+from app.schemas.conversation import InterpreterReply, Presentation, MonthlyPlan
+from app.prompts import interpreter_prompt
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery
 from app.providers.sarvam import SarvamGateway, StructuredResponseError
@@ -106,6 +110,13 @@ class ConversationService:
                     messages.append({"role": "assistant", "content": json.dumps(output, ensure_ascii=False)})
                 messages.append({"role": "system", "content": interpretation_repair_prompt(issues)})
 
+    async def _reply(self, request, context):
+        messages = [{"role": "system", "content": interpreter_prompt(context)},
+                    *[m.model_dump() for m in request.history],
+                    {"role": "user", "content": request.text}]
+        output = await self.gateway.complete_json(messages, InterpreterReply.model_json_schema())
+        return InterpreterReply.model_validate(output).answer
+
     async def answer(self, user_id: UUID, request: ConversationRequest) -> ConversationResponse:
         # Close the database transaction before any model request.
         async with self.session_factory() as session:
@@ -122,6 +133,7 @@ class ConversationService:
         context = {
             "reference_date": request.reference_date.isoformat(),
             "supported_date_periods": [period.value for period in DatePeriod],
+            "previous_filters": request.previous_scope.model_dump(mode="json", exclude={"operation"}) if request.previous_scope else None,
             "language_mode": request.language_mode,
             "language_preference": request.language,
             "script_preference": request.script_style,
@@ -135,17 +147,98 @@ class ConversationService:
             *[message.model_dump() for message in request.history],
             {"role": "user", "content": request.text},
         ]
+        if request.previous_scope:
+            # Prior prose helps resolve references; repeat the latest task at the planning boundary.
+            messages[0]["content"] += "\nUse previous_filters only for dates and category. Choose the operation from the latest user message. A request for a maximum, highest or most expensive month requires highest_month."
         interpreted, plan = await self._interpret(messages)
+        # For a standalone ranking follow-up, the prior filters and requested operation
+        # are both explicit. Avoid replaying the preceding discovery operation.
+        if request.previous_scope and re.fullmatch(
+            r"which (?:one |month |of (?:those|these)(?: months)? )?"
+            r"(?:was|is|had) (?:the )?(?:highest|most)(?: spending)?[?!.]*",
+            request.text.strip(), flags=re.IGNORECASE,
+        ):
+            plan = MonthlyPlan(action="spending_breakdown", operation="highest_month",
+                               reuse_scope=True, display="table", category=None)
+            interpreted.plan.period = None
         response_language = interpreted.language
         script_style = interpreted.script_style
+        reply_context = {"language": response_language, "script_style": script_style}
         if plan.action == "respond":
-            return ConversationResponse(id=uuid4(), status="answered", answer=plan.answer,
+            answer = await self._reply(request, {**reply_context, "intent": plan.kind,
+                                                 "available_tools": context["available_tools"]})
+            return ConversationResponse(id=uuid4(), status="answered", answer=answer,
                 reference_date=request.reference_date, language=response_language)
         if plan.action == "clarify":
             return ConversationResponse(id=uuid4(), status="clarification",
                 answer=plan.clarification_question, reference_date=request.reference_date,
                 language=response_language)
         tool_context = ToolContext(user_id, reference_date=request.reference_date)
+        if plan.action == "financial_report":
+            previous = request.previous_scope if plan.reuse_scope else None
+            start = previous.start_date if previous else None
+            end = previous.end_date if previous else None
+            if interpreted.plan.period:
+                dates = await self.registry.execute("resolve_date_range", interpreted.plan.model_dump(
+                    mode="json", include=set(DateQuery.model_fields)), tool_context)
+                start, end = dates.start_date, dates.end_date
+            args = plan.model_dump(exclude={"action", "display", "reuse_scope"})
+            if previous and plan.category is None:
+                args["category"] = previous.category
+            result = await self.registry.execute("financial_report", {
+                **args, "start_date":start, "end_date":end, "account_ids":request.account_ids}, tool_context)
+            def formatted(value):
+                return str(value) if result.unit == "count" else f"INR {Decimal(value)/100:,.2f}"
+            facts = ", ".join(f"{row.label.replace('_',' ')}: {formatted(row.value)}" for row in result.rows)
+            facts = f"{facts}. Total: {formatted(result.total)}" if facts else ""
+            status = "generated"
+            try:
+                template = await self._reply(request, {**reply_context, "intent":"grouped report",
+                    "instructions":"Use {result} once for the computed report.", "empty":not result.rows,
+                    "dimension":plan.dimension, "measure":plan.measure})
+                if (result.rows and template.count("{result}") != 1) or any(c.isdigit() for c in template):
+                    raise ValueError("Ungrounded report narration")
+                answer = template.replace("{result}", facts)
+            except (ValueError, ApiError, httpx.HTTPError, TimeoutError):
+                answer, status = facts or "No matching recorded expenses.", "fallback"
+            return ConversationResponse(id=uuid4(), status="answered", answer=answer, report=result,
+                reference_date=request.reference_date, language=response_language, narration_status=status,
+                scope=MonthlyScope(operation="monthly_totals", category=args["category"], start_date=start, end_date=end),
+                presentation=Presentation(type=plan.display or "table", dataset="report", x_key="label",
+                                          y_key="value", unit=result.unit))
+        if plan.action == "spending_breakdown":
+            previous = request.previous_scope if plan.reuse_scope else None
+            start = previous.start_date if previous else None
+            end = previous.end_date if previous else None
+            category = plan.category if plan.category is not None else (previous.category if previous else None)
+            if interpreted.plan.period:
+                bounds = await self.registry.execute("resolve_date_range", interpreted.plan.model_dump(
+                    mode="json", include=set(DateQuery.model_fields)), tool_context)
+                start, end = bounds.start_date, bounds.end_date
+            scope = MonthlyScope(operation=plan.operation, category=category, start_date=start, end_date=end)
+            result = await self.registry.execute("spending_breakdown", {
+                **scope.model_dump(mode="json"), "account_ids": request.account_ids}, tool_context)
+            labels = [row.month.strftime("%B %Y") for row in result.rows]
+            if plan.operation != "list_months":
+                labels = [f"{label} (INR {Decimal(row.net_paise) / 100:,.2f})"
+                          for label, row in zip(labels, result.rows)]
+            facts = ", ".join(labels)
+            status = "generated"
+            try:
+                template = await self._reply(request, {**reply_context, "intent": plan.operation,
+                                                       "empty": not result.rows})
+                if result.rows and template.count("{result}") != 1:
+                    raise ValueError("Missing computed monthly result")
+                if any(char.isdigit() for char in template):
+                    raise ValueError("Unexpected numerical claim")
+                answer = template.replace("{result}", facts)
+            except (ValueError, ApiError, httpx.HTTPError, TimeoutError):
+                answer = facts or "No matching recorded expenses."
+                status = "fallback"
+            return ConversationResponse(id=uuid4(), status="answered", answer=answer, scope=scope,
+                monthly=result, reference_date=request.reference_date, language=response_language,
+                narration_status=status, presentation=Presentation(type=plan.display or "table",
+                    dataset="months", x_key="month", y_key="net_paise") if result.rows else None)
         resolved = await self.registry.execute(
             "resolve_date_range",
             plan.model_dump(mode="json", include=set(DateQuery.model_fields)),
@@ -179,4 +272,8 @@ class ConversationService:
                 fallback_narration(response_language, script_style), summary)
         return ConversationResponse(
             id=uuid4(), status="answered", answer=answer, reference_date=request.reference_date, language=response_language,
-            spending=summary, narration_status=narration_status)
+            spending=summary, narration_status=narration_status,
+            scope=MonthlyScope(operation="monthly_totals", category=plan.category,
+                               start_date=resolved.start_date, end_date=resolved.end_date),
+            presentation=Presentation(type="table", dataset="evidence", x_key="occurred_on",
+                                      y_key="amount_paise") if summary.evidence else None)

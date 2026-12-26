@@ -1,3 +1,5 @@
+import { BarChart } from '@mui/x-charts/BarChart';
+import { LineChart } from '@mui/x-charts/LineChart';
 import {
   Alert, Box, Card, CardContent, Chip, Stack, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Typography,
@@ -17,6 +19,44 @@ export function SpendingResultPanel({ response, pending = false }: {
     <Typography variant="h3" mb={2}>Spending details</Typography>
     <Typography>Checking recorded spending for the requested period...</Typography>
   </CardContent></Card>;
+  if (response?.report) {
+    const report = response.report;
+    const dimension = report.spec.dimension.replaceAll('_', ' ');
+    const measure = report.spec.measure.replaceAll('_', ' ');
+    const format = (value: number) => report.unit === 'count' ? String(value) : money(value);
+    const labels = report.rows.map(row => row.label.replaceAll('_', ' '));
+    const series = [{ label: measure, data: report.rows.map(row => report.unit === 'count' ? row.value : row.value / 100) }];
+    return <Card><CardContent><Typography variant="h3">{measure} by {dimension}</Typography>
+      {report.first_record && <Typography>Matching records from {report.first_record} to {report.last_record}</Typography>}
+      {!labels.length ? <Typography>No matching recorded expenses.</Typography>
+        : response.presentation?.type === 'bar' ? <BarChart height={280} xAxis={[{scaleType:'band', data:labels}]} series={series}/>
+        : response.presentation?.type === 'line' ? <LineChart height={280} xAxis={[{scaleType:'point', data:labels}]} series={series}/>
+        : <TableContainer><Table size="small"><TableHead><TableRow><TableCell>{dimension}</TableCell>
+            <TableCell align="right">{measure}</TableCell></TableRow></TableHead><TableBody>
+          {report.rows.map(row => <TableRow key={row.label}><TableCell>{row.label.replaceAll('_', ' ')}</TableCell>
+            <TableCell align="right">{format(row.value)}</TableCell></TableRow>)}
+        </TableBody></Table></TableContainer>}
+      <Typography>Total {format(report.total)}</Typography>
+    </CardContent></Card>;
+  }
+  if (response?.monthly) {
+    const rows = response.monthly.rows;
+    const view = response.presentation;
+    const labels = rows.map(row => new Intl.DateTimeFormat(response.language, {
+      month: 'short', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(row.month)));
+    const series = [{ data: rows.map(row => row.net_paise / 100), label: 'Net spending (INR)' }];
+    return <Card><CardContent><Typography variant="h3">Monthly spending</Typography>
+      {!rows.length ? <Typography>No matching recorded expenses.</Typography>
+        : view?.type === 'bar' ? <BarChart height={280} xAxis={[{ scaleType: 'band', data: labels }]} series={series} />
+        : view?.type === 'line' ? <LineChart height={280} xAxis={[{ scaleType: 'point', data: labels }]} series={series} />
+        : <TableContainer><Table size="small"><TableHead><TableRow>
+          <TableCell>Month</TableCell><TableCell align="right">Net spending</TableCell>
+        </TableRow></TableHead><TableBody>{rows.map((row, index) => <TableRow key={row.month}>
+          <TableCell>{labels[index]}</TableCell><TableCell align="right">{money(row.net_paise)}</TableCell>
+        </TableRow>)}</TableBody></Table></TableContainer>}
+    </CardContent></Card>;
+  }
   const result = response?.spending;
   if (!result) return <Card sx={{ height: '100%' }}><CardContent sx={{ p: 3.5 }}>
     <Typography variant="h3" mb={2}>Spending details</Typography>

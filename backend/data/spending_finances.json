@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "reference_date": "2027-04-01",
+    "reference_date": "2026-04-01",
     "currency": "INR",
     "assumptions": [
       "Transactions have preassigned spending categories.",
@@ -46,25 +46,25 @@
     {
       "id": "a806b659-5156-5396-8b7b-0e9b677f9859",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "as_of": "2027-02-28",
+      "as_of": "2026-02-28",
       "balance_paise": 18000000
     },
     {
       "id": "bf7525d5-a561-5c6b-85ef-51879ffa0cbf",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "as_of": "2027-03-31",
+      "as_of": "2026-03-31",
       "balance_paise": 21817000
     },
     {
       "id": "bde5e0de-bd7a-5d40-bc95-4ac732faca08",
       "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
-      "as_of": "2027-02-28",
+      "as_of": "2026-02-28",
       "balance_paise": 0
     },
     {
       "id": "cc3a8571-2699-5173-9cbe-a9da0ad1c167",
       "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
-      "as_of": "2027-03-31",
+      "as_of": "2026-03-31",
       "balance_paise": 1000000
     }
   ],
@@ -72,7 +72,7 @@
     {
       "id": "bcd42f1d-66c7-57b3-955e-9f94d13e54ec",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-01",
+      "occurred_on": "2026-03-01",
       "amount_paise": 7000000,
       "kind": "income",
       "category": "salary",
@@ -86,7 +86,7 @@
     {
       "id": "28edc3b8-2b40-5755-9ab5-d454ee4c8bd8",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-01",
+      "occurred_on": "2026-03-01",
       "amount_paise": -105000,
       "kind": "expense",
       "category": "groceries",
@@ -100,7 +100,7 @@
     {
       "id": "a0042d7b-2f34-59a3-b3fb-6454fae0abde",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-12",
+      "occurred_on": "2026-03-12",
       "amount_paise": -65000,
       "kind": "expense",
       "category": "groceries",
@@ -114,7 +114,7 @@
     {
       "id": "cfdcf619-55e0-5230-9b11-bb3a4b1dca0d",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-14",
+      "occurred_on": "2026-03-14",
       "amount_paise": 15000,
       "kind": "expense",
       "category": "groceries",
@@ -128,7 +128,7 @@
     {
       "id": "c843434c-ff3e-5bb8-93b9-ecc7aaa95ca3",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-05",
+      "occurred_on": "2026-03-05",
       "amount_paise": -45000,
       "kind": "expense",
       "category": "food_delivery",
@@ -142,7 +142,7 @@
     {
       "id": "11773629-ac40-5bac-a6fa-3549feb01527",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-19",
+      "occurred_on": "2026-03-19",
       "amount_paise": -35000,
       "kind": "expense",
       "category": "food_delivery",
@@ -156,7 +156,7 @@
     {
       "id": "e03e2647-8e89-52f8-a596-5a995fcb0899",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-31",
+      "occurred_on": "2026-03-31",
       "amount_paise": -60000,
       "kind": "expense",
       "category": "food_delivery",
@@ -170,7 +170,7 @@
     {
       "id": "3a347ce4-fc31-57fd-969b-c32f437b0bca",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-31",
+      "occurred_on": "2026-03-31",
       "amount_paise": 10000,
       "kind": "expense",
       "category": "food_delivery",
@@ -184,7 +184,7 @@
     {
       "id": "d7640984-9c40-53b9-b468-75f2d0f7e25c",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-15",
+      "occurred_on": "2026-03-15",
       "amount_paise": -90000,
       "kind": "expense",
       "category": "dining_out",
@@ -198,7 +198,7 @@
     {
       "id": "36a42800-8de0-57ff-9636-0b6ad8730d65",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-08",
+      "occurred_on": "2026-03-08",
       "amount_paise": -22000,
       "kind": "expense",
       "category": "cabs",
@@ -212,7 +212,7 @@
     {
       "id": "c69e2bab-67cb-5f27-b437-3bfeda62c5bf",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-08",
+      "occurred_on": "2026-03-08",
       "amount_paise": -18000,
       "kind": "expense",
       "category": "cabs",
@@ -226,7 +226,7 @@
     {
       "id": "51f30139-606c-5563-9778-37f01ef67441",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-10",
+      "occurred_on": "2026-03-10",
       "amount_paise": -6000,
       "kind": "expense",
       "category": "metro",
@@ -240,7 +240,7 @@
     {
       "id": "05259af7-2dcb-57d2-9926-c77b3b679b72",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-10",
+      "occurred_on": "2026-03-10",
       "amount_paise": -8000,
       "kind": "expense",
       "category": "metro",
@@ -254,7 +254,7 @@
     {
       "id": "ab71314f-770f-54ab-911c-a936fe59ce2f",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-11",
+      "occurred_on": "2026-03-11",
       "amount_paise": -4000,
       "kind": "expense",
       "category": "bus",
@@ -268,7 +268,7 @@
     {
       "id": "37c321fc-63f2-517d-87c1-461042eb342a",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-20",
+      "occurred_on": "2026-03-20",
       "amount_paise": -100000,
       "kind": "expense",
       "category": "fuel",
@@ -282,7 +282,7 @@
     {
       "id": "2bbe2b10-4ae8-5b30-8706-54e01c58c3b6",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-09",
+      "occurred_on": "2026-03-09",
       "amount_paise": -50000,
       "kind": "expense",
       "category": "medicine",
@@ -296,7 +296,7 @@
     {
       "id": "3293dcb3-3814-5f21-9100-3281cff53dbf",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-09",
+      "occurred_on": "2026-03-09",
       "amount_paise": -80000,
       "kind": "expense",
       "category": "medical_consultation",
@@ -310,7 +310,7 @@
     {
       "id": "0a3fc85b-6af2-518b-9e6c-82853a57fa28",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-02",
+      "occurred_on": "2026-03-02",
       "amount_paise": -1100000,
       "kind": "expense",
       "category": "rent",
@@ -324,7 +324,7 @@
     {
       "id": "a7b78fbb-899d-5122-b546-7e2c7b419f2f",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-06",
+      "occurred_on": "2026-03-06",
       "amount_paise": -220000,
       "kind": "expense",
       "category": "utilities",
@@ -338,7 +338,7 @@
     {
       "id": "8a4da767-85d0-5b95-9473-9b7975465d8d",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-22",
+      "occurred_on": "2026-03-22",
       "amount_paise": -200000,
       "kind": "expense",
       "category": "shopping",
@@ -352,7 +352,7 @@
     {
       "id": "b66ab564-017c-56d7-b1c4-44e8fbbfc13b",
       "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
-      "occurred_on": "2027-03-25",
+      "occurred_on": "2026-03-25",
       "amount_paise": -1000000,
       "kind": "transfer",
       "category": "savings",
@@ -366,7 +366,7 @@
     {
       "id": "91e1eb5f-7045-52ca-a587-f27af41c938e",
       "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
-      "occurred_on": "2027-03-25",
+      "occurred_on": "2026-03-25",
       "amount_paise": 1000000,
       "kind": "transfer",
       "category": "savings",

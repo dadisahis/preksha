@@ -217,13 +217,13 @@ async def test_capabilities_are_a_direct_reply_without_spending():
     envelope = {"language": "en-IN", "script_style": "native", "plan": {
         "action": "respond", "kind": "capabilities",
         "answer": "I can explain financial concepts and help you review recorded spending."}}
-    application, tool, gateway = service([envelope])
+    application, tool, gateway = service([envelope, {"answer": "I can summarize monthly spending."}])
     result = await application.answer(UUID(int=1), ConversationRequest(text="What can you do?"))
     assert result.status == "answered"
     assert result.spending is None
-    assert result.answer == envelope["plan"]["answer"]
+    assert result.answer == "I can summarize monthly spending."
     assert tool.calls == []
-    assert gateway.complete_json.await_count == 1
+    assert gateway.complete_json.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -231,14 +231,14 @@ async def test_auto_language_follows_malayalam_over_english_preference():
     native_answer = "\u0d0e\u0d28\u0d3f\u0d15\u0d4d\u0d15\u0d4d \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d1f\u0d46 \u0d1a\u0d46\u0d32\u0d35\u0d41\u0d15\u0d33\u0d4d\u200d \u0d2a\u0d30\u0d3f\u0d36\u0d47\u0d3e\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d28\u0d4d\u200d \u0d38\u0d39\u0d3e\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d02."
     application, tool, gateway = service([{
         "language": "ml-IN", "script_style": "native",
-        "plan": {"action": "respond", "kind": "capabilities", "answer": native_answer}}])
+        "plan": {"action": "respond", "kind": "capabilities", "answer": native_answer}}, {"answer":native_answer}])
     result = await application.answer(UUID(int=1), ConversationRequest(
         text="\u0d28\u0d3f\u0d28\u0d15\u0d4d\u0d15\u0d4d \u0d0e\u0d28\u0d4d\u0d24\u0d4a\u0d15\u0d4d\u0d15\u0d46 \u0d1a\u0d46\u0d2f\u0d4d\u0d2f\u0d3e\u0d28\u0d4d\u200d \u0d15\u0d34\u0d3f\u0d2f\u0d41\u0d02?",
         language="en-IN", language_mode="auto"))
     assert result.language == "ml-IN"
     assert result.answer == native_answer
     assert tool.calls == []
-    prompt = gateway.complete_json.await_args.args[0][0]["content"]
+    prompt = gateway.complete_json.await_args_list[0].args[0][0]["content"]
     assert '"language_mode": "auto"' in prompt
 
 
@@ -286,7 +286,7 @@ async def test_english_narration_cannot_override_native_response_language():
 
 
 @pytest.mark.parametrize("values", [
-    {"action": "respond", "kind": "capabilities"},
+    {"action": "respond", "kind": "invalid"},
     {"action": "spending_summary", "category": "groceries", "period": "custom"},
     {"action": "spending_summary", "category": "groceries", "period": "custom",
      "start_date": "2027-03-31", "end_date": "2027-03-01"},
@@ -452,7 +452,7 @@ async def test_date_tool_failure_prevents_financial_query():
 @pytest.mark.asyncio
 async def test_direct_reply_skips_date_and_spending_tools():
     application, tool, gateway = service([
-        {"action":"respond", "kind":"greeting", "answer":"Hello!"},
+        {"action":"respond", "kind":"greeting", "answer":"Hello!"}, {"answer":"Hello!"},
     ])
     application.registry.execute = AsyncMock()
     result = await application.answer(UUID(int=1), ConversationRequest(text="Hello"))

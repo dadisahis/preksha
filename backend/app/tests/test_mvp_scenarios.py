@@ -21,7 +21,7 @@ def march_input(data, *, due_dates):
     events = []
     if due_dates:
         for plan in data["planned_cash_flows"]:
-            if not plan["scheduled_date"].startswith("2027-03"):
+            if not plan["scheduled_date"].startswith("2026-03"):
                 continue
             settlements = [row for row in data["ledger_entries"]
                            if row["account_id"] == bank and row["planned_cash_flow_id"] == plan["id"]]
@@ -43,9 +43,9 @@ def march_input(data, *, due_dates):
                     amount_paise=abs(row["amount_paise"]), label=row["description"], source="observed",
                 ))
     opening = next(row["balance_paise"] for row in data["account_balances"]
-                   if row["account_id"] == bank and row["as_of"] == "2027-02-28")
-    return SimulationInput(account_id=bank, mode="historical", start_date="2027-03-01",
-                           end_date="2027-03-31", opening_balance_paise=opening, events=events)
+                   if row["account_id"] == bank and row["as_of"] == "2026-02-28")
+    return SimulationInput(account_id=bank, mode="historical", start_date="2026-03-01",
+                           end_date="2026-03-31", opening_balance_paise=opening, events=events)
 
 
 def april_input(data, payment_date):
@@ -53,10 +53,10 @@ def april_input(data, payment_date):
         id=row["id"], date=row["scheduled_date"],
         direction="income" if row["direction"] == "inflow" else "expense",
         amount_paise=row["amount_paise"], label=row["description"], source="anticipated",
-    ) for row in data["planned_cash_flows"] if row["scheduled_date"].startswith("2027-04"))
+    ) for row in data["planned_cash_flows"] if row["scheduled_date"].startswith("2026-04"))
     return SimulationInput(
         account_id=data["scenarios"]["bank_account_id"], mode="future",
-        start_date="2027-04-01", end_date="2027-04-30",
+        start_date="2026-04-01", end_date="2026-04-30",
         opening_balance_paise=data["scenarios"]["april_opening_balance_paise"], events=events,
         changes=(EventChange(event_id=data["scenarios"]["april_income_id"], date=payment_date),),
     )
@@ -75,7 +75,7 @@ def test_mvp_1_actual_settlement_and_due_date_shortfall(dataset):
     due = simulate(march_input(dataset, due_dates=True)).baseline
     gap, = due.gaps
     assert (gap.start_date, gap.last_shortfall_date, gap.recovery_date) == (
-        date(2027, 3, 8), date(2027, 3, 15), date(2027, 3, 16))
+        date(2026, 3, 8), date(2026, 3, 15), date(2026, 3, 16))
     assert gap.duration_days == 8
     assert gap.peak_shortfall_paise == 400000
     assert due.days[-1].closing_balance_paise == actual.days[-1].closing_balance_paise
@@ -83,7 +83,7 @@ def test_mvp_1_actual_settlement_and_due_date_shortfall(dataset):
 
 @pytest.mark.parametrize("change,peak,closing,expense_total", [
     ({"amount_paise": 200000}, 200000, 1300000, 1400000),
-    ({"date": "2027-03-18"}, 0, 1100000, 1600000),
+    ({"date": "2026-03-18"}, 0, 1100000, 1600000),
 ])
 def test_mvp_2_evaluate_purchase_alternatives(dataset, change, peak, closing, expense_total):
     original = march_input(dataset, due_dates=True)
@@ -102,7 +102,7 @@ def test_mvp_2_evaluate_purchase_alternatives(dataset, change, peak, closing, ex
 
 
 def test_mvp_3_ten_day_income_delay(dataset):
-    result = simulate(april_input(dataset, date(2027, 4, 16)))
+    result = simulate(april_input(dataset, date(2026, 4, 16)))
     assert result.baseline.gaps == ()
     assert result.scenario.gaps == ()
     assert min(day.closing_balance_paise for day in result.scenario.days) == 0
@@ -110,7 +110,7 @@ def test_mvp_3_ten_day_income_delay(dataset):
 
 
 def test_mvp_4_four_additional_days_preserves_purchase(dataset):
-    original = april_input(dataset, date(2027, 4, 16))
+    original = april_input(dataset, date(2026, 4, 16))
     before = original.model_dump()
     previous_date = original.changes[0].date
     followup = with_changes(original, [EventChange(
@@ -118,12 +118,12 @@ def test_mvp_4_four_additional_days_preserves_purchase(dataset):
     result = simulate(followup)
     gap, = result.scenario.gaps
     assert (gap.start_date, gap.last_shortfall_date, gap.recovery_date) == (
-        date(2027, 4, 18), date(2027, 4, 19), date(2027, 4, 20))
+        date(2026, 4, 18), date(2026, 4, 19), date(2026, 4, 20))
     assert gap.duration_days == 2
     assert gap.peak_shortfall_paise == 400000
     purchase = next(event for event in followup.events
                     if event.id == UUID(dataset["scenarios"]["april_purchase_id"]))
-    assert purchase.date == date(2027, 4, 18)
+    assert purchase.date == date(2026, 4, 18)
     assert purchase.amount_paise == 400000
     assert original.model_dump() == before
 

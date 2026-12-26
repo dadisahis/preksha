@@ -69,6 +69,7 @@ export function AskPrekshaPage() {
     try {
       const response = await sendConversationTurn(userId, {
         text, reference_date: data.overview.as_of,
+        previous_scope: [...messages].reverse().find(m => m.response?.scope)?.response?.scope,
         language: requestedLanguage.locale, language_mode: languageMode,
         script_style: requestedLanguage.scriptStyle,
         history: messages.slice(-10).map((message) => ({

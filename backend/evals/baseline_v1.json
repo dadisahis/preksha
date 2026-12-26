@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "timestamp": "2026-12-26T11:17:16.363557+00:00",
+  "model": "sarvam-105b",
+  "reference_date": "2026-04-01",
+  "suite_sha256": "3252e8fbb8b080284b7367ac84ed24114a94dfc725c882e80e1be76fd2d6c6c5",
+  "fixture_sha256": "b90a95e292c203270175fa727644b7661f5dd242f0b8054f731f93236588c58f",
+  "turns": 10,
+  "passed": 3,
+  "failed_by_stage": {
+    "answer": 5,
+    "plan": 5,
+    "execution": 1
+  },
+  "results": [
+    {
+      "case": "category-typo",
+      "split": "regression",
+      "text": "can you give me categroy wise total breakdown?",
+      "plan": {
+        "action": "financial_report",
+        "dimension": "category",
+        "measure": "net_spending",
+        "ordering": "value_desc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": false,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": "most_recent",
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "financial_report"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "Sure, here's your category-wise total breakdown for rent: INR 11,000.00, utilities: INR 2,200.00, shopping: INR 2,000.00, groceries: INR 1,650.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, dining out: INR 900.00, medical consultation: INR 800.00, medicine: INR 500.00, cabs: INR 400.00, metro: INR 140.00, bus: INR 40.00. Total: INR 21,930.00.",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
+        "answer": [
+          {
+            "check": "expected amount in prose",
+            "expected": true,
+            "actual": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "hinglish-total",
+      "split": "regression",
+      "text": "mere kharche kitne the pichle mahine?",
+      "plan": {
+        "action": "spending_summary",
+        "dimension": null,
+        "measure": "net_spending",
+        "ordering": null,
+        "operation": null,
+        "display": "table",
+        "reuse_scope": false,
+        "category": null,
+        "period": "last_month",
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "resolve_date_range",
+        "spending_summary"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "ConversationPlan",
+        "Narration"
+      ],
+      "answer": "आपके पिछले 2026-03-01 – 2026-03-31 में 19 लेन-देन दर्ज हैं। कुल सकल खरीदारी INR 22,080.00 थी। आपको INR 250.00 का रिफंड मिला। इसलिए, आपका नेट खर्च INR 21,830.00 है। total spending",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
+        "answer": [
+          {
+            "check": "Latin script",
+            "expected": true,
+            "actual": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "discovery-ranking",
+      "split": "regression",
+      "text": "In which months did I spend?",
+      "plan": {
+        "action": "spending_breakdown",
+        "dimension": "month",
+        "measure": "purchase_count",
+        "ordering": "group_asc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": false,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": null,
+        "answer": null
+      },
+      "tools": [
+        "spending_breakdown"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "Here are the months with recorded expenses: February 2026, March 2026.",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
+        "answer": []
+      }
+    },
+    {
+      "case": "discovery-ranking",
+      "split": "regression",
+      "text": "Which was highest?",
+      "plan": {
+        "action": "spending_breakdown",
+        "dimension": "month",
+        "measure": "net_spending",
+        "ordering": "value_desc",
+        "operation": "highest_month",
+        "display": "table",
+        "reuse_scope": true,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "spending_breakdown"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "March 2026 (INR 21,830.00)",
+      "narration": "fallback",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
+        "answer": []
+      }
+    },
+    {
+      "case": "year-switch",
+      "split": "regression",
+      "text": "How much did I spend on groceries in March 2025?",
+      "plan": {
+        "action": "spending_summary",
+        "dimension": null,
+        "measure": "net_spending",
+        "ordering": "value_desc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": false,
+        "category": "groceries",
+        "period": "custom",
+        "start_date": "2025-03-01",
+        "end_date": "2025-03-31",
+        "month": 3,
+        "year": 2025,
+        "year_reference": "explicit",
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "resolve_date_range",
+        "spending_summary"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "Narration"
+      ],
+      "answer": "Recorded net spending during 2025-03-01 – 2025-03-31 was INR 0.00. Purchases were INR 0.00, with INR 0.00 in refunds.",
+      "narration": "fallback",
+      "error": null,
+      "failures": {
+        "plan": [
+          {
+            "check": "period",
+            "expected": "calendar_month",
+            "actual": "custom"
+          }
+        ],
+        "execution": [],
+        "answer": []
+      }
+    },
+    {
+      "case": "year-switch",
+      "split": "regression",
+      "text": "And April this year?",
+      "plan": {
+        "action": "spending_summary",
+        "dimension": null,
+        "measure": "net_spending",
+        "ordering": "value_desc",
+        "operation": "highest_month",
+        "display": "table",
+        "reuse_scope": true,
+        "category": "groceries",
+        "period": "custom",
+        "start_date": "2025-03-01",
+        "end_date": "2025-03-31",
+        "month": 4,
+        "year": null,
+        "year_reference": "this_year",
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": null,
+        "answer": null
+      },
+      "tools": [
+        "resolve_date_range",
+        "spending_summary"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "Narration"
+      ],
+      "answer": "We recorded 0 transactions for 2025-03-01 – 2025-03-31. The total gross spending was INR 0.00, but after accounting for INR 0.00, the net spending is INR 0.00. The category is groceries.",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [
+          {
+            "check": "period",
+            "expected": "calendar_month",
+            "actual": "custom"
+          }
+        ],
+        "execution": [],
+        "answer": [
+          {
+            "check": "spending.start_date",
+            "expected": "2026-04-01",
+            "actual": "2025-03-01"
+          },
+          {
+            "check": "spending.end_date",
+            "expected": "2026-04-30",
+            "actual": "2025-03-31"
+          }
+        ]
+      }
+    },
+    {
+      "case": "emi",
+      "split": "regression",
+      "text": "EMI kya hoti hai?",
+      "plan": {
+        "action": "respond",
+        "dimension": null,
+        "measure": null,
+        "ordering": null,
+        "operation": null,
+        "display": null,
+        "reuse_scope": false,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "greeting",
+        "answer": null
+      },
+      "tools": [],
+      "stages": [
+        "ConversationPlan",
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "EMI, या Equated Monthly Instalment, एक तय रकम है जो आप हर महीने लोन या क्रेडिट कार्ड बकाया पर चुकाते हैं। उदाहरण के लिए, अगर आप 10,000 रुपये का लोन लेते हैं, तो हर महीने एक निश्चित रकम तब तक देनी होती है जब तक पूरा बकाया चुका न जाए। यह मूल रकम और ब्याज दोनों को कवर करता है।",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [
+          {
+            "check": "kind",
+            "expected": "financial_concept",
+            "actual": "greeting"
+          }
+        ],
+        "execution": [],
+        "answer": [
+          {
+            "check": "Latin script",
+            "expected": true,
+            "actual": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "emi",
+      "split": "regression",
+      "text": "Meri EMI kitni hai?",
+      "plan": {
+        "action": "respond",
+        "dimension": null,
+        "measure": null,
+        "ordering": null,
+        "operation": null,
+        "display": null,
+        "reuse_scope": false,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "greeting",
+        "answer": null
+      },
+      "tools": [],
+      "stages": [
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "आपकी EMI की जानकारी देखने के लिए मुझे आपके रिकॉर्ड्स चेक करने होंगे। क्या आप चाहें कि मैं आपकी हाल की ट्रांज़ैक्शन्स या खर्चों का सारांश देखूं? अगर आपके पास कोई खास लोन या EMI का रिकॉर्ड है, तो मुझे बताएं ताकि मैं मदद कर सकूं। फिलहाल मैं आपके रिकॉर्ड्स से सीधे EMI का आंकड़ा नहीं निकाल सकता।",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [
+          {
+            "check": "kind",
+            "expected": "unsupported",
+            "actual": "greeting"
+          }
+        ],
+        "execution": [],
+        "answer": []
+      }
+    },
+    {
+      "case": "groceries-paraphrase",
+      "split": "holdout",
+      "text": "For the month before this one, what did groceries come to after refunds?",
+      "plan": {
+        "action": "spending_summary",
+        "dimension": null,
+        "measure": "net_spending",
+        "ordering": null,
+        "operation": null,
+        "display": null,
+        "reuse_scope": false,
+        "category": "groceries",
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": null,
+        "answer": null
+      },
+      "tools": [],
+      "stages": [
+        "ConversationPlan",
+        "ConversationPlan"
+      ],
+      "answer": null,
+      "narration": null,
+      "error": "ValidationError",
+      "failures": {
+        "plan": [
+          {
+            "check": "period",
+            "expected": "last_month",
+            "actual": null
+          }
+        ],
+        "execution": [
+          {
+            "check": "tool order",
+            "expected": [
+              "resolve_date_range",
+              "spending_summary"
+            ],
+            "actual": []
+          }
+        ],
+        "answer": [
+          {
+            "check": "spending.net_spent_paise",
+            "expected": 155000,
+            "actual": "<missing>"
+          },
+          {
+            "check": "nonempty",
+            "expected": true,
+            "actual": false
+          },
+          {
+            "check": "expected amount in prose",
+            "expected": true,
+            "actual": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "category-paraphrase",
+      "split": "holdout",
+      "text": "Split my recorded expenses into buckets by what I bought. Show the net amount for each.",
+      "plan": {
+        "action": "financial_report",
+        "dimension": "category",
+        "measure": "net_spending",
+        "ordering": "value_desc",
+        "operation": "list_months",
+        "display": "table",
+        "reuse_scope": true,
+        "category": null,
+        "period": null,
+        "start_date": null,
+        "end_date": null,
+        "month": null,
+        "year": null,
+        "year_reference": null,
+        "quarter": null,
+        "count": null,
+        "clarification_question": null,
+        "kind": "financial_concept",
+        "answer": null
+      },
+      "tools": [
+        "financial_report"
+      ],
+      "stages": [
+        "ConversationPlan",
+        "InterpreterReply"
+      ],
+      "answer": "I checked your recorded expenses and grouped them by category. Here is the net spending per category: rent: INR 11,000.00, utilities: INR 2,200.00, shopping: INR 2,000.00, groceries: INR 1,650.00, food delivery: INR 1,300.00, fuel: INR 1,000.00, dining out: INR 900.00, medical consultation: INR 800.00, medicine: INR 500.00, cabs: INR 400.00, metro: INR 140.00, bus: INR 40.00. Total: INR 21,930.00.",
+      "narration": "generated",
+      "error": null,
+      "failures": {
+        "plan": [],
+        "execution": [],
+        "answer": []
+      }
+    }
+  ]
+}

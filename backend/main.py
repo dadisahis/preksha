@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.api import router
 from app.providers.sarvam import SarvamGateway
+from app.tools.report import ReportTool
 from app.tools.registry import ToolRegistry
 from app.tools.spending import SpendingSummaryTool
+from app.tools.breakdown import SpendingBreakdownTool
 from app.tools.dates import ResolveDateRangeTool
 from db import database_url
 
@@ -20,7 +22,7 @@ from db import database_url
 async def lifespan(app: FastAPI):
     engine = create_async_engine(database_url(), pool_pre_ping=True)
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
-    app.state.tool_registry = ToolRegistry([ResolveDateRangeTool(), SpendingSummaryTool(app.state.session_factory)])
+    app.state.tool_registry = ToolRegistry([ReportTool(app.state.session_factory), SpendingBreakdownTool(app.state.session_factory), ResolveDateRangeTool(), SpendingSummaryTool(app.state.session_factory)])
     try:
         async with httpx.AsyncClient(timeout=45) as http_client:
             local = dotenv_values(Path(__file__).resolve().parent.parent / ".env")

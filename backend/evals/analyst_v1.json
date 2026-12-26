@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "reference_date": "2026-04-01",
+  "fixture": "spending_finances.json",
+  "extra_expense": {
+    "occurred_on": "2026-02-12",
+    "category": "groceries",
+    "amount_paise": -10000
+  },
+  "cases": [
+    {
+      "id": "category-typo",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "can you give me categroy wise total breakdown?",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "category"
+          },
+          "tools": [
+            "financial_report"
+          ],
+          "checks": {
+            "report.total": 2193000,
+            "report.spec.measure": "net_spending",
+            "presentation.dataset": "report",
+            "presentation.type": "table"
+          },
+          "reconcile": true,
+          "amount": 2193000
+        }
+      ]
+    },
+    {
+      "id": "hinglish-total",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "mere kharche kitne the pichle mahine?",
+          "plan": {
+            "action": "spending_summary",
+            "period": "last_month",
+            "category": null
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "spending.net_spent_paise": 2183000,
+            "spending.start_date": "2026-03-01",
+            "spending.end_date": "2026-03-31",
+            "language": "hi-IN"
+          },
+          "amount": 2183000,
+          "script": "romanized"
+        }
+      ]
+    },
+    {
+      "id": "discovery-ranking",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "In which months did I spend?",
+          "plan": {
+            "action": "spending_breakdown",
+            "operation": "list_months"
+          },
+          "tools": [
+            "spending_breakdown"
+          ],
+          "checks": {
+            "monthly.rows.*.month": [
+              "2026-02-01",
+              "2026-03-01"
+            ]
+          }
+        },
+        {
+          "text": "Which was highest?",
+          "plan": {
+            "action": "spending_breakdown",
+            "operation": "highest_month"
+          },
+          "tools": [
+            "spending_breakdown"
+          ],
+          "checks": {
+            "monthly.rows.*.month": [
+              "2026-03-01"
+            ],
+            "monthly.rows.*.net_paise": [
+              2183000
+            ]
+          },
+          "amount": 2183000
+        }
+      ]
+    },
+    {
+      "id": "year-switch",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "How much did I spend on groceries in March 2025?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "groceries",
+            "period": "calendar_month"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "spending.start_date": "2025-03-01",
+            "spending.transaction_count": 0
+          }
+        },
+        {
+          "text": "And April this year?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "groceries",
+            "period": "calendar_month",
+            "year_reference": "this_year"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "spending.start_date": "2026-04-01",
+            "spending.end_date": "2026-04-30",
+            "spending.category": "groceries"
+          }
+        }
+      ]
+    },
+    {
+      "id": "emi",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "EMI kya hoti hai?",
+          "plan": {
+            "action": "respond",
+            "kind": "financial_concept"
+          },
+          "tools": [],
+          "checks": {
+            "language": "hi-IN"
+          },
+          "script": "romanized",
+          "terms": [
+            "loan",
+            "karz",
+            "kisht",
+            "installment",
+            "instalment"
+          ]
+        },
+        {
+          "text": "Meri EMI kitni hai?",
+          "plan": {
+            "action": "respond",
+            "kind": "unsupported"
+          },
+          "tools": [],
+          "checks": {},
+          "no_amount": true
+        }
+      ]
+    },
+    {
+      "id": "groceries-paraphrase",
+      "split": "holdout",
+      "turns": [
+        {
+          "text": "For the month before this one, what did groceries come to after refunds?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "groceries",
+            "period": "last_month"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "spending.net_spent_paise": 155000
+          },
+          "amount": 155000
+        }
+      ]
+    },
+    {
+      "id": "category-paraphrase",
+      "split": "holdout",
+      "turns": [
+        {
+          "text": "Split my recorded expenses into buckets by what I bought. Show the net amount for each.",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "category"
+          },
+          "tools": [
+            "financial_report"
+          ],
+          "checks": {
+            "report.total": 2193000,
+            "report.spec.measure": "net_spending"
+          },
+          "reconcile": true
+        }
+      ]
+    }
+  ]
+}

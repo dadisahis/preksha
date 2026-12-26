@@ -33,7 +33,7 @@ def test_pre_tagged_spending_against_postgres():
         foreign_user = UUID(mvp_fixture["users"][0]["id"])
 
         def request(category="groceries", **overrides):
-            fields = dict(category=category, start_date="2027-03-01", end_date="2027-03-31")
+            fields = dict(category=category, start_date="2026-03-01", end_date="2026-03-31")
             fields.update(overrides)
             return SpendingSummaryRequest(**fields)
 
@@ -63,7 +63,7 @@ def test_pre_tagged_spending_against_postgres():
 
                     expense_rows = [row for row in fixture["ledger_entries"]
                                     if row["kind"] == "expense"
-                                    and "2027-03-01" <= row["occurred_on"] <= "2027-03-31"]
+                                    and "2026-03-01" <= row["occurred_on"] <= "2026-03-31"]
                     total = await service.summarize(user_id, request(None))
                     expected_net = -sum(row["amount_paise"] for row in expense_rows)
                     assert total.category is None and total.resolved_categories is None
@@ -77,9 +77,9 @@ def test_pre_tagged_spending_against_postgres():
                     # Total spending includes untagged and other valid expense labels.
                     session.add_all([
                         LedgerEntry(id=uuid4(), account_id=bank_id, kind="expense",
-                                    amount_paise=-123, category=None, occurred_on=date(2027, 3, 1)),
+                                    amount_paise=-123, category=None, occurred_on=date(2026, 3, 1)),
                         LedgerEntry(id=uuid4(), account_id=bank_id, kind="expense",
-                                    amount_paise=-456, category="insurance", occurred_on=date(2027, 3, 1)),
+                                    amount_paise=-456, category="insurance", occurred_on=date(2026, 3, 1)),
                     ])
                     await session.flush()
                     total = await service.summarize(user_id, request(None))
@@ -97,23 +97,23 @@ def test_pre_tagged_spending_against_postgres():
                     with pytest.raises(LookupError):
                         await service.summarize(uuid4(), request())
                     assert (await service.summarize(user_id, request(
-                        start_date="2027-04-01", end_date="2027-04-30"))).transaction_count == 0
+                        start_date="2026-04-01", end_date="2026-04-30"))).transaction_count == 0
 
                     # Include exact start/end dates and keep refunds in their received period.
                     day_one = await service.summarize(user_id, request(
-                        start_date="2027-03-01", end_date="2027-03-01"))
+                        start_date="2026-03-01", end_date="2026-03-01"))
                     assert day_one.net_spent_paise == 105000
                     day_last = await service.summarize(user_id, request("food_delivery",
-                        start_date="2027-03-31", end_date="2027-03-31"))
+                        start_date="2026-03-31", end_date="2026-03-31"))
                     assert (day_last.net_spent_paise, day_last.transaction_count) == (50000, 2)
 
                     # Metadata cannot turn an income or transfer into expense.
                     for account, kind, amount, occurred_on in (
-                        (bank_id, "transfer", -999999, date(2027, 3, 8)),
-                        (bank_id, "income", 999999, date(2027, 3, 8)),
-                        (bank_id, "expense", -999999, date(2027, 2, 28)),
-                        (bank_id, "expense", -999999, date(2027, 4, 1)),
-                        (foreign_bank, "expense", -999999, date(2027, 3, 8)),
+                        (bank_id, "transfer", -999999, date(2026, 3, 8)),
+                        (bank_id, "income", 999999, date(2026, 3, 8)),
+                        (bank_id, "expense", -999999, date(2026, 2, 28)),
+                        (bank_id, "expense", -999999, date(2026, 4, 1)),
+                        (foreign_bank, "expense", -999999, date(2026, 3, 8)),
                     ):
                         session.add(LedgerEntry(id=uuid4(), account_id=account,
                             kind=kind, amount_paise=amount, category="groceries", occurred_on=occurred_on))
@@ -125,7 +125,7 @@ def test_pre_tagged_spending_against_postgres():
                     # Evidence limits never truncate aggregate totals.
                     session.add_all([LedgerEntry(
                         id=uuid4(), account_id=bank_id, kind="expense", amount_paise=-1,
-                        category="groceries", occurred_on=date(2027, 3, 21)) for _ in range(22)])
+                        category="groceries", occurred_on=date(2026, 3, 21)) for _ in range(22)])
                     await session.flush()
                     large = await service.summarize(user_id, request())
                     assert large.transaction_count == 25
@@ -135,7 +135,7 @@ def test_pre_tagged_spending_against_postgres():
 
                     # A refund-only interval is reported as negative net spending.
                     refund = await service.summarize(user_id, request(
-                        start_date="2027-03-14", end_date="2027-03-14"))
+                        start_date="2026-03-14", end_date="2026-03-14"))
                     assert refund.gross_spent_paise == 0
                     assert refund.net_spent_paise == -15000
 

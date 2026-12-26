@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
+from app.tools.report import ReportSpec, ReportResult, Dimension, Measure, Ordering
+from app.tools.breakdown import MonthlyScope, Breakdown
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery, YearReference, current_date_in_india
 from app.schemas.spending import SpendingSummary
@@ -30,6 +32,7 @@ class ConversationRequest(BaseModel):
     language_mode: Literal["auto", "selected"] = "auto"
     script_style: Literal["native", "romanized"] = "native"
     account_ids: tuple[UUID, ...] | None = Field(default=None, min_length=1)
+    previous_scope: MonthlyScope | None = None
     history: tuple[HistoryMessage, ...] = Field(default=(), max_length=10)
 
     @model_validator(mode="after")
@@ -67,17 +70,49 @@ class DirectReplyAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["respond"]
     kind: Literal["greeting", "capabilities", "financial_concept", "unsupported"]
-    answer: str = Field(min_length=1, max_length=2000)
+    answer: str | None = None
 
 
 class SpendingPlan(RootModel[SpendingAction | ClarificationAction | DirectReplyAction]):
     pass
 
 
+class MonthlyPlan(BaseModel):
+    action: Literal["spending_breakdown"]
+    operation: Literal["list_months", "monthly_totals", "highest_month"]
+    category: SpendingCategory | SpendingGroup | None
+    display: Literal["table", "bar", "line"] | None
+    reuse_scope: bool
+
+
+class Presentation(BaseModel):
+    type: Literal["bar", "line", "table"]
+    dataset: Literal["months", "evidence", "report"]
+    x_key: Literal["month", "occurred_on", "label"]
+    y_key: Literal["net_paise", "amount_paise", "value"]
+    unit: Literal["INR_paise", "count"] = "INR_paise"
+
+
+class InterpreterReply(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+
+
+class ReportPlan(ReportSpec):
+    action: Literal["financial_report"]
+    display: Literal["table", "bar", "line"] | None = None
+    reuse_scope: bool = False
+
+
 class PlanningDecision(BaseModel):
     """Simple provider shape, converted to a strict executable action before use."""
     model_config = ConfigDict(extra="forbid")
-    action: Literal["spending_summary", "clarify", "respond"]
+    action: Literal["financial_report", "spending_summary", "spending_breakdown", "clarify", "respond"]
+    dimension: Dimension | None = None
+    measure: Measure | None = None
+    ordering: Ordering | None = None
+    operation: Literal["list_months", "monthly_totals", "highest_month"] | None = None
+    display: Literal["table", "bar", "line"] | None = None
+    reuse_scope: bool = False
     category: SpendingCategory | SpendingGroup | None = None
     period: DatePeriod | None = None
     start_date: date | None = None
@@ -92,6 +127,14 @@ class PlanningDecision(BaseModel):
     answer: str | None = Field(default=None, min_length=1, max_length=2000)
 
     def to_action(self):
+        if self.action == "financial_report":
+            if self.period is not None:
+                DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
+            return ReportPlan.model_validate(self.model_dump(include=set(ReportPlan.model_fields), exclude_none=True))
+        if self.action == "spending_breakdown":
+            if self.period is not None:
+                DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
+            return MonthlyPlan.model_validate(self.model_dump(include=set(MonthlyPlan.model_fields)))
         if self.action == "respond":
             action_type = DirectReplyAction
         elif self.action == "clarify":
@@ -127,4 +170,8 @@ class ConversationResponse(BaseModel):
     reference_date: date
     language: Language
     spending: SpendingSummary | None = None
+    report: ReportResult | None = None
+    monthly: Breakdown | None = None
+    scope: MonthlyScope | None = None
+    presentation: Presentation | None = None
     narration_status: Literal["generated", "fallback"] = "generated"

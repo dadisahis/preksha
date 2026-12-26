@@ -45,14 +45,14 @@ def test_read_endpoints_against_postgres():
                                                  base_url="http://test") as client:
                         base = "/api/users/" + user_id
                         assert (await client.get(base)).json()["display_name"] == "Ramesh Sharma"
-                        accounts = (await client.get(base + "/accounts?as_of=2027-04-01")).json()
+                        accounts = (await client.get(base + "/accounts?as_of=2026-04-01")).json()
                         assert len(accounts) == 2
                         bank = next(row for row in accounts if row["kind"] == "bank")
                         assert bank["latest_balance"]["balance_paise"] == 1100000
-                        assert bank["latest_balance"]["as_of"] == "2027-03-31"
+                        assert bank["latest_balance"]["as_of"] == "2026-03-31"
                         loan = next(row for row in accounts if row["kind"] == "loan")
                         assert loan["latest_balance"]["balance_paise"] == -9650000
-                        earlier = (await client.get(base + "/accounts?as_of=2027-03-10")).json()
+                        earlier = (await client.get(base + "/accounts?as_of=2026-03-10")).json()
                         assert next(row for row in earlier if row["kind"] == "bank")["latest_balance"]["balance_paise"] == 1200000
 
                         balance_path = base + "/accounts/" + bank_id + "/balances"
@@ -62,18 +62,18 @@ def test_read_endpoints_against_postgres():
                         assert any(row["payment_channel"] == "upi" for row in transactions)
                         page = (await client.get(base + "/transactions?limit=1&offset=1")).json()
                         assert len(page) == 1
-                        empty = (await client.get(base + "/transactions?start_date=2027-04-01")).json()
+                        empty = (await client.get(base + "/transactions?start_date=2026-04-01")).json()
                         assert empty == []
 
-                        planned_path = base + "/planned-cash-flows?start_date=2027-03-08&end_date=2027-03-08"
-                        fee = (await client.get(planned_path + "&as_of=2027-03-10")).json()[0]
+                        planned_path = base + "/planned-cash-flows?start_date=2026-03-08&end_date=2026-03-08"
+                        fee = (await client.get(planned_path + "&as_of=2026-03-10")).json()[0]
                         assert fee["remaining_amount_paise"] == 800000
-                        assert fee["scheduled_date"] == "2027-03-08"
-                        paid = (await client.get(planned_path + "&as_of=2027-03-16")).json()[0]
+                        assert fee["scheduled_date"] == "2026-03-08"
+                        paid = (await client.get(planned_path + "&as_of=2026-03-16")).json()[0]
                         assert paid["settled_amount_paise"] == 800000
                         assert paid["remaining_amount_paise"] == 0
 
-                        overview_response = await client.get(base + "/overview?as_of=2027-04-01")
+                        overview_response = await client.get(base + "/overview?as_of=2026-04-01")
                         assert overview_response.status_code == 200, overview_response.text
                         overview = overview_response.json()
                         assert overview["available_balance_paise"] == 1100000
@@ -90,17 +90,17 @@ def test_read_endpoints_against_postgres():
                             "/planned-cash-flows?account_id=" + str(foreign_account.id),
                         ):
                             assert (await client.get(base + path)).status_code == 404
-                        other = (await client.get("/api/users/" + str(foreign_user.id) + "/overview?as_of=2027-04-01")).json()
+                        other = (await client.get("/api/users/" + str(foreign_user.id) + "/overview?as_of=2026-04-01")).json()
                         assert other["available_balance_paise"] is None
                         assert other["balance_data_complete"] is False
                         assert other["upcoming"] == []
 
                         session.add(LedgerEntry(
-                            id=uuid4(), account_id=UUID(bank_id), occurred_on=date(2027, 3, 9),
+                            id=uuid4(), account_id=UUID(bank_id), occurred_on=date(2026, 3, 9),
                             amount_paise=-200000, kind="expense",
                             planned_cash_flow_id=UUID(fee["id"])))
                         await session.flush()
-                        partial = (await client.get(planned_path + "&as_of=2027-03-10")).json()[0]
+                        partial = (await client.get(planned_path + "&as_of=2026-03-10")).json()[0]
                         assert partial["remaining_amount_paise"] == 600000
                 finally:
                     app.dependency_overrides.pop(get_session, None)

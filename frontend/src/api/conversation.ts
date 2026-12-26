@@ -13,7 +13,19 @@ export interface SpendingResult {
   evidence: { id: string; account_id: string; occurred_on: string; category: string | null; amount_paise: number }[];
   evidence_truncated: boolean;
 }
+export interface MonthlyScope {
+  operation: 'list_months' | 'monthly_totals' | 'highest_month';
+  category: string | null;
+  start_date: string | null;
+  end_date: string | null;
+}
 export interface ConversationResponse {
+  scope?: MonthlyScope | null;
+  report?: { spec: { dimension: string; measure: string }; rows: { label: string; value: number }[];
+    total: number; unit: 'INR_paise' | 'count'; first_record: string | null; last_record: string | null } | null;
+  monthly?: { rows: { month: string; net_paise: number; purchases: number }[] } | null;
+  presentation?: { type: 'table' | 'bar' | 'line'; dataset: 'months' | 'evidence' | 'report';
+    x_key: 'month' | 'occurred_on' | 'label'; y_key: 'net_paise' | 'amount_paise' | 'value'; unit: 'INR_paise' | 'count' } | null;
   id: string;
   status: 'answered' | 'clarification';
   answer: string;
@@ -23,6 +35,7 @@ export interface ConversationResponse {
   spending: SpendingResult | null;
 }
 export interface ConversationRequest {
+  previous_scope?: MonthlyScope | null;
   text: string;
   reference_date?: string;
   language: string;

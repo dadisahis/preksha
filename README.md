@@ -131,7 +131,7 @@ On Windows, async Psycopg requires a Selector event loop. The db:event_loop fact
 
 backend/data/mvp_finances.json contains fictional Indian accounts, UPI transactions, EMI principal/interest components, scheduled flows and settlements. March school fees are due on the 8th and paid on the 16th. Commitment replay measures cash needed to pay on time. Actual bank history uses settlement dates.
 
-April starting cash is an explicit 12000 INR assumption, independent of March closing cash of 11000 INR. The synthetic reference date is April 1, 2027. All amounts are integer paise. No overdraft or late fee is assumed.
+April starting cash is an explicit 12000 INR assumption, independent of March closing cash of 11000 INR. The synthetic reference date is April 1, 2026. All amounts are integer paise. No overdraft or late fee is assumed.
 
 From backend, migrate and seed development.
 
@@ -173,7 +173,7 @@ For transactions and balances, as_of excludes records after that date. For sched
 
 Overview defaults to today's date and accepts an explicit as_of. It reports the previous complete calendar month's income, spending and net cash movement. Loan principal transfers affect cash movement while spending excludes transfers. Spendable cash sums INR bank/cash snapshots and is unavailable if those accounts lack usable balances. Each account response retains its snapshot date. The API does not infer unrecorded movements after a snapshot.
 
-Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2027-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default. Seed the optional spending dataset to populate Ananya; profiles without stored records show a missing-data state. Role labels and portraits remain frontend presentation metadata.
+Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2026-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default. Seed the optional spending dataset to populate Ananya; profiles without stored records show a missing-data state. Role labels and portraits remain frontend presentation metadata.
 
 The existing Ask/Explore interactions remain previews. This read integration adds no model calls or simulation execution. Language selection remains local UI state.
 
@@ -199,7 +199,7 @@ uv run python -m scripts.seed_data --dataset spending
 
 Repeated seed runs preserve matching records. The default seed command still selects the original MVP dataset.
 
-For March 2027, the verified results are groceries 1700 INR gross minus 150 INR refunds = 1550 INR net, food delivery 1400 INR gross minus 100 INR refunds = 1300 INR net, and transport 1580 INR net.
+For March 2026, the verified results are groceries 1700 INR gross minus 150 INR refunds = 1550 INR net, food delivery 1400 INR gross minus 100 INR refunds = 1300 INR net, and transport 1580 INR net.
 
 All 39 tests passed with PREKSHA_DB=preksha_test. The spending service is ready for review. The AI tool wrapper, registry and conversational endpoint are the next separately approved increment.
 
@@ -211,7 +211,7 @@ Seed either dataset with scripts.seed_data. Existing IDs, categories, dates and 
 
 ## First connected spending conversation
 
-Ask Preksha now calls POST /api/users/{user_id}/conversation-turns. Select Ananya, then ask how much you spent on groceries or food delivery in March 2027. March totals are 1550 INR and 1300 INR net respectively. Normal chat requests use today's India date; reference_date is optional for explicit test/reporting contexts.
+Ask Preksha now calls POST /api/users/{user_id}/conversation-turns. Select Ananya, then ask how much you spent on groceries or food delivery in March 2026. March totals are 1550 INR and 1300 INR net respectively. Normal chat requests use today's India date; reference_date is optional for explicit test/reporting contexts.
 
 The request contains text, language, script_style, reference_date, optional account_ids and up to ten recent user/assistant messages. Server-side scope establishes user identity. Every referenced account must belong to that user.
 
@@ -231,11 +231,11 @@ Run the backend from backend with uv run uvicorn main:app --reload --loop db:eve
 
 Normal chat omits reference_date and the backend defaults to the current date in Asia/Kolkata. Last month means the previous complete calendar month; this month means month-to-date. Named months use a calendar_month action with validated month and optional year, and Python computes the boundaries. An omitted year selects the most recent occurrence of that month. Explicit dates override periods carried in conversation history.
 
-Only actual stored entries within the selected interval contribute. A month without matching entries returns zero recorded spending. The current datasets contain March 2027 spending, so last month under today's clock may legitimately have no entries. Home/Profile still show their separately dated April 1, 2027 overview context.
+Only actual stored entries within the selected interval contribute. A month without matching entries returns zero recorded spending. The current datasets contain March 2026 spending, so last month under today's clock may legitimately have no entries. Home/Profile still show their separately dated April 1, 2026 overview context.
 
 Conversation responses expose reference_date. Ask clears the previous result when a new question is submitted and shows a pending state, so a previous month's card is not presented as the new answer.
 
-Date regression verification passed with 73 backend tests and frontend TypeScript. Two live interpretation checks after March history resolved January 2027 to zero and March 2027 groceries to 1550 INR.
+Date regression verification passed with 73 backend tests and frontend TypeScript. Two live interpretation checks after March history resolved January 2026 to zero and March 2026 groceries to 1550 INR.
 
 
 ## Conversational replies and response language
@@ -288,7 +288,7 @@ For April this year, the plan carries period=calendar_month, month=4, year_refer
 
 Home/Profile no longer force 2027-04-01. They fetch the overview's backend default date, use its as_of for account/transaction requests, and pass the same date into chat. Explicit backend reference/as_of parameters remain available for reproducible tests and reports.
 
-The fixture records still use 2027 dates. They were not rewritten in this increment. Current 2026 queries therefore correctly return no matching recorded expenses, rather than substituting fixture dates. Aligning the fixture history is a separate pending data change.
+The seeded history and balance snapshots are dated February/March 2026. Scheduled flows span March and April 2026.
 
 Verification passed with 209 backend tests, frontend TypeScript and live API checks for April/March this year and last quarter. The returned ranges were April 2026, March 2026 and July-September 2026, and the default overview date was 2026-12-26.
 
