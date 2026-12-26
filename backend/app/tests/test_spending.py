@@ -93,3 +93,22 @@ def test_dataset_labels_and_contact_addresses():
         assert "demo" not in visible
         assert "synthetic" not in visible
         assert all(user["email"].endswith("@example.com") for user in data["users"])
+
+
+def test_null_category_means_no_category_filter():
+    assert request(category=None).category is None
+    assert resolve_categories(None) is None
+
+
+@pytest.mark.asyncio
+async def test_total_spending_preserves_scope_without_category_filter():
+    repo = SimpleNamespace(
+        user=AsyncMock(return_value=object()),
+        spending_accounts=AsyncMock(return_value=[SimpleNamespace(id=UUID(int=2), currency_code="INR")]),
+        spending_rows=AsyncMock(return_value=[]),
+    )
+    result = await SpendingSummaryService(repo).summarize(UUID(int=1), request(category=None))
+    assert result.category is None
+    assert result.resolved_categories is None
+    repo.spending_rows.assert_awaited_once_with(
+        UUID(int=1), (UUID(int=2),), None, date(2027, 3, 1), date(2027, 3, 31))

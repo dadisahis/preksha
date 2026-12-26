@@ -5,8 +5,6 @@ import {
   getData, type AccountData, type OverviewData, type TransactionData, type UserData,
 } from '@/api/financial';
 
-// The dataset evaluates March history from this fixed reference date.
-export const REFERENCE_DATE = '2027-04-01';
 const EMAILS: Record<PersonaId, string> = {
   ramesh: 'ramesh.sharma@example.com',
   ananya: 'ananya.rao@example.com',
@@ -85,10 +83,10 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
         const user = users.find((item) => item.email === EMAILS[personaId]);
         if (!user) throw new Error('No financial records are available for ' + PERSONAS[personaId].name + '.');
         const base = '/users/' + user.id;
-        const [overview, accounts, transactions] = await Promise.all([
-          getData<OverviewData>(base + '/overview?as_of=' + REFERENCE_DATE, controller.signal),
-          getData<AccountData[]>(base + '/accounts?as_of=' + REFERENCE_DATE, controller.signal),
-          getData<TransactionData[]>(base + '/transactions?as_of=' + REFERENCE_DATE + '&limit=10', controller.signal),
+        const overview = await getData<OverviewData>(base + '/overview', controller.signal);
+        const [accounts, transactions] = await Promise.all([
+          getData<AccountData[]>(base + '/accounts?as_of=' + overview.as_of, controller.signal),
+          getData<TransactionData[]>(base + '/transactions?as_of=' + overview.as_of + '&limit=10', controller.signal),
         ]);
         if (!controller.signal.aborted) setState({
           personaId, error: null, data: {

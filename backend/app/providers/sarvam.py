@@ -1,9 +1,26 @@
 """Async Sarvam adapter. The caller owns the HTTP client lifecycle."""
 import base64
 import json
+from hashlib import sha256
 from collections.abc import Mapping, Sequence
 
 from sarvamai import AsyncSarvamAI
+
+
+def strict_schema(value):
+    """Require nullable fields too, as expected by strict structured output."""
+    if isinstance(value, list):
+        return [strict_schema(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    result = {key: strict_schema(item) for key, item in value.items() if key != "default"}
+    if "properties" in result:
+        result["required"] = list(result["properties"])
+    return result
+
+
+class StructuredResponseError(ValueError):
+    """The provider did not return a complete structured object."""
 
 
 class SarvamGateway:
@@ -17,21 +34,31 @@ class SarvamGateway:
         self.voice_model = voice_model
 
     async def complete_json(self, messages: Sequence[Mapping], schema: dict) -> dict:
+        output_schema = strict_schema(schema)
+        schema_digest = sha256(json.dumps(output_schema, sort_keys=True).encode()).hexdigest()[:8]
+        schema_name = schema.get("title", "response")[:48] + "_" + schema_digest
         response = await self.client.chat.completions(
-            model=self.chat_model, messages=list(messages), max_tokens=512,
+            model=self.chat_model, messages=list(messages), max_tokens=1024,
             reasoning_effort="low", temperature=0,
             response_format={
                 "type": "json_schema",
-                "json_schema": {"name": "financial_intent", "strict": True, "schema": schema},
+                "json_schema": {"name": schema_name, "strict": True, "schema": output_schema},
             },
             request_options={"max_retries": 0},
         )
+        if not response.choices:
+            raise StructuredResponseError("Sarvam returned no choices")
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            raise StructuredResponseError("Sarvam structured content was truncated")
         content = response.choices[0].message.content
         if not content:
-            raise ValueError("Sarvam returned no structured content")
-        result = json.loads(content)
+            raise StructuredResponseError("Sarvam returned no structured content")
+        try:
+            result = json.loads(content)
+        except json.JSONDecodeError as error:
+            raise StructuredResponseError("Sarvam returned malformed structured content") from error
         if not isinstance(result, dict):
-            raise ValueError("Sarvam structured content must be an object")
+            raise StructuredResponseError("Sarvam structured content must be an object")
         return result
 
     async def synthesize(self, text: str, language_code: str) -> tuple[bytes, ...]:

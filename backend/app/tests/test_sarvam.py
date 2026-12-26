@@ -67,3 +67,67 @@ async def test_lifespan_owns_engine_and_http_client(monkeypatch):
         assert main.app.state.session_factory is not None
         engine.dispose.assert_not_awaited()
     engine.dispose.assert_awaited_once()
+
+@pytest.mark.asyncio
+async def test_structured_output_names_distinguish_planning_and_narration():
+    client = fake_client()
+    client.chat.completions.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"value":true}'))])
+    gateway = SarvamGateway(client)
+    await gateway.complete_json([], {"title": "SpendingPlan", "type": "object"})
+    await gateway.complete_json([], {"title": "Narration", "type": "object"})
+    names = [call.kwargs["response_format"]["json_schema"]["name"]
+             for call in client.chat.completions.call_args_list]
+    assert names[0].startswith("SpendingPlan_")
+    assert names[1].startswith("Narration_")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("content", ['{"language":', '[]'])
+async def test_rejects_malformed_or_non_object_structured_content(content):
+    from app.providers.sarvam import StructuredResponseError
+
+    client = fake_client()
+    client.chat.completions.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+    with pytest.raises(StructuredResponseError):
+        await SarvamGateway(client).complete_json([], {})
+
+
+def test_strict_schema_requires_nullable_fields_without_mutating_contract():
+    from app.providers.sarvam import strict_schema
+    from app.schemas.conversation import ConversationPlan
+
+    original = ConversationPlan.model_json_schema()
+    strict = strict_schema(original)
+    decision = strict["$defs"]["PlanningDecision"]
+    assert set(decision["required"]) == set(decision["properties"])
+    assert "default" not in decision["properties"]["kind"]
+    assert original["$defs"]["PlanningDecision"]["properties"]["kind"]["default"] is None
+
+
+@pytest.mark.asyncio
+async def test_schema_name_changes_with_contract_and_is_stable_for_identical_contract():
+    client = fake_client()
+    client.chat.completions.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{}'))])
+    gateway = SarvamGateway(client)
+    schema = {"title": "Plan", "type": "object", "properties": {"answer": {"type": "string"}}}
+    await gateway.complete_json([], schema)
+    await gateway.complete_json([], schema)
+    await gateway.complete_json([], {**schema, "properties": {"action": {"type": "string"}}})
+    names = [call.kwargs["response_format"]["json_schema"]["name"]
+             for call in client.chat.completions.call_args_list]
+    assert names[0] == names[1]
+    assert names[0] != names[2]
+
+
+@pytest.mark.asyncio
+async def test_truncated_output_is_rejected_even_if_it_looks_like_json():
+    from app.providers.sarvam import StructuredResponseError
+
+    client = fake_client()
+    client.chat.completions.return_value = SimpleNamespace(choices=[
+        SimpleNamespace(finish_reason="length", message=SimpleNamespace(content='{}'))])
+    with pytest.raises(StructuredResponseError, match="truncated"):
+        await SarvamGateway(client).complete_json([], {})

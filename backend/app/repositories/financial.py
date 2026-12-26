@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dates import DateQuery, resolve_period
 from app.models import Account, AccountBalance, LedgerEntry, PlannedCashFlow, User
 from app.schemas.financial import AccountRead, BalanceRead, ListFilters, OverviewRead, PlannedCashFlowRead
 
@@ -98,8 +99,7 @@ class FinancialRepository:
         complete = bool(cash_accounts) and all(
             account.currency_code == "INR" and account.latest_balance is not None for account in cash_accounts)
         available = sum(account.latest_balance.balance_paise for account in cash_accounts) if complete else None
-        period_end = as_of.replace(day=1) - timedelta(days=1)
-        period_start = period_end.replace(day=1)
+        period_start, period_end = resolve_period(DateQuery(period="last_month"), as_of)
         signed = LedgerEntry.amount_paise
         row = (await self.session.execute(select(
             func.coalesce(func.sum(case((LedgerEntry.kind == "income", signed), else_=0)), 0),
@@ -141,7 +141,9 @@ class FinancialRepository:
             func.count().over().label("transaction_count"),
         ).join(Account).where(
             Account.user_id == user_id, Account.id.in_(account_ids),
-            LedgerEntry.kind == "expense", LedgerEntry.category.in_(categories),
+            LedgerEntry.kind == "expense",
             LedgerEntry.occurred_on >= start_date, LedgerEntry.occurred_on <= end_date,
         ).order_by(LedgerEntry.occurred_on, LedgerEntry.id).limit(20)
+        if categories is not None:
+            statement = statement.where(LedgerEntry.category.in_(categories))
         return (await self.session.execute(statement)).mappings().all()

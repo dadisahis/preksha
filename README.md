@@ -208,3 +208,97 @@ All 39 tests passed with PREKSHA_DB=preksha_test. The spending service is ready 
 The repository records remain fictional and use realistic profile, account, merchant and transaction labels. Contact emails use the reserved example.com domain. The application-wide disclaimer is maintained by Adithya. Individual data rows and repeated UI badges carry ordinary labels.
 
 Seed either dataset with scripts.seed_data. Existing IDs, categories, dates and monetary amounts were preserved during the label refresh. March groceries and food-delivery totals remain 1550 INR and 1300 INR net.
+
+## First connected spending conversation
+
+Ask Preksha now calls POST /api/users/{user_id}/conversation-turns. Select Ananya, then ask how much you spent on groceries or food delivery in March 2027. March totals are 1550 INR and 1300 INR net respectively. Normal chat requests use today's India date; reference_date is optional for explicit test/reporting contexts.
+
+The request contains text, language, script_style, reference_date, optional account_ids and up to ten recent user/assistant messages. Server-side scope establishes user identity. Every referenced account must belong to that user.
+
+Sarvam produces a validated spending action or clarification. Python resolves last_month and this_month, then executes exactly one registered spending_summary tool. That tool delegates to the existing spending service in a short database session. A second model call produces a localized explanation template. Financial placeholders are filled from computed values, with a fixed allowlist and literal-number checks. Each stage uses a distinct structured-output schema name.
+
+The response contains status, answer, language, narration_status and an optional spending result with totals and supporting records. If interpretation requires clarification, no financial tool executes. If narration fails validation or the provider is unavailable at that stage, computed totals remain available and the UI displays a fallback notice. Interpretation/provider errors produce an explicit HTTP error.
+
+The UI starts with empty per-person conversations, supports loading/errors, prevents duplicate sends and aborts requests on profile changes, New or unmount. Conversation history remains in browser memory. The right panel shows a spending summary rather than a projection for this path. Dates and amounts are sourced from the response.
+
+Response-language choices cover the ten Indian languages shared by our selected Sarvam products plus English. Hinglish selects Hindi with romanized style. Application-wide text localization remains a separate todo.
+
+Verification completed with 67 backend tests against preksha_test, frontend TypeScript, and an isolated production build. Live checks exercised grocery interpretation/tool/narration and a complete browser food-delivery turn with generated narration. Browser New/reset passed. Live testing also exposed action-field ambiguity and escaped placeholders; schemas, stage names and rendering were corrected with regression tests.
+
+Run the backend from backend with uv run uvicorn main:app --reload --loop db:event_loop. The existing frontend proxy forwards /api requests. Ordinary pytest uses mocked model responses and makes no paid calls.
+
+## Conversation date resolution
+
+Normal chat omits reference_date and the backend defaults to the current date in Asia/Kolkata. Last month means the previous complete calendar month; this month means month-to-date. Named months use a calendar_month action with validated month and optional year, and Python computes the boundaries. An omitted year selects the most recent occurrence of that month. Explicit dates override periods carried in conversation history.
+
+Only actual stored entries within the selected interval contribute. A month without matching entries returns zero recorded spending. The current datasets contain March 2027 spending, so last month under today's clock may legitimately have no entries. Home/Profile still show their separately dated April 1, 2027 overview context.
+
+Conversation responses expose reference_date. Ask clears the previous result when a new question is submitted and shows a pending state, so a previous month's card is not presented as the new answer.
+
+Date regression verification passed with 73 backend tests and frontend TypeScript. Two live interpretation checks after March history resolved January 2027 to zero and March 2027 groceries to 1550 INR.
+
+
+## Conversational replies and response language
+
+All application model instructions live in backend/app/prompts.py, including personality, language policy, planning, narration and smoke-test prompts. The personality is warm, concise and honest about currently connected capabilities.
+
+The planner can respond directly to greetings, capability questions and general financial concepts. Such replies do not query spending. Missing lookup parameters trigger clarification. Recorded-spending requests still run the validated spending tool.
+
+Conversation requests accept language_mode, defaulting to auto. Auto follows the latest message's language and script, using recent conversation and the profile preference for language-neutral follow-ups. Selecting a language in the header switches to selected mode. Auto - Match my message restores automatic selection. An explicit response-language request in the message takes priority. Application text translation remains separate.
+
+The provider-facing plan uses a simple object, then Python selects and validates a strict action contract before execution. Strict schemas explicitly require nullable fields and use content-derived names. Malformed interpretation produces a 502 response. Native-script narration is checked before display and uses a localized fallback when generation fails validation. Monetary values always come from computed placeholders.
+
+Verification includes mocked regression coverage for direct replies, language selection, all eleven localized fallback templates, incorrect English narration, invalid actions and provider JSON failures. Live checks exercised English capability replies, Hindi selection and Malayalam interpretation/narration. Malayalam narration used the localized fallback when the generated template omitted the required period. Live coverage does not establish equal response quality across every supported language.
+
+
+## Total recorded spending
+
+The spending contracts now accept category: null to mean all expense categories. resolved_categories is also null for this unfiltered scope. Specific category and group requests keep their existing behavior. SQL omits the category predicate for total spending, so untagged expenses and expense labels outside the conversational category catalogue are included. Supporting evidence preserves their original labels.
+
+The same account ownership, date and currency constraints still apply. Only expense records contribute. Debits count as purchases, credits as refunds, and income/transfers are excluded. The UI labels unfiltered results Total spending.
+
+A general spending question with a period does not require category clarification. For example, "mere kharche kitne the pichle mahine?" uses all categories and the previous complete calendar month. Relative dates continue to follow the current India date. Live checks returned 200 both for the current-date empty interval and March 2027, where Ramesh's total was 1250000 paise (INR 12,500). Existing grocery and delivery regression checks passed.
+
+
+## Interpretation validation and bounded repair
+
+A relative period is authoritative for date resolution. The provider-facing adapter discards incidental model-supplied dates for last_month and this_month before constructing the strict executable action. Python computes the actual boundaries. Custom-date validation remains strict.
+
+Malformed, truncated or invalid planning output receives at most one repair request before any tool executes. A valid first interpretation needs no repair call. Timeouts and provider availability errors are not retried through this mechanism. Both failed attempts return a service error without executing a financial tool. Rejection logs record attempt and validation locations/types without raw user messages or model replies.
+
+Verified with 106 backend tests and three live requests against the running API: the exact reported Hinglish question, the repeated question with history, and a populated March period. All returned 200. The latter returned Ramesh's total of 1250000 paise.
+
+
+## Central calendar module
+
+backend/app/dates.py owns the India-time clock, validated DateQuery contract, labels and inclusive DateRange resolution. Both spending conversations and overview calculations delegate to it. Sarvam selects date semantics and never supplies computed relative boundaries.
+
+Supported periods include today/yesterday/tomorrow; this/last/next week, month, quarter, year and Indian financial year; named calendar month/quarter/year; last/next N days, weeks, months, quarters or years; and explicit custom ranges. Labels also accept spaces, common to-date aliases (MTD/QTD/YTD), previous-period aliases and fiscal-year wording.
+
+Calendar policy:
+- Weeks start Monday. Calendar quarters are Jan-Mar, Apr-Jun, Jul-Sep and Oct-Dec.
+- Current periods run from their start through the reference date. Previous and next periods are complete.
+- Indian financial years run April-March. Current financial year is to-date.
+- Last N days includes the reference date. Next N days starts tomorrow. Last/next N larger units are complete calendar periods.
+- Named periods cover their whole interval. An unqualified month/quarter uses its most recent occurrence.
+- Named-period year_reference supports this_year, last_year, next_year, explicit and most_recent. Relative year labels ignore incidental numeric model years. Explicit requires year.
+- All start/end dates are inclusive. Invalid required parameters and calendar overflow are rejected.
+
+For April this year, the plan carries period=calendar_month, month=4, year_reference=this_year and year=null. Given reference_date=2026-12-26, Python resolves 2026-04-01 through 2026-04-30. For a whole current calendar year use calendar_year with year_reference=this_year; this_year by itself means year-to-date.
+
+Home/Profile no longer force 2027-04-01. They fetch the overview's backend default date, use its as_of for account/transaction requests, and pass the same date into chat. Explicit backend reference/as_of parameters remain available for reproducible tests and reports.
+
+The fixture records still use 2027 dates. They were not rewritten in this increment. Current 2026 queries therefore correctly return no matching recorded expenses, rather than substituting fixture dates. Aligning the fixture history is a separate pending data change.
+
+Verification passed with 209 backend tests, frontend TypeScript and live API checks for April/March this year and last quarter. The returned ranges were April 2026, March 2026 and July-September 2026, and the default overview date was 2026-12-26.
+
+
+## Date resolution tool
+
+The registry now exposes resolve_date_range via backend/app/tools/dates.py. Its input schema is the shared DateQuery, and its result contains period, reference_date, start_date, end_date and timezone. ToolContext supplies the application reference date; model arguments cannot override it.
+
+The current bounded planner supplies date labels in its spending plan. Execution is enforced as resolve_date_range followed by spending_summary, then narration. This is the existing structured-plan executor, not an unrestricted model-driven loop. Resolving dates adds no model call or database access. Greetings, capabilities and conceptual replies skip both tools.
+
+The date tool wraps app/dates.py. Direct application consumers such as overview calculations continue using that same deterministic module. Date rules are not duplicated inside the tool.
+
+217 backend tests passed, including tool order, context-injection rejection, date failure stopping financial queries, and direct replies skipping tools. The running API also returned April 1-30, 2026 for April this year with reference_date=2026-12-26.

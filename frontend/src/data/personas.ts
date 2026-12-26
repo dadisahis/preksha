@@ -1,5 +1,6 @@
 export type PersonaId = 'ananya' | 'ramesh';
-export type LanguageCode = 'EN' | 'HI' | 'HINGLISH';
+import type { LanguageCode } from './languages';
+export type { LanguageCode } from './languages';
 export type ExploreMode = 'look-ahead' | 'look-back';
 
 export interface Obligation {
@@ -85,9 +86,9 @@ export const PERSONAS: Record<PersonaId, PersonaProfile> = {
       },
     ],
     promptSuggestions: [
-      'Can I afford a three-month career break?',
-      'What if I spent 30% less on food delivery?',
-      'How would a new EMI affect my savings?',
+      'How much did I spend on groceries last month?',
+      'How much did I spend on food delivery last month?',
+      'How much did I spend on transport last month?',
     ],
     email: 'ananya.rao@example.com',
     phone: '+91 98XXX XX412',
@@ -149,9 +150,9 @@ export const PERSONAS: Record<PersonaId, PersonaProfile> = {
       },
     ],
     promptSuggestions: [
-      'Agar client ne payment ek hafta late kiya, toh kya hoga?',
-      'Which bills fall before my next payment?',
-      'Replay last 3 months with ₹1,000/mo buffer',
+      'How much did I spend on groceries last month?',
+      'How much did I spend on food delivery last month?',
+      'How much did I spend on transport last month?',
     ],
     email: 'ramesh.sharma@example.com',
     phone: '+91 97XXX XX809',

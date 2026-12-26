@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
+from app.api.conversation import router as conversation_router
 from app.api.financial import router as financial_router
 
 router = APIRouter(prefix="/api")
 router.include_router(financial_router)
+router.include_router(conversation_router)

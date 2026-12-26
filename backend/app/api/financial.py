@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User
+from app.dates import current_date_in_india
 from app.repositories.financial import FinancialRepository
 from app.schemas.financial import (
     AccountRead, BalanceRead, ListFilters, OverviewRead, PlannedCashFlowRead,
@@ -78,4 +79,4 @@ async def list_planned(user: ScopedUser, repo: Repo, filters: Filters):
 
 @router.get("/{user_id}/overview", response_model=OverviewRead)
 async def get_overview(user: ScopedUser, repo: Repo, as_of: date | None = None):
-    return await repo.overview(user.id, as_of or date.today())
+    return await repo.overview(user.id, as_of or current_date_in_india())

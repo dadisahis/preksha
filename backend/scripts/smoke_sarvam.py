@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sarvamai import AsyncSarvamAI
 
 from app.providers.sarvam import SarvamGateway
+from app.prompts import SMOKE_SYSTEM_PROMPT, SMOKE_USER_PROMPT
 from db import event_loop
 
 
@@ -28,8 +29,8 @@ async def main(*, chat_only: bool = False):
         failures = []
         try:
             result = await gateway.complete_json(
-                [{"role": "system", "content": "Extract the payment delay in days. Return only the requested JSON."},
-                 {"role": "user", "content": "Mera customer payment saat din late karega."}],
+                [{"role": "system", "content": SMOKE_SYSTEM_PROMPT},
+                 {"role": "user", "content": SMOKE_USER_PROMPT}],
                 DelayIntent.model_json_schema(),
             )
             intent = DelayIntent.model_validate(result)

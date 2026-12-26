@@ -42,7 +42,9 @@ CATEGORY_GROUPS = {
 }
 
 
-def resolve_categories(category: SpendingCategory | SpendingGroup) -> tuple[SpendingCategory, ...]:
+def resolve_categories(category: SpendingCategory | SpendingGroup | None) -> tuple[SpendingCategory, ...] | None:
+    if category is None:
+        return None
     if isinstance(category, SpendingGroup):
         return CATEGORY_GROUPS[category]
     return (category,)

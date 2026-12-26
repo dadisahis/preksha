@@ -19,10 +19,12 @@ import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import MicNoneRoundedIcon from '@mui/icons-material/MicNoneRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import {
   DualLineChart,
   IrregularCashFlowChart,
 } from '@/components/charts/ProjectionChart';
+import { useFinancialData } from '@/context/FinancialData';
 import { ANANYA_LOOK_BACK_HISTORY, PERSONAS } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
@@ -40,7 +42,8 @@ export function ExplorePage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
-  const persona = PERSONAS[personaId];
+  const { data } = useFinancialData();
+  const persona = data?.persona ?? PERSONAS[personaId];
   const {
     exploreMode,
     lookAheadMonths,
@@ -54,7 +57,7 @@ export function ExplorePage() {
 
   return (
     <Stack spacing={3}>
-      {/* Mode Switcher Bar */}
+      {/* Mode Switcher Bar (v3 soft lavender pill) */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -66,16 +69,18 @@ export function ExplorePage() {
             onClick={() => dispatch(setExploreMode('look-ahead'))}
             sx={{
               px: 2.5,
-              py: 1,
+              py: 0.9,
               borderRadius: 9999,
-              fontSize: '0.85rem',
-              fontWeight: 600,
+              fontSize: '0.84rem',
+              fontWeight: exploreMode === 'look-ahead' ? 600 : 500,
               bgcolor:
                 exploreMode === 'look-ahead'
-                  ? prekshaColors.dustyMauve
+                  ? prekshaColors.softLavender
                   : prekshaColors.pureWhite,
               border: `1px solid ${
-                exploreMode === 'look-ahead' ? 'transparent' : prekshaColors.sandBorder
+                exploreMode === 'look-ahead'
+                  ? prekshaColors.lavenderBorder
+                  : prekshaColors.sandBorder
               }`,
             }}
           >
@@ -87,16 +92,18 @@ export function ExplorePage() {
             onClick={() => dispatch(setExploreMode('look-back'))}
             sx={{
               px: 2.5,
-              py: 1,
+              py: 0.9,
               borderRadius: 9999,
-              fontSize: '0.85rem',
-              fontWeight: 600,
+              fontSize: '0.84rem',
+              fontWeight: exploreMode === 'look-back' ? 600 : 500,
               bgcolor:
                 exploreMode === 'look-back'
-                  ? prekshaColors.dustyMauve
+                  ? prekshaColors.softLavender
                   : prekshaColors.pureWhite,
               border: `1px solid ${
-                exploreMode === 'look-back' ? 'transparent' : prekshaColors.sandBorder
+                exploreMode === 'look-back'
+                  ? prekshaColors.lavenderBorder
+                  : prekshaColors.sandBorder
               }`,
             }}
           >
@@ -123,7 +130,7 @@ export function ExplorePage() {
                   py: 0.55,
                   borderRadius: 9999,
                   fontSize: '0.78rem',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   bgcolor:
                     lookAheadMonths === m ? prekshaColors.inkBlack : 'transparent',
                   color:
@@ -157,7 +164,7 @@ export function ExplorePage() {
                   py: 0.55,
                   borderRadius: 9999,
                   fontSize: '0.78rem',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   bgcolor: lookBackRange === r ? prekshaColors.inkBlack : 'transparent',
                   color:
                     lookBackRange === r
@@ -176,9 +183,10 @@ export function ExplorePage() {
         )}
       </Stack>
 
-      {/* SCREEN VARIANT 1: Ananya Look Ahead */}
       {exploreMode === 'look-ahead' && personaId === 'ananya' && (
         <LookAheadSalaried
+          start={persona.availableBalance || 180000}
+          baseSpend={persona.monthlyExpense || 40000}
           months={lookAheadMonths}
           expenseReduction={expenseReduction}
           refinementText={refinementText}
@@ -188,19 +196,19 @@ export function ExplorePage() {
         />
       )}
 
-      {/* SCREEN VARIANT 2: Ramesh Look Ahead (Irregular Income & Funding Gap) */}
       {exploreMode === 'look-ahead' && personaId === 'ramesh' && (
         <LookAheadIrregular
+          name={persona.name}
           delayed={clientPaymentDelayed}
           onChangeDelayed={(d) => dispatch(setClientPaymentDelayed(d))}
           onGoLookBack={() => dispatch(setExploreMode('look-back'))}
         />
       )}
 
-      {/* SCREEN VARIANT 3: Look Back Historical Backtesting */}
       {exploreMode === 'look-back' && (
         <LookBackView
-          personaName={persona.name}
+          personaName={persona.name.split(' ')[0]}
+          actualBalance={persona.availableBalance || 180000}
           reductionPercent={foodReductionPercent}
           onChangeReduction={(v) => dispatch(setFoodReductionPercent(v))}
           onExploreFuture={() => dispatch(setExploreMode('look-ahead'))}
@@ -211,6 +219,8 @@ export function ExplorePage() {
 }
 
 function LookAheadSalaried({
+  start,
+  baseSpend,
   months,
   expenseReduction,
   refinementText,
@@ -218,6 +228,8 @@ function LookAheadSalaried({
   onToggleReduction,
   onSimulate,
 }: {
+  start: number;
+  baseSpend: number;
   months: number;
   expenseReduction: number;
   refinementText: string;
@@ -225,16 +237,28 @@ function LookAheadSalaried({
   onToggleReduction: () => void;
   onSimulate: () => void;
 }) {
-  const start = 180000;
-  const baseSpend = 40000;
-  const adjustedSpend = baseSpend - expenseReduction;
+  const adjustedSpend = Math.max(5000, baseSpend - expenseReduction);
   const noBreakClosing = start + 30000 * months;
   const breakClosing = start - baseSpend * months;
   const adjustedClosing = start - adjustedSpend * months;
 
   const labels = ['Oct (Hist.)', 'Nov (Hist.)', 'Dec (Now)', 'Jan (Est.)', 'Feb (Est.)', 'Mar (Est.)'];
-  const baseSeries = [120000, 150000, 180000, 210000, 240000, 270000];
-  const breakSeries = [120000, 150000, 180000, 180000 - adjustedSpend, 180000 - adjustedSpend * 2, 180000 - adjustedSpend * 3];
+  const baseSeries = [
+    Math.max(0, start - 60000),
+    Math.max(0, start - 30000),
+    start,
+    start + 30000,
+    start + 60000,
+    start + 90000,
+  ];
+  const breakSeries = [
+    Math.max(0, start - 60000),
+    Math.max(0, start - 30000),
+    start,
+    start - adjustedSpend,
+    start - adjustedSpend * 2,
+    start - adjustedSpend * 3,
+  ];
 
   return (
     <Box
@@ -244,7 +268,6 @@ function LookAheadSalaried({
         gap: 3,
       }}
     >
-      {/* Left Main Card */}
       <Card>
         <CardContent sx={{ p: { xs: 2.75, md: 3.75 } }}>
           <Typography variant="caption" sx={{ display: 'block', mb: 0.75 }}>
@@ -255,15 +278,15 @@ function LookAheadSalaried({
             <Typography
               className="tabular"
               sx={{
-                fontFamily: '"Bricolage Grotesque", sans-serif',
+                fontFamily: '"Fira Code", monospace',
                 fontWeight: 600,
-                fontSize: { xs: '2.2rem', md: '2.75rem' },
+                fontSize: { xs: '2.2rem', md: '2.65rem' },
                 lineHeight: 1.05,
               }}
             >
               {formatINR(adjustedClosing)}
             </Typography>
-            <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 500 }}>
               Estimated closing balance
             </Typography>
           </Stack>
@@ -280,7 +303,7 @@ function LookAheadSalaried({
             sx={{ mb: 3 }}
           >
             {expenseReduction > 0
-              ? `−${formatINR(expenseReduction)}/mo applied (tap to clear)`
+              ? `−${formatINR(expenseReduction)}/mo applied`
               : 'Apply −₹5,000/mo spend'}
           </Button>
 
@@ -293,23 +316,26 @@ function LookAheadSalaried({
             primarySeries={baseSeries}
             secondarySeries={breakSeries}
             splitIndex={2}
-            splitLabel="Today (₹1,80,000)"
+            splitLabel={`Today (${formatINR(start)})`}
             height={230}
           />
 
-          {/* Refine Conversationally Bar */}
           <Box
             sx={{
               mt: 3,
-              bgcolor: prekshaColors.softLavender,
+              background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
+              border: `1px solid ${prekshaColors.lavenderBorder}`,
               borderRadius: 4,
               p: 2.25,
             }}
           >
             <Stack direction="row" justifyContent="space-between" mb={1}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
-                Refine conversationally
-              </Typography>
+              <Stack direction="row" spacing={0.6} alignItems="center">
+                <AutoAwesomeOutlinedIcon sx={{ fontSize: 15, color: prekshaColors.dustyMauve }} />
+                <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
+                  Refine conversationally
+                </Typography>
+              </Stack>
               <Typography className="mono" variant="caption" sx={{ color: prekshaColors.sagePositive }}>
                 With −{formatINR(expenseReduction)}/mo: {formatINR(adjustedClosing)}
               </Typography>
@@ -344,7 +370,6 @@ function LookAheadSalaried({
         </CardContent>
       </Card>
 
-      {/* Right Column */}
       <Stack spacing={3}>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
           <Card>
@@ -354,11 +379,11 @@ function LookAheadSalaried({
               </Typography>
               <Typography
                 className="tabular"
-                sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.45rem' }}
+                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.45rem' }}
               >
                 {formatINR(noBreakClosing)}
               </Typography>
-              <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 600 }}>
+              <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 500 }}>
                 +{formatINR(30000 * months)} saved
               </Typography>
             </CardContent>
@@ -371,12 +396,12 @@ function LookAheadSalaried({
               </Typography>
               <Typography
                 className="tabular"
-                sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.45rem' }}
+                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.45rem' }}
               >
                 {formatINR(breakClosing)}
               </Typography>
               <Typography variant="caption" sx={{ color: '#C4C2BA' }}>
-                {formatINR(start - 35000 * months)} if −₹5k/mo
+                {formatINR(start - adjustedSpend * months)} if trimmed
               </Typography>
             </CardContent>
           </Card>
@@ -391,7 +416,7 @@ function LookAheadSalaried({
               {[
                 { label: 'Starting balance', value: formatINR(start) },
                 { label: 'Break duration', value: `${months} months` },
-                { label: 'Monthly salary (during break)', value: '₹0 (₹70,000 paused)' },
+                { label: 'Monthly salary (break)', value: '₹0 (paused)' },
                 {
                   label: 'Monthly expenses',
                   value: `${formatINR(baseSpend)} → ${formatINR(adjustedSpend)}`,
@@ -406,13 +431,13 @@ function LookAheadSalaried({
                     px: 2,
                     py: 1.25,
                     borderRadius: 3,
-                    bgcolor: row.highlight ? prekshaColors.softLavender : prekshaColors.warmIvory,
+                    bgcolor: row.highlight ? prekshaColors.lavenderCard : prekshaColors.warmIvory,
                   }}
                 >
                   <Typography variant="caption" sx={{ color: prekshaColors.inkBlack }}>
                     {row.label}
                   </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                  <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
                     {row.value}
                   </Typography>
                 </Stack>
@@ -422,7 +447,7 @@ function LookAheadSalaried({
               <Typography variant="caption" sx={{ display: 'block', mb: 0.25 }}>
                 How Preksha calculates this
               </Typography>
-              <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
+              <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 500 }}>
                 {formatINR(start)} − ({months} × {formatINR(adjustedSpend)}) ={' '}
                 {formatINR(adjustedClosing)}
               </Typography>
@@ -440,7 +465,7 @@ function LookAheadSalaried({
                 <Box
                   key={m}
                   sx={{
-                    bgcolor: m === 3 ? prekshaColors.softLavender : prekshaColors.warmIvory,
+                    bgcolor: m === 3 ? prekshaColors.lavenderCard : prekshaColors.warmIvory,
                     borderRadius: 3,
                     p: 1.5,
                     textAlign: 'center',
@@ -449,7 +474,7 @@ function LookAheadSalaried({
                   <Typography variant="caption" sx={{ display: 'block' }}>
                     Month {m}
                   </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                  <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 500 }}>
                     {formatINR(start - adjustedSpend * m)}
                   </Typography>
                 </Box>
@@ -463,10 +488,12 @@ function LookAheadSalaried({
 }
 
 function LookAheadIrregular({
+  name,
   delayed,
   onChangeDelayed,
   onGoLookBack,
 }: {
+  name: string;
   delayed: boolean;
   onChangeDelayed: (d: boolean) => void;
   onGoLookBack: () => void;
@@ -476,7 +503,6 @@ function LookAheadIrregular({
 
   return (
     <Stack spacing={3}>
-      {/* Top Row: Question Card + Funding Gap Card */}
       <Box
         sx={{
           display: 'grid',
@@ -487,10 +513,10 @@ function LookAheadIrregular({
         <Card>
           <CardContent sx={{ p: { xs: 3, md: 4 } }}>
             <Stack direction="row" justifyContent="space-between" mb={1.25}>
-              <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                Ramesh · Self-employed Electrician
+              <Typography variant="caption" sx={{ fontWeight: 500 }}>
+                {name} · Self-employed Electrician
               </Typography>
-              <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 600 }}>
+              <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
                 Confirmed cash: ₹12,000
               </Typography>
             </Stack>
@@ -539,7 +565,7 @@ function LookAheadIrregular({
                     py: 0.6,
                     borderRadius: 9999,
                     fontSize: '0.78rem',
-                    fontWeight: 600,
+                    fontWeight: 500,
                     bgcolor: !delayed ? prekshaColors.inkBlack : 'transparent',
                     color: !delayed ? prekshaColors.pureWhite : prekshaColors.inkBlack,
                   }}
@@ -553,7 +579,7 @@ function LookAheadIrregular({
                     py: 0.6,
                     borderRadius: 9999,
                     fontSize: '0.78rem',
-                    fontWeight: 600,
+                    fontWeight: 500,
                     bgcolor: delayed ? prekshaColors.inkBlack : 'transparent',
                     color: delayed ? prekshaColors.pureWhite : prekshaColors.inkBlack,
                   }}
@@ -596,9 +622,9 @@ function LookAheadIrregular({
               <Typography
                 className="tabular"
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", sans-serif',
+                  fontFamily: '"Fira Code", monospace',
                   fontWeight: 600,
-                  fontSize: '2.75rem',
+                  fontSize: '2.65rem',
                   color: prekshaColors.terracottaDark,
                   lineHeight: 1.05,
                 }}
@@ -612,7 +638,7 @@ function LookAheadIrregular({
 
             <Box sx={{ bgcolor: prekshaColors.pureWhite, borderRadius: 3.5, p: 2, mt: 2.5 }}>
               <Stack direction="row" justifyContent="space-between" mb={0.5}>
-                <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                <Typography variant="caption" sx={{ fontWeight: 500 }}>
                   Shortfall duration
                 </Typography>
                 <Typography
@@ -630,7 +656,6 @@ function LookAheadIrregular({
         </Card>
       </Box>
 
-      {/* Bottom Row: Step Chart + Obligations List */}
       <Box
         sx={{
           display: 'grid',
@@ -648,7 +673,7 @@ function LookAheadIrregular({
                     Shaded terracotta zone highlights days below ₹0
                   </Typography>
                 </Box>
-                <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
                   Confirmed start: ₹12,000
                 </Typography>
               </Stack>
@@ -663,7 +688,7 @@ function LookAheadIrregular({
                   Baseline (Paid on 20th)
                 </Typography>
                 <Typography
-                  sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.65rem' }}
+                  sx={{ fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif', fontWeight: 600, fontSize: '1.6rem' }}
                 >
                   5-day gap
                 </Typography>
@@ -676,7 +701,7 @@ function LookAheadIrregular({
                   Hypothetical (Delayed to 27th)
                 </Typography>
                 <Typography
-                  sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.65rem' }}
+                  sx={{ fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif', fontWeight: 600, fontSize: '1.6rem' }}
                 >
                   12-day gap
                 </Typography>
@@ -732,7 +757,7 @@ function LookAheadIrregular({
                         className="mono"
                         sx={{
                           fontSize: '0.82rem',
-                          fontWeight: 600,
+                          fontWeight: 500,
                           color: item.isAnticipated
                             ? prekshaColors.sagePositive
                             : item.isFundingGapTrigger
@@ -750,11 +775,17 @@ function LookAheadIrregular({
             </CardContent>
           </Card>
 
-          <Card sx={{ bgcolor: prekshaColors.softLavender, borderColor: 'transparent' }}>
+          <Card
+            sx={{
+              background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
+              borderColor: prekshaColors.lavenderBorder,
+            }}
+          >
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="subtitle2" mb={0.75}>
-                Could past choices have prevented this gap?
-              </Typography>
+              <Stack direction="row" spacing={0.6} alignItems="center" mb={0.75}>
+                <AutoAwesomeOutlinedIcon sx={{ fontSize: 15, color: prekshaColors.dustyMauve }} />
+                <Typography variant="subtitle2">Could past choices have prevented this gap?</Typography>
+              </Stack>
               <Typography variant="body2" mb={2.25}>
                 Replay the last 3 months to see how setting aside ₹1,000/mo from earlier jobs would
                 have kept your 15th balance positive.
@@ -776,11 +807,13 @@ function LookAheadIrregular({
 
 function LookBackView({
   personaName,
+  actualBalance,
   reductionPercent,
   onChangeReduction,
   onExploreFuture,
 }: {
   personaName: string;
+  actualBalance: number;
   reductionPercent: number;
   onChangeReduction: (v: number) => void;
   onExploreFuture: () => void;
@@ -788,7 +821,6 @@ function LookBackView({
   const actualTotal = ANANYA_LOOK_BACK_HISTORY.reduce((sum, p) => sum + p.actualSpend, 0);
   const savingsTotal = Math.round(actualTotal * (reductionPercent / 100));
   const hypotheticalSpend = actualTotal - savingsTotal;
-  const actualBalance = 180000;
   const hypotheticalBalance = actualBalance + savingsTotal;
 
   const labels = ANANYA_LOOK_BACK_HISTORY.map((p) => p.month);
@@ -804,7 +836,6 @@ function LookBackView({
 
   return (
     <Stack spacing={3}>
-      {/* Hero Banner */}
       <Card>
         <CardContent sx={{ p: { xs: 3, md: 4 } }}>
           <Box
@@ -816,7 +847,7 @@ function LookBackView({
             }}
           >
             <Box>
-              <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 0.75 }}>
+              <Typography variant="caption" sx={{ fontWeight: 500, display: 'block', mb: 0.75 }}>
                 Historical backtesting · Observed records unchanged
               </Typography>
               <Typography variant="h1" sx={{ mb: 1.25 }}>
@@ -829,21 +860,22 @@ function LookBackView({
 
             <Box
               sx={{
-                bgcolor: prekshaColors.softLavender,
+                background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
+                border: `1px solid ${prekshaColors.lavenderBorder}`,
                 borderRadius: 4,
                 p: 3,
                 minWidth: { xs: '100%', md: 240 },
               }}
             >
-              <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
+              <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
                 Potential additional savings
               </Typography>
               <Typography
                 className="tabular"
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", sans-serif',
+                  fontFamily: '"Fira Code", monospace',
                   fontWeight: 600,
-                  fontSize: '2.25rem',
+                  fontSize: '2.2rem',
                   color: prekshaColors.sagePositive,
                   lineHeight: 1.15,
                   my: 0.5,
@@ -867,7 +899,6 @@ function LookBackView({
         </CardContent>
       </Card>
 
-      {/* Metrics + Slider Row */}
       <Box
         sx={{
           display: 'grid',
@@ -883,7 +914,7 @@ function LookBackView({
               </Typography>
               <Typography
                 className="tabular"
-                sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.7rem' }}
+                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
               >
                 {formatINR(actualTotal)}
               </Typography>
@@ -898,7 +929,7 @@ function LookBackView({
               </Typography>
               <Typography
                 className="tabular"
-                sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.7rem' }}
+                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
               >
                 {formatINR(hypotheticalSpend)}
               </Typography>
@@ -913,7 +944,7 @@ function LookBackView({
               </Typography>
               <Typography
                 className="tabular"
-                sx={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontWeight: 600, fontSize: '1.7rem' }}
+                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
               >
                 {formatINR(hypotheticalBalance)}
               </Typography>
@@ -951,7 +982,6 @@ function LookBackView({
         </Card>
       </Box>
 
-      {/* Chart + Breakdown */}
       <Box
         sx={{
           display: 'grid',
@@ -983,7 +1013,7 @@ function LookBackView({
               </Typography>
               <Stack divider={<Divider />} spacing={1.25}>
                 <Stack direction="row" justifyContent="space-between" pt={0.5}>
-                  <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
                     Jul – Sep (Q3)
                   </Typography>
                   <Typography className="mono" sx={{ fontSize: '0.78rem' }}>
@@ -992,7 +1022,7 @@ function LookBackView({
                   </Typography>
                 </Stack>
                 <Stack direction="row" justifyContent="space-between" pt={0.5}>
-                  <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
                     Oct – Dec (Q4)
                   </Typography>
                   <Typography className="mono" sx={{ fontSize: '0.78rem' }}>
@@ -1004,14 +1034,19 @@ function LookBackView({
             </CardContent>
           </Card>
 
-          <Card sx={{ bgcolor: prekshaColors.warmIvory }}>
+          <Card
+            sx={{
+              background: 'linear-gradient(135deg, #F8F4F9 0%, #F2F1E9 100%)',
+              borderColor: prekshaColors.lavenderBorder,
+            }}
+          >
             <CardContent sx={{ p: 2.75 }}>
               <Typography variant="subtitle2" mb={0.5}>
                 Assumptions &amp; historical records
               </Typography>
               <Typography variant="caption">
-                Derived from 42 simulated UPI food-delivery transactions for {personaName} between
-                Jul 1 and Dec 24. Actual observed history stays unchanged.
+                Illustrative 6-month replay for {personaName}. Actual observed records stored in
+                the ledger stay unchanged.
               </Typography>
             </CardContent>
           </Card>

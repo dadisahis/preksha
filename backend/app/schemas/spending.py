@@ -11,7 +11,7 @@ from app.categories import SpendingCategory, SpendingGroup
 class SpendingSummaryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    category: SpendingCategory | SpendingGroup
+    category: SpendingCategory | SpendingGroup | None
     start_date: date
     end_date: date
     account_ids: tuple[UUID, ...] | None = Field(default=None, min_length=1)
@@ -30,14 +30,14 @@ class SpendingEvidence(BaseModel):
     id: UUID
     account_id: UUID
     occurred_on: date
-    category: SpendingCategory
+    category: str | None
     amount_paise: int
 
 
 class SpendingSummary(BaseModel):
     user_id: UUID
-    category: SpendingCategory | SpendingGroup
-    resolved_categories: tuple[SpendingCategory, ...]
+    category: SpendingCategory | SpendingGroup | None
+    resolved_categories: tuple[SpendingCategory, ...] | None
     account_ids: tuple[UUID, ...]
     start_date: date
     end_date: date

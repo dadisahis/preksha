@@ -1,3 +1,4 @@
+import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useFinancialData } from '@/context/FinancialData';
 import { FinancialDataStatus, FinancialAccounts } from '@/components/FinancialDataPanels';
 import {
@@ -19,16 +20,13 @@ import { setLanguage, setPersona } from '@/store/appSlice';
 import { prekshaColors } from '@/theme';
 import { formatINR } from '@/utils/format';
 
-const LANGUAGE_LABELS: Record<LanguageCode, string> = {
-  EN: 'English',
-  HI: 'हिन्दी (Devanagari)',
-  HINGLISH: 'Hinglish (Conversational)',
-};
+const LANGUAGE_LABELS = Object.fromEntries(LANGUAGE_OPTIONS.map((option) => [option.code, option.label]));
 
 export function ProfilePage() {
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
   const language = useAppSelector((s) => s.app.language);
+  const languageMode = useAppSelector((s) => s.app.languageMode ?? 'auto');
   const { data, loading, error } = useFinancialData();
   const persona = data?.persona ?? PERSONAS[personaId];
 
@@ -123,9 +121,8 @@ export function ProfilePage() {
               </Typography>
               <Stack spacing={1}>
                 {data.user.preferred_languages.map((tag, idx) => {
-                  const code: LanguageCode | null = tag.toLowerCase().startsWith('hi')
-                    ? 'HI' : tag.toLowerCase().startsWith('en') ? 'EN' : null;
-                  const active = code === language;
+                  const code = LANGUAGE_OPTIONS.find((option) => option.locale === tag && option.scriptStyle === 'native')?.code ?? null;
+                  const active = languageMode === 'selected' && code === language;
                   return (
                     <Stack
                       key={tag}

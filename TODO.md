@@ -1,5 +1,18 @@
 # Preksha todo
 
+## Conversational personality and language
+
+- [x] Centralize model prompts and personality in backend/app/prompts.py.
+- [x] Route greetings, capabilities and general financial concepts to direct replies.
+- [x] Add Auto language matching and explicit language selection.
+- [x] Carry the interpreted language into narration and localized fallbacks.
+- [x] Reject English-only narration when native-script output is requested.
+- [x] Simplify the provider plan and validate each executable action separately.
+- [x] Return a service error for malformed model JSON.
+- [ ] Review conversation tone and capability descriptions together.
+- [ ] Evaluate all ten Indian languages and Hinglish with native speakers and a small multilingual fixture.
+
+
 Maintain this checklist after each agreed increment. Preserve the collaborative agreement in AGENTS.md. Both synthetic personas use the same services.
 
 ## Priority: first AI happy path
@@ -13,10 +26,12 @@ Target question: how much did I spend on groceries or food delivery last month? 
 - [x] Build a user-scoped spending aggregate over categories, account scope and inclusive dates.
 - [x] Verify gross/refund/net totals, transfer exclusion, empty results, dates, evidence caps and account scope in tests.
 - [ ] Review the spending service, fixture and verified results together before the tool increment.
-- [ ] Wrap the service in one spending-summary tool and a minimal validated registry.
-- [ ] Add Sarvam structured intent interpretation and grounded narration.
-- [ ] Connect the first Ask Preksha question and verify errors/clarification with mocks.
-- [ ] Agree on a small live end-to-end check after reviewing implementation.
+- [x] Wrap the service in one spending-summary tool and a minimal validated registry.
+- [x] Add validated Sarvam spending/clarification actions and grounded narration.
+- [x] Connect Ask Preksha to POST conversation-turns and structured spending cards.
+- [x] Verify clarification, validation, scope, provider errors and narration fallback with mocks and PostgreSQL.
+- [x] Verify live Sarvam grocery analysis and a browser food-delivery turn, plus New/reset behavior.
+- [ ] Review the first connected text happy path together.
 - [ ] Resume historical funding-gap explanation and simulation after this first happy path.
 
 Category metadata is supplied by the seed/data source. Query interpretation may map natural-language requests to existing canonical categories. Category assignment to transactions is assumed complete for this increment.
@@ -28,13 +43,22 @@ Category metadata is supplied by the seed/data source. Query interpretation may 
 - [x] Remove repeated per-record and UI demo/synthetic labels; Adithya owns the app-wide disclaimer.
 - [x] Rename the seed command to scripts.seed_data and update imports.
 
+## Conversation date correctness
+
+- [x] Remove the fixed chat reference date and use the current India date by default.
+- [x] Resolve named calendar months and optional years through typed actions.
+- [x] Verify different-month queries after March history and return zero for empty intervals.
+- [x] Clear stale result panels during new requests and errors.
+- [x] Pass 73 backend tests, TypeScript and targeted live planner checks.
+
 ## Localization after the first AI happy path
 
 - [ ] Use i18next and react-i18next for application text.
 - [ ] Support Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu, plus English.
 - [ ] Use a shared language catalogue with explicit provider-code mappings where needed.
 - [ ] Keep application locale and conversation language separately configurable, with a shared initial preference.
-- [ ] Replace the current three-option selector and localize shared navigation, loading/errors, Home and Profile.
+- [x] Expand the response-language selector to ten Indian languages plus English, retaining Hinglish style.
+- [ ] Localize application text through i18next/react-i18next.
 - [ ] Add local translation resources, English fallback, plurals and interpolation.
 - [ ] Format INR values and dates using the selected locale.
 - [ ] Treat Hinglish as a conversational style and preserve financial context across language changes.
@@ -149,3 +173,44 @@ The acceptance tests construct inputs from this known fixture. General settlemen
 ## Deferred beyond the hackathon
 
 Live banking, statement ingestion, comprehensive budgeting, portfolio recommendations, stock-market replay, external economic feeds, automated transactions, on-device inference, production authentication and complex infrastructure.
+
+
+## Total spending correction
+
+- [x] Accept a null category as all observed expense categories.
+- [x] Keep account ownership, dates, currency and income/transfer exclusion intact.
+- [x] Include untagged and uncatalogued expense labels without changing records.
+- [x] Display Total spending and handle nullable evidence tags.
+- [x] Verify the exact reported question, totals/refunds and existing category lookups.
+- [x] Pass 99 backend tests and frontend TypeScript.
+- [ ] Review automatic romanized-Hindi response style, which live Sarvam still sometimes returns in native script.
+
+
+## Interpretation robustness
+
+- [x] Normalize incidental model dates for relative periods before executable-action validation.
+- [x] Add one bounded repair for invalid/malformed/truncated planning output.
+- [x] Prevent tool execution until interpretation passes validation.
+- [x] Log safe validation diagnostics and preserve timeout/provider error handling.
+- [x] Pass 106 backend tests and live-check fresh/repeated total-spending questions.
+
+
+## Central date resolution
+
+- [x] Centralize India-time clock and typed date semantics in backend/app/dates.py.
+- [x] Resolve current/previous/next day, week, month, quarter, year and financial year.
+- [x] Support named periods with symbolic year references, counted periods and explicit ranges.
+- [x] Use deterministic date resolution for conversation and overview calculations.
+- [x] Remove fixed 2027 dashboard clock and share the overview reference date with chat.
+- [x] Pass 209 backend tests, frontend TypeScript and live March/April/quarter checks.
+- [ ] Align existing fixture history, balance snapshots and plans to the agreed current reference date.
+
+
+## Date tool integration
+
+- [x] Register resolve_date_range using the central DateQuery contract.
+- [x] Pass the trusted reference date through ToolContext.
+- [x] Enforce date resolution before dated spending queries.
+- [x] Describe date-tool use in the planner prompt.
+- [x] Verify order, context protection, failure handling and direct-reply bypass with 217 backend tests.
+- [x] Live-check April this year through the running API.

@@ -2,15 +2,18 @@ import { createTheme } from '@mui/material/styles';
 
 export const prekshaColors = {
   warmIvory: '#F2F1E9',
+  canvasTint: '#F5F1F6',
   pureWhite: '#FFFFFF',
   inkBlack: '#171717',
   dustyMauve: '#B58FB7',
-  softLavender: '#E8DDE9',
+  softLavender: '#EDE3F0',
+  lavenderCard: '#F1EAF4',
+  lavenderBorder: '#DFCFE4',
   warmGrey: '#5D5C56',
   mutedGrey: '#77766F',
-  sandBorder: '#E0DDD3',
-  surfaceLow: '#EBE9E0',
-  surfaceHigh: '#DFDDD2',
+  sandBorder: '#E2DFE0',
+  surfaceLow: '#ECE9ED',
+  surfaceHigh: '#DFDDD8',
   sagePositive: '#3A6B47',
   sageTint: '#DCEAD9',
   terracottaWarn: '#B85335',
@@ -46,7 +49,7 @@ export const theme = createTheme({
       contrastText: prekshaColors.terracottaDark,
     },
     background: {
-      default: prekshaColors.warmIvory,
+      default: prekshaColors.canvasTint,
       paper: prekshaColors.pureWhite,
     },
     text: {
@@ -58,40 +61,40 @@ export const theme = createTheme({
   typography: {
     fontFamily: '"Commissioner", "Noto Sans Devanagari", system-ui, sans-serif',
     h1: {
-      fontFamily: '"Bricolage Grotesque", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 600,
-      fontSize: '2.75rem',
+      fontSize: '2.65rem',
       lineHeight: 1.12,
       letterSpacing: '-0.02em',
     },
     h2: {
-      fontFamily: '"Bricolage Grotesque", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 600,
-      fontSize: '2rem',
+      fontSize: '1.9rem',
       lineHeight: 1.18,
       letterSpacing: '-0.015em',
     },
     h3: {
-      fontFamily: '"Bricolage Grotesque", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 600,
-      fontSize: '1.5rem',
-      lineHeight: 1.25,
+      fontSize: '1.45rem',
+      lineHeight: 1.24,
       letterSpacing: '-0.015em',
     },
     h4: {
-      fontFamily: '"Bricolage Grotesque", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 600,
-      fontSize: '1.25rem',
+      fontSize: '1.15rem',
       lineHeight: 1.3,
       letterSpacing: '-0.01em',
     },
     subtitle1: {
-      fontFamily: '"Commissioner", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 600,
-      fontSize: '1rem',
+      fontSize: '0.975rem',
     },
     subtitle2: {
-      fontFamily: '"Commissioner", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 500,
       fontSize: '0.875rem',
     },
@@ -109,7 +112,7 @@ export const theme = createTheme({
       color: prekshaColors.warmGrey,
     },
     button: {
-      fontFamily: '"Commissioner", "Noto Sans Devanagari", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
       fontWeight: 500,
       textTransform: 'none',
     },
@@ -121,11 +124,14 @@ export const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          backgroundColor: prekshaColors.warmIvory,
+          background:
+            'radial-gradient(1100px 420px at 88% 0%, #EFE4F2 0%, rgba(239,228,242,0) 65%), linear-gradient(180deg, #F6F4F2 0%, #F2F1E9 60%, #F4EEF5 100%)',
+          backgroundAttachment: 'fixed',
           color: prekshaColors.inkBlack,
           WebkitFontSmoothing: 'antialiased',
         },
         '.tabular': {
+          fontFamily: '"Fira Code", monospace',
           fontVariantNumeric: 'tabular-nums',
         },
         '.mono': {
@@ -142,7 +148,7 @@ export const theme = createTheme({
         root: {
           borderRadius: 9999,
           paddingInline: 20,
-          paddingBlock: 9,
+          paddingBlock: 8.5,
           fontSize: '0.875rem',
           transition: 'all 120ms ease-out',
         },
@@ -189,6 +195,7 @@ export const theme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
+          fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
           borderRadius: 9999,
           fontWeight: 500,
           fontSize: '0.8125rem',
@@ -209,7 +216,7 @@ export const theme = createTheme({
           width: 18,
           height: 18,
           '&:hover, &.Mui-focusVisible': {
-            boxShadow: `0 0 0 6px rgba(181, 143, 183, 0.28)`,
+            boxShadow: '0 0 0 6px rgba(181, 143, 183, 0.28)',
           },
         },
       },

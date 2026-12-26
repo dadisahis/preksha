@@ -107,3 +107,102 @@ Adithya requests natural-looking records and will own a single application-wide 
 A guarded transactional refresh updated 50 known development records after comparing existing values with the previous/new fixture versions. IDs, dates, amounts, categories and links were preserved. Both seed selections then passed. scripts.seed_demo was renamed to scripts.seed_data, and test imports/current README commands were updated.
 
 Repeated profile badges, account captions and footer data markers were removed. The frontend profile email lookup now matches the revised records. No AI calls were made.
+
+Final verification passed: 40 backend tests, frontend TypeScript, both renamed profiles through the live frontend proxy, headless Profile rendering, and development spending queries for groceries (155000 paise) and food delivery (130000 paise).
+
+## v3 Stitch UI refresh (frontend only)
+
+Updated the frontend UI to match the new `v3` Stitch designs while keeping all existing read-only FastAPI integrations (`GET /users`, `/overview`, `/accounts`, `/transactions`) via `FinancialDataProvider` and adding zero new backend APIs:
+
+- Added `frontend/src/components/PrekshaMark.tsx` with the minimal swirl `BrandMark`, centered `PrekshaEyeIllustration`, and subtle framing `HeroDoodles`.
+- Updated `frontend/src/theme.ts` with soft warm-lavender ambient gradients, lighter `Bricolage Grotesque` (`600`) and `Commissioner` (`400/500/600`) weights, and crisp `shape.borderRadius: 4` / `20px` card radii.
+- Refreshed `AppShell.tsx` (minimal top-left mark, soft-lavender active nav pill with sparkle icon on Ask Preksha, compact language menu dropdown, persona pill), `HomePage.tsx` (centered editorial hero, 4 equal KPI cards, 3-column Foresight / Something to think about / Upcoming obligations bento, plus live `RecentTransactions`), `AskPrekshaPage.tsx`, and `ExplorePage.tsx` to read live balances, user names, expenses, and upcoming obligations from `useFinancialData()` with soft lavender v3 surfaces.
+
+Verification: `npm --prefix frontend run typecheck` passed and `npm --prefix frontend run build` succeeded in 0.50s (186.0 kB gzipped). Simulation curves, Ask Preksha chat turns, and Look Back historical food-delivery replay remain illustrative frontend previews until simulation/AI endpoints are added. Visual browser check across desktop and mobile breakpoints is recommended next.
+
+## First connected text spending happy path
+
+Added app/schemas/conversation.py, app/tools/registry.py, app/tools/spending.py, app/services/conversation.py and app/api/conversation.py. POST /api/users/{user_id}/conversation-turns accepts text, reference_date, supported response language/style, optional account scope and up to ten history messages.
+
+Execution is bounded to one interpretation, one validated spending_summary tool call, and one narration request. User/account scope is checked in a short session before model access, and the tool owns its separate short session. No financial records are modified. The registry keeps identity out of model-controlled arguments. Relative month boundaries are resolved in Python.
+
+Planner outputs have separate executable and clarification shapes. Narration uses computed placeholders, validates field references, rejects literal numerical claims/format expressions and supports single/double-braced known placeholders. Stage schema names are distinct. Structured facts remain intact when narration falls back.
+
+The frontend Ask page now calls the endpoint, stores actual replies in per-person browser-memory conversations and displays a structured spending card with gross/refund/net totals, dates, count and evidence. Removed preloaded scripted conversations from that screen. Requests are aborted on persona changes, unmount and New, and duplicate submits are disabled. New clears both conversation and result panel. Home suggestions now include the supported spending questions.
+
+Added response-language options for ten Indian languages and English plus Hinglish style. Locale codes are passed through to the backend. Static application-text localization is still pending.
+
+Verification: all 67 backend tests passed with PREKSHA_DB=preksha_test, including the HTTP/tool/PostgreSQL route with mocked Sarvam, cross-user rejection before model access, clarification, month boundaries, malformed actions, provider errors, registry validation and narration safeguards. Frontend TypeScript passed. Production build succeeded in a temporary directory, preserving existing tracked build artifacts.
+
+Live Sarvam checks verified March groceries net 1550 INR. A complete live browser turn for Ananya food delivery returned 1300 INR net, 1400 INR gross, 100 INR refunds and four records with generated narration. Browser New/reset passed. An initial action echoed the user question into a clarification field, leading to stricter action variants. Narration failures and an escaped category placeholder were addressed through stage-specific schema names and renderer regression coverage. Other response languages are accepted and covered by contract tests; live output quality was checked in English in this increment.
+
+The updated backend is running with reload at 127.0.0.1:8000 using the Windows-compatible event-loop factory. Next action is Adithya's review of this first connected path before extending tools, follow-up scope or voice.
+
+## Conversation date-context correction
+
+User reported that last month or named months kept showing March. Removed the UI's fixed 2027-04-01 reference from normal chat requests. ConversationRequest now defaults to the current India date. Added a typed CalendarMonthAction (month plus optional year) and deterministic Python month boundaries, including leap years and year rollover. Current explicit month/year requests override prior conversation period; omitted years resolve to the most recent occurrence.
+
+Removed the artificial restriction that blocked an explicit recorded-data lookup beyond reference_date. The repository still reads actual recorded transactions, so empty intervals return zero rather than a different month's data. Existing fixture dates are preserved. Home/Profile retain their explicit dataset overview reference, while chat's response exposes its own reference_date.
+
+Ask now clears the prior spending result on a new user turn, including pending/error states, avoiding stale March cards during other-month requests.
+
+Verified 73 backend tests against preksha_test and frontend TypeScript. Added January/February/March/May HTTP/database regression checks, default India date, explicit-year handling, leap February and year rollover. Live Sarvam planner checks with preceding March history returned calendar_month January 2027 (zero) and March 2027 (155000 paise). Narration was mocked for those two targeted checks to minimize paid calls.
+
+
+## Conversational routing and language correction
+
+Adithya requested centralized prompts, a distinct personality, useful replies to questions such as "What can you do?", and replies in the user's language.
+
+Created backend/app/prompts.py and moved planning, narration and smoke prompts there. Added direct conversational actions alongside spending/clarification. The frontend defaults to Auto and sends language_mode rather than forcing the initial English preference. Explicit header selection remains available. Returned language drives financial narration.
+
+Live checks exposed malformed nested structured output, incidental fields in direct replies and English-only narration despite a native-language plan. The provider plan is now a simple object converted into the selected strict action contract. Strict schema preparation requires nullable fields and schema names include a content hash. Invalid provider JSON returns 502. Native-script narration is checked and falls back to a localized template with Python-inserted amounts.
+
+Live English capability and selected Hindi replies worked. A Malayalam spending lookup resolved March 2027 groceries to 155000 paise. Generated Malayalam narration omitted the period placeholder, so the validated localized fallback was used. Provider interpretation may still fail and returns a clear service error, without executing invalid financial requests. All supported languages need broader evaluation.
+
+Frontend TypeScript and isolated production build passed. Final backend regression count is recorded below. No migrations or financial-record changes were needed. Next increment is Adithya's review of prompt tone, the Auto selector and conversations before adding another financial tool or voice integration.
+
+Final verification passed with 96 backend tests, frontend TypeScript, production build and whitespace checks. Final HTTP checks against the running API returned 200 for English capabilities with no spending query and Malayalam March groceries with generated Malayalam narration and net spending of 155000 paise. An earlier Malayalam narration used the fallback, verifying that path too.
+
+
+## Total-spending contract correction
+
+Adithya authorized the contract correction after "mere kharche kitne the pichle mahine?" failed. Reproduction confirmed that Sarvam selected spending_summary/last_month with category null, which the action rejected.
+
+Spending action/request/result contracts now allow null category, meaning all observed expenses. Category resolution returns null and the repository omits the category predicate while preserving user/account/date/currency scope and expense-only filtering. Evidence accepts existing string/null category labels, so total spending includes untagged and otherwise uncatalogued expenses. Frontend types and rendering handle null scope as Total spending and missing evidence tags as Uncategorized. Centralized planning instructions route category-free spending questions directly to this scope.
+
+Verification passed with 99 backend tests on preksha_test and frontend TypeScript. Tests cover total/refund arithmetic, income/transfer exclusion, original category lookups, unknown/untagged expense labels, and the exact Hinglish question through the HTTP/tool/PostgreSQL path. Live Sarvam checks returned 200 for that question with both current-date resolution and reference_date 2027-04-01. Ramesh's March total was 1250000 paise. The live model answered in Hindi native script despite the romanized input, so automatic script-style matching still needs follow-up evaluation. No database migration or financial-record edits were made.
+
+
+## Repeated 502 investigation and fix
+
+The previous total-spending fix did not cover all provider output shapes. Reproduction showed spending_summary/last_month/category null with an incidental end_date, rejected by the executable action's relative-date invariant. A second reproduction returned malformed JSON.
+
+PlanningDecision.to_action now removes model dates for relative periods and non-applicable clarification scope before constructing the selected strict action. Custom dates, categories, identity/account scope and all financial validation remain checked. The conversation service permits at most one interpretation repair for schema/action validation or malformed/truncated JSON. It performs no tool execution until a valid action is obtained. Timeouts/provider availability errors do not enter repair. Repair instructions live in prompts.py and only validation locations/types are logged. The gateway explicitly rejects truncated completions. Exhausted repair returns a service error asking the user to try again rather than blaming their wording.
+
+106 tests passed against preksha_test, including relative-date normalization, successful malformed/schema repair, bounded failure with no tool execution, and timeout/truncation handling. Three HTTP requests against the user's running reload server returned 200: the exact question, the question with a failed prior turn, and the same question with reference_date 2027-04-01. Actual-date queries resolved November 2026 with zero matching records. March returned Ramesh's total of 1250000 paise. No migration, data edit or frontend change was required.
+
+
+## Central date module
+
+Adithya requested a central module supporting this/last year, month, quarter and similar labels. Added backend/app/dates.py with DatePeriod, YearReference, DateQuery, DateRange, the Asia/Kolkata clock and deterministic resolve_period.
+
+The date contract handles day/week/month/quarter/year/Indian financial year, named month/quarter/year, counted periods and explicit ranges. Current periods are to-date. Other calendar periods are complete. Weeks start Monday and financial years start April. Named months/quarters can explicitly refer to this_year/last_year/next_year, so the LLM no longer needs to compute a year. Incidental dates and numeric years cannot override relative labels. Unqualified named periods retain the most-recent-occurrence convention.
+
+Conversation executable actions use the shared DateQuery. The provider plan carries year_reference, quarter and count. Prompts describe label selection. The previous service resolver is replaced by an import of the central function, preserving existing imports/callers. Overview defaults use the central India clock and overview's last-month calculation also delegates to the module.
+
+Removed the frontend's fixed 2027-04-01 date. FinancialData fetches overview first and uses its as_of for accounts/transactions, while Ask passes it as reference_date. This aligns dashboard/chat to one dated snapshot. No schema migration or data edits.
+
+209 tests passed with PREKSHA_DB=preksha_test. Calendar tests cover every advertised period, specific boundaries, March/April this year despite erroneous model year=2025, leap/century years, January/Q4 crossover, FY boundaries, label aliases, invalid inputs, overflow and India midnight. Frontend TypeScript passed. Live requests to the running API returned 200 for April this year (2026-04), March this year (2026-03), and last quarter (2026-07 through 2026-09); default overview as_of was 2026-12-26.
+
+Remaining issue: existing fixtures are still dated March/April 2027. They now correctly produce no matches for 2026 history and lack current balance snapshots. Next data increment should align fictional history/balances/plans coherently to an agreed reference date without changing amounts or duplicating records. It was deliberately outside this date-module increment.
+
+
+## Registered date resolver tool
+
+Adithya requested exposing the central date module as a tool for dated AI questions. Added app/tools/dates.py with ResolveDateRangeTool and typed ResolvedDateRange output. Registered resolve_date_range alongside spending_summary in application lifespan.
+
+ToolContext now carries a reference_date from the request/application, defaulting through the shared India clock for existing callers. DateQuery forbids reference-date and identity overrides in model arguments. ConversationService invokes the date tool before spending, passing only computed boundaries to the spending tool. General responses/clarifications still bypass tool execution. The planner sees the tool catalogue and instructions explain the two-tool sequence.
+
+This preserves the bounded structured-plan architecture. The model supplies semantic date arguments and Python enforces the dependency order. No native provider function-calling loop, additional model round trip, new financial endpoint or schema migration was introduced. Existing direct calendar consumers keep using app/dates.py.
+
+217 backend tests passed against preksha_test. New coverage checks registration, context-owned year resolution, argument injection, invalid custom dates, date-before-spending order, early failure and greetings skipping tools. Live API returned 200 and April 2026 for April this year. Next remains collaborative review before any wider agent-loop change.

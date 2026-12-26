@@ -61,6 +61,32 @@ def test_pre_tagged_spending_against_postgres():
                     assert (await service.summarize(user_id, request("transport"))).net_spent_paise == 158000
                     assert (await service.summarize(user_id, request("health"))).net_spent_paise == 130000
 
+                    expense_rows = [row for row in fixture["ledger_entries"]
+                                    if row["kind"] == "expense"
+                                    and "2027-03-01" <= row["occurred_on"] <= "2027-03-31"]
+                    total = await service.summarize(user_id, request(None))
+                    expected_net = -sum(row["amount_paise"] for row in expense_rows)
+                    assert total.category is None and total.resolved_categories is None
+                    assert total.net_spent_paise == expected_net
+                    assert total.transaction_count == len(expense_rows)
+                    assert total.gross_spent_paise == -sum(
+                        row["amount_paise"] for row in expense_rows if row["amount_paise"] < 0)
+                    assert total.refunds_paise == sum(
+                        row["amount_paise"] for row in expense_rows if row["amount_paise"] > 0)
+
+                    # Total spending includes untagged and other valid expense labels.
+                    session.add_all([
+                        LedgerEntry(id=uuid4(), account_id=bank_id, kind="expense",
+                                    amount_paise=-123, category=None, occurred_on=date(2027, 3, 1)),
+                        LedgerEntry(id=uuid4(), account_id=bank_id, kind="expense",
+                                    amount_paise=-456, category="insurance", occurred_on=date(2027, 3, 1)),
+                    ])
+                    await session.flush()
+                    total = await service.summarize(user_id, request(None))
+                    assert total.net_spent_paise == expected_net + 579
+                    assert {None, "insurance"}.issubset({entry.category for entry in total.evidence})
+                    assert (await service.summarize(user_id, request())).net_spent_paise == 155000
+
                     scoped = await service.summarize(user_id, request(account_ids=[bank_id]))
                     assert scoped.net_spent_paise == groceries.net_spent_paise
                     assert scoped.account_ids == (bank_id,)
@@ -94,6 +120,7 @@ def test_pre_tagged_spending_against_postgres():
                     await session.flush()
                     assert (await service.summarize(user_id, request())).net_spent_paise == 155000
                     assert (await service.summarize(foreign_user, request())).net_spent_paise == 999999
+                    assert (await service.summarize(user_id, request(None))).net_spent_paise == expected_net + 579
 
                     # Evidence limits never truncate aggregate totals.
                     session.add_all([LedgerEntry(
