@@ -68,6 +68,25 @@ Sidebar sections:
 - **Server-enforced date & math correctness:** Sarvam never computes dates or money. Python resolves dates (`resolve_date_range`), executes the database aggregate (`spending_summary`), and fills numeric placeholders into the narration template with validation and localized fallback templates.
 - **Bounded reliability:** Malformed or invalid planner output gets at most one repair attempt before failing cleanly without executing financial tools.
 
+### Supported Languages
+
+| Language | Native Label | Code / Locale | Script Style |
+| --- | --- | --- | --- |
+| English | English | `en-IN` | Native |
+| Hindi | हिन्दी | `hi-IN` | Native |
+| Hinglish | Hinglish | `hi-IN` | Romanized |
+| Bengali | বাংলা | `bn-IN` | Native |
+| Gujarati | ગુજરાતી | `gu-IN` | Native |
+| Kannada | ಕನ್ನಡ | `kn-IN` | Native |
+| Malayalam | മലയാളം | `ml-IN` | Native |
+| Marathi | मराठी | `mr-IN` | Native |
+| Odia | ଓଡ଼ିଆ | `od-IN` | Native |
+| Punjabi | ਪੰਜਾਬੀ | `pa-IN` | Native |
+| Tamil | தமிழ் | `ta-IN` | Native |
+| Telugu | తెలుగు | `te-IN` | Native |
+
+In addition to explicit selection, **Auto** mode automatically matches the language and script of your latest message (falling back to recent conversation history and profile preference).
+
 ### Built in backend, not yet wired to UI/AI
 - **Daily cash-flow simulation engine** (`backend/app/services/cash_flow.py`): single-account baseline vs. scenario comparison with funding-gap start, duration, recovery date, and peak shortfall.
 - **Sarvam speech adapters** (`backend/app/providers/sarvam.py`): `saaras:v4` transcription and `bulbul:v3` TTS verified via the explicit `scripts/smoke_sarvam.py` check.
