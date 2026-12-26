@@ -55,8 +55,11 @@ The latest development revision was verified as 593ec3eb4c8d. Backend and fronte
 
 ## Conversation-first interface
 
-- [ ] Build the Next.js page with a supporting financial overview.
-- [ ] Show baseline/scenario charts, visible editable assumptions and daily/monthly breakdowns.
+- [x] Migrate `frontend/` from Next.js to Rsbuild (React + TypeScript) with MUI, Redux Toolkit, and React Router.
+- [x] Build the Home, Ask Preksha, Explore (Look Ahead, Irregular Income, Look Back), and Profile screens from the Stitch designs with synthetic demo data.
+- [x] Verify frontend TypeScript typecheck and Rsbuild production build (0.62s).
+- [ ] Visually review all screens and mobile breakpoints in the browser.
+- [ ] Connect frontend screens to the FastAPI simulation endpoint and real database data.
 - [ ] Agree on chat saving and retention.
 - [x] Verify current API contracts and add an async Sarvam gateway.
 - [x] Live-test sarvam-105b structured extraction, bulbul:v3 synthesis and saaras:v4 transcription using synthetic content.

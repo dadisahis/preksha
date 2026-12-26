@@ -37,3 +37,19 @@ Live results passed: seven-day delay extraction from Hinglish, short synthetic H
 All 18 unit tests passed. Additional manual integration checks verified two concurrent sessions against preksha_test, ORM insert/rollback, lifespan cleanup and OpenAPI access. Alembic remains at 593ec3eb4c8d and check reports no schema differences.
 
 Next shared backend discussion: define the cash-flow retrieval contract, anticipated-event storage and initial simulation endpoint. Agree on the implementation split before building repositories and AI orchestration.
+
+## Frontend Rsbuild migration & UI screens increment
+
+Migrated `frontend/` from Next.js to **Rsbuild** (React 19 + TypeScript 5.8) with **MUI v7**, **Redux Toolkit**, and **React Router v7**. Copied the synthetic persona portraits (`ananya.png`, `ramesh.png`) from Stitch into `frontend/public/images/`.
+
+Implemented the Mauve & Ink editorial theme (`src/theme.ts`), Redux store (`app`, `conversation`, `simulation` slices), responsive `AppShell` (top pill nav, language selector, persona switcher, mobile bottom nav), custom SVG charts (`src/components/charts/ProjectionChart.tsx`), and all four routes covering the five desktop Stitch designs:
+
+- `/` — Home overview (Ananya & Ramesh)
+- `/ask` — Ask Preksha conversation + active scenario panel
+- `/explore` — Look Ahead (salaried career break), Look Ahead (Ramesh irregular-income funding gap with 20th/27th delay toggle), and Look Back (interactive food-delivery reduction slider)
+- `/profile` — Synthetic persona details, ordered language preferences, and AI privacy disclosure
+
+Data is currently static synthetic demo data in `src/data/personas.ts` — backend API wiring and live Sarvam voice/chat integration remain pending. Rsbuild dev server proxies `/api` to `http://127.0.0.1:8000`.
+
+Verification: `npm --prefix frontend run typecheck` passed with zero errors, and `npm --prefix frontend run build` built cleanly in 0.62s (178.3 kB gzipped). Visual browser review of the running UI and backend API wiring are still unverified.
+

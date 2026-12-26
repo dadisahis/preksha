@@ -1,0 +1,22 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from '@/components/AppShell';
+import { HomePage } from '@/pages/HomePage';
+import { AskPrekshaPage } from '@/pages/AskPrekshaPage';
+import { ExplorePage } from '@/pages/ExplorePage';
+import { ProfilePage } from '@/pages/ProfilePage';
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppShell>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/ask" element={<AskPrekshaPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AppShell>
+    </BrowserRouter>
+  );
+}
