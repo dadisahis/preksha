@@ -21,6 +21,13 @@ Target question: how much did I spend on groceries or food delivery last month? 
 
 Category metadata is supplied by the seed/data source. Query interpretation may map natural-language requests to existing canonical categories. Category assignment to transactions is assumed complete for this increment.
 
+## Data presentation
+
+- [x] Use realistic fictional user, account, merchant, description and reference values.
+- [x] Refresh the stored fixture records while preserving IDs, dates, tags and amounts.
+- [x] Remove repeated per-record and UI demo/synthetic labels; Adithya owns the app-wide disclaimer.
+- [x] Rename the seed command to scripts.seed_data and update imports.
+
 ## Localization after the first AI happy path
 
 - [ ] Use i18next and react-i18next for application text.

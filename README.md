@@ -137,7 +137,7 @@ From backend, migrate and seed development.
 
 ```powershell
 uv run alembic upgrade head
-uv run python -m scripts.seed_demo
+uv run python -m scripts.seed_data
 ```
 
 The seed uses one transaction and a concurrency lock. Matching rows are retained on reruns. Conflicting fixture values abort the operation.
@@ -194,7 +194,7 @@ Ananya's separate synthetic dataset in backend/data/spending_finances.json has p
 From backend seed this optional dataset.
 
 ```powershell
-uv run python -m scripts.seed_demo --dataset spending
+uv run python -m scripts.seed_data --dataset spending
 ```
 
 Repeated seed runs preserve matching records. The default seed command still selects the original MVP dataset.
@@ -202,3 +202,9 @@ Repeated seed runs preserve matching records. The default seed command still sel
 For March 2027, the verified results are groceries 1700 INR gross minus 150 INR refunds = 1550 INR net, food delivery 1400 INR gross minus 100 INR refunds = 1300 INR net, and transport 1580 INR net.
 
 All 39 tests passed with PREKSHA_DB=preksha_test. The spending service is ready for review. The AI tool wrapper, registry and conversational endpoint are the next separately approved increment.
+
+## Dataset presentation
+
+The repository records remain fictional and use realistic profile, account, merchant and transaction labels. Contact emails use the reserved example.com domain. The application-wide disclaimer is maintained by Adithya. Individual data rows and repeated UI badges carry ordinary labels.
+
+Seed either dataset with scripts.seed_data. Existing IDs, categories, dates and monetary amounts were preserved during the label refresh. March groceries and food-delivery totals remain 1550 INR and 1300 INR net.

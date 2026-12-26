@@ -161,7 +161,7 @@ All tools must enforce user/account scope on the server. AI-facing context shoul
 - Design application entities for product behavior. Synthetic fixtures populate those entities. Preserve user contact, country and multiple language preferences.
 - Use PostgreSQL for database integration tests and a separate test database. Avoid SQLite substitutes.
 - Use mocked AI calls in ordinary tests. Agree before paid live calls.
-- Keep keys and database credentials outside source control. Use synthetic financial data, clearly identified as demo data.
+- Keep keys and database credentials outside source control. Use fictional financial records with realistic names and transaction details. Adithya owns the application-wide disclaimer; avoid repeating demo/synthetic markers in records and UI badges.
 - Avoid persisting raw audio or transcripts by default. Agree on chat saving and retention.
 - Share minimal context with hosted services and explain audio transmission in the voice experience.
 

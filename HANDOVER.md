@@ -99,3 +99,11 @@ backend/data/spending_finances.json is an independent Ananya fixture with 29 syn
 Verification: all 39 tests passed with PREKSHA_DB=preksha_test, including PostgreSQL aggregation, category/group scope, cross-user isolation, date boundaries, refunds, transfer/income exclusion, empty results, evidence capping and seed repeatability. Integration records were rolled back. Alembic check found no schema drift. Development service queries verified March groceries net 1550 INR, food delivery net 1300 INR and transport net 1580 INR. No paid calls or frontend edits were made.
 
 Next action is Adithya's review of this increment and questions. Obtain approval before adding the spending-summary tool/registry and Sarvam conversation flow.
+
+## Dataset presentation preference
+
+Adithya requests natural-looking records and will own a single application-wide disclaimer. Dataset values now use Ananya Rao and Ramesh Sharma, ordinary merchant/account labels and realistic payment references. Contact emails remain on reserved example.com. The underlying data remains fictional.
+
+A guarded transactional refresh updated 50 known development records after comparing existing values with the previous/new fixture versions. IDs, dates, amounts, categories and links were preserved. Both seed selections then passed. scripts.seed_demo was renamed to scripts.seed_data, and test imports/current README commands were updated.
+
+Repeated profile badges, account captions and footer data markers were removed. The frontend profile email lookup now matches the revised records. No AI calls were made.

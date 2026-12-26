@@ -81,3 +81,15 @@ async def test_explicit_foreign_currency_account_is_rejected():
         await SpendingSummaryService(repo).summarize(
             UUID(int=1), request(account_ids=[UUID(int=2)]))
     repo.spending_rows.assert_not_awaited()
+
+def test_dataset_labels_and_contact_addresses():
+    import json
+    from pathlib import Path
+
+    directory = Path(__file__).resolve().parents[2] / "data"
+    for name in ("mvp_finances.json", "spending_finances.json"):
+        data = json.loads((directory / name).read_text())
+        visible = json.dumps(data).lower()
+        assert "demo" not in visible
+        assert "synthetic" not in visible
+        assert all(user["email"].endswith("@example.com") for user in data["users"])
