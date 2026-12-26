@@ -15,15 +15,69 @@ Historical replay compares observed cash flows with hypothetical changes. Future
 
 ## Current implementation
 
-- PostgreSQL 16 in Docker Compose, with development and test databases.
-- Async SQLAlchemy sessions managed by the FastAPI lifespan.
-- SQLAlchemy models for users, accounts, dated balances, ledger entries, chats and messages.
-- Alembic migrations, including user contact and ordered language preferences.
-- A pure daily, single-account simulation service and validated Pydantic contracts.
-- Baseline/scenario comparison, daily balances and funding-gap periods.
-- Tests exercising both income profiles, historical purchase removal and validation.
+- PostgreSQL 16 in Docker Compose, with development (`preksha`) and test (`preksha_test`) databases.
+- Async SQLAlchemy sessions managed by the FastAPI lifespan and Alembic migrations (users, accounts, dated balances, ledger entries, planned cash flows, chats, and messages).
+- Read-only financial REST APIs (`GET /api/users/...`) for accounts, balances, transactions, planned cash flows, and monthly overviews.
+- Pre-tagged spending-summary service supporting individual categories, groups (e.g., food, transport, health), and unfiltered total spending, with gross, refund, net, and evidence references.
+- Central calendar & date resolution module (`backend/app/dates.py`) and `resolve_date_range` tool supporting India-time relative periods, named months/quarters/years, Indian financial years, and custom ranges.
+- Connected Sarvam AI conversation endpoint (`POST /api/users/{user_id}/conversation-turns`) using `sarvam-105b`, bounded planning with one validation repair retry, deterministic tool execution (`resolve_date_range` → `spending_summary`), and localized placeholder-filled narration with fallback templates.
+- Pure daily, single-account simulation engine (`backend/app/services/cash_flow.py`) with baseline/scenario comparison and funding-gap tracking (ready for API wiring).
+- **Rsbuild** + **React 19** + **TypeScript** + **MUI v7** + **Redux Toolkit** + **React Router v7** frontend with the v3 editorial design, collapsible sidebar, and live integration with the read-only financial and spending-conversation APIs.
 
-Next.js dependencies are installed. The conversation interface, database-to-simulation adapter, recurrence expansion and AI tool orchestration are pending. Async Sarvam chat, synthesis and transcription adapters have passed small live checks.
+## Screens & Navigation
+
+The desktop app uses a **collapsible left sidebar** (open by default at `248px`, collapsing to a `72px` icon-only rail with hover tooltips) and an independently scrolling main canvas. On mobile, it collapses into a slide-out drawer.
+
+Sidebar sections:
+- **Brand mark + `+ New`** button to start a fresh conversation in Ask Preksha.
+- **Navigation:** `Home`, `Ask Preksha`, `Explore`, and `Profile` (no separate `Transactions` route).
+- **Recent:** Scrollable in-memory chat history for the active persona; clicking a thread reopens it in Ask Preksha.
+- **Footer controls:** Language selector (`Auto` or explicit language selection) and persona switcher (`Ananya Rao` / `Ramesh Sharma`) displaying the active account balance.
+
+| Route | Screen | Live API data | Preview / local UI |
+| --- | --- | --- | --- |
+| `/` | **Home** | User name, available balance, prior-month income/expenses/net cash flow, upcoming obligations, and recent account transactions table | Centered eye hero composer, starter prompts, `Foresight by Preksha` highlights, and `Something to think about` card |
+| `/ask` | **Ask Preksha** | Live `POST /api/users/{id}/conversation-turns` chat with Sarvam planning, `resolve_date_range` + `spending_summary` tool results, computed totals, and localized narration; scrollable chat history | Voice input button (backend Saaras adapter verified via smoke script, browser mic UI pending); chat history stays in browser memory |
+| `/explore` | **Explore** | Reads active user name, balance, and monthly expenditure from `FinancialDataProvider` | Interactive Look Ahead (salaried career break), Irregular Income timeline (delayed client payment `20th` vs. `27th` toggle), and Look Back (historical food-delivery slider) simulation curves |
+| `/profile` | **Profile** | User contact details, country, ordered language preferences, accounts, and latest dated balance snapshots | Persona switcher, local language selection, and AI/privacy disclosure |
+
+### Screen Previews (v3 Design)
+
+#### Home Overview
+![Home Overview](docs/screenshots/home.png)
+
+#### Ask Preksha
+![Ask Preksha](docs/screenshots/ask-preksha.png)
+
+#### Explore — Look Ahead (Salaried Career Break)
+![Explore Look Ahead](docs/screenshots/explore-look-ahead.png)
+
+#### Explore — Irregular Income & Funding Gap
+![Explore Irregular Income](docs/screenshots/explore-irregular-income.png)
+
+#### Explore — Look Back (Historical Backtesting)
+![Explore Look Back](docs/screenshots/explore-look-back.png)
+
+## What the App & AI Can Do Today
+
+### Connected & working
+- **Multilingual recorded-spending Q&A:** Ask questions like *"How much did I spend on groceries last month?"*, *"mere kharche kitne the pichle mahine?"*, or *"food delivery in March 2026"*.
+- **Direct conversational replies:** Handles greetings, capability questions, and general financial concepts without querying the database.
+- **Clarification & honest scoping:** Requests missing parameters instead of guessing or fabricating numbers.
+- **Language handling:** `Auto` mode matches the user's latest message language and script (falling back to recent context and profile preference). Explicit selection covers **English**, **Hinglish** (romanized Hindi), and **10 Indian languages** supported by the selected Sarvam models.
+- **Server-enforced date & math correctness:** Sarvam never computes dates or money. Python resolves dates (`resolve_date_range`), executes the database aggregate (`spending_summary`), and fills numeric placeholders into the narration template with validation and localized fallback templates.
+- **Bounded reliability:** Malformed or invalid planner output gets at most one repair attempt before failing cleanly without executing financial tools.
+
+### Built in backend, not yet wired to UI/AI
+- **Daily cash-flow simulation engine** (`backend/app/services/cash_flow.py`): single-account baseline vs. scenario comparison with funding-gap start, duration, recovery date, and peak shortfall.
+- **Sarvam speech adapters** (`backend/app/providers/sarvam.py`): `saaras:v4` transcription and `bulbul:v3` TTS verified via the explicit `scripts/smoke_sarvam.py` check.
+
+### Planned next
+- Browser voice recording/editing with Saaras and optional Bulbul spoken replies.
+- API endpoints connecting stored transactions/planned flows to the daily cash-flow simulator and Explore/Look Back views.
+- Persistent saved chat threads in PostgreSQL.
+- Bounded AI strategy-discovery loop for Explore.
+- Full UI string localization (i18next).
 
 ## Local setup
 
