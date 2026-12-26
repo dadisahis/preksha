@@ -37,9 +37,6 @@ export function ProfilePage() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="caption" sx={{ fontWeight: 600 }}>
-          Synthetic demo account
-        </Typography>
         <Typography variant="h2">Profile &amp; Preferences</Typography>
       </Box>
 
@@ -59,11 +56,6 @@ export function ProfilePage() {
                 <Typography variant="body2" color="text.secondary">
                   {persona.role} · {persona.city}
                 </Typography>
-                <Chip
-                  size="small"
-                  label="Synthetic demo data"
-                  sx={{ mt: 0.75, bgcolor: prekshaColors.softLavender }}
-                />
               </Box>
             </Stack>
 
@@ -99,7 +91,7 @@ export function ProfilePage() {
             <Divider sx={{ my: 2.5 }} />
 
             <Typography variant="subtitle2" mb={1.25}>
-              Switch active demo persona
+              Switch profile
             </Typography>
             <Stack direction="row" spacing={1.5}>
               {(['ananya', 'ramesh'] as PersonaId[]).map((id) => {

@@ -1,0 +1,381 @@
+{
+  "metadata": {
+    "reference_date": "2027-04-01",
+    "currency": "INR",
+    "assumptions": [
+      "Transactions have preassigned spending categories.",
+      "Positive expense entries represent refunds received within the selected period.",
+      "Net category spending equals expense debits minus expense credits.",
+      "Bank-to-FD movements are transfers and excluded from spending.",
+      "Independent user and account IDs preserve Ramesh's March/April scenarios."
+    ]
+  },
+  "users": [
+    {
+      "id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+      "display_name": "Ananya Rao",
+      "email": "ananya.rao@example.com",
+      "phone_number": null,
+      "country_code": "IN",
+      "preferred_languages": [
+        "en-IN",
+        "hi-IN"
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "user_id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+      "name": "HDFC Savings Account",
+      "kind": "bank",
+      "institution_name": "HDFC Bank",
+      "currency_code": "INR"
+    },
+    {
+      "id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+      "user_id": "db49f861-c05b-5a71-b8a2-d251f5124f62",
+      "name": "HDFC Fixed Deposit",
+      "kind": "fixed_deposit",
+      "institution_name": "HDFC Bank",
+      "currency_code": "INR"
+    }
+  ],
+  "planned_cash_flows": [],
+  "account_balances": [
+    {
+      "id": "a806b659-5156-5396-8b7b-0e9b677f9859",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "as_of": "2027-02-28",
+      "balance_paise": 18000000
+    },
+    {
+      "id": "bf7525d5-a561-5c6b-85ef-51879ffa0cbf",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "as_of": "2027-03-31",
+      "balance_paise": 21817000
+    },
+    {
+      "id": "bde5e0de-bd7a-5d40-bc95-4ac732faca08",
+      "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+      "as_of": "2027-02-28",
+      "balance_paise": 0
+    },
+    {
+      "id": "cc3a8571-2699-5173-9cbe-a9da0ad1c167",
+      "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+      "as_of": "2027-03-31",
+      "balance_paise": 1000000
+    }
+  ],
+  "ledger_entries": [
+    {
+      "id": "bcd42f1d-66c7-57b3-955e-9f94d13e54ec",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-01",
+      "amount_paise": 7000000,
+      "kind": "income",
+      "category": "salary",
+      "description": "March salary",
+      "counterparty_name": "Asterline Technologies",
+      "payment_channel": "neft",
+      "transaction_reference": "NEFT20270301534124",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "28edc3b8-2b40-5755-9ab5-d454ee4c8bd8",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-01",
+      "amount_paise": -105000,
+      "kind": "expense",
+      "category": "groceries",
+      "description": "Groceries at Lakshmi Provision Store",
+      "counterparty_name": "Lakshmi Provision Store",
+      "payment_channel": "upi",
+      "transaction_reference": "227984706520",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "a0042d7b-2f34-59a3-b3fb-6454fae0abde",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-12",
+      "amount_paise": -65000,
+      "kind": "expense",
+      "category": "groceries",
+      "description": "Groceries at DMart",
+      "counterparty_name": "DMart",
+      "payment_channel": "upi",
+      "transaction_reference": "590708671454",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "cfdcf619-55e0-5230-9b11-bb3a4b1dca0d",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-14",
+      "amount_paise": 15000,
+      "kind": "expense",
+      "category": "groceries",
+      "description": "Refund from DMart",
+      "counterparty_name": "DMart",
+      "payment_channel": "upi",
+      "transaction_reference": "168107092493",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "c843434c-ff3e-5bb8-93b9-ecc7aaa95ca3",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-05",
+      "amount_paise": -45000,
+      "kind": "expense",
+      "category": "food_delivery",
+      "description": "Food order from Swiggy",
+      "counterparty_name": "Swiggy",
+      "payment_channel": "upi",
+      "transaction_reference": "155798697123",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "11773629-ac40-5bac-a6fa-3549feb01527",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-19",
+      "amount_paise": -35000,
+      "kind": "expense",
+      "category": "food_delivery",
+      "description": "Food order from Zomato",
+      "counterparty_name": "Zomato",
+      "payment_channel": "upi",
+      "transaction_reference": "124810857767",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "e03e2647-8e89-52f8-a596-5a995fcb0899",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-31",
+      "amount_paise": -60000,
+      "kind": "expense",
+      "category": "food_delivery",
+      "description": "Food order from Swiggy",
+      "counterparty_name": "Swiggy",
+      "payment_channel": "upi",
+      "transaction_reference": "636656498841",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "3a347ce4-fc31-57fd-969b-c32f437b0bca",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-31",
+      "amount_paise": 10000,
+      "kind": "expense",
+      "category": "food_delivery",
+      "description": "Refund from Swiggy",
+      "counterparty_name": "Swiggy",
+      "payment_channel": "upi",
+      "transaction_reference": "783257510858",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "d7640984-9c40-53b9-b468-75f2d0f7e25c",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-15",
+      "amount_paise": -90000,
+      "kind": "expense",
+      "category": "dining_out",
+      "description": "Dinner at Udupi Grand",
+      "counterparty_name": "Udupi Grand",
+      "payment_channel": "card",
+      "transaction_reference": "POS20270315316060",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "36a42800-8de0-57ff-9636-0b6ad8730d65",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-08",
+      "amount_paise": -22000,
+      "kind": "expense",
+      "category": "cabs",
+      "description": "Cab fare",
+      "counterparty_name": "Uber",
+      "payment_channel": "upi",
+      "transaction_reference": "531537132901",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "c69e2bab-67cb-5f27-b437-3bfeda62c5bf",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-08",
+      "amount_paise": -18000,
+      "kind": "expense",
+      "category": "cabs",
+      "description": "Cab fare",
+      "counterparty_name": "Uber",
+      "payment_channel": "upi",
+      "transaction_reference": "391749176767",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "51f30139-606c-5563-9778-37f01ef67441",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-10",
+      "amount_paise": -6000,
+      "kind": "expense",
+      "category": "metro",
+      "description": "Metro fare",
+      "counterparty_name": "Bengaluru Metro",
+      "payment_channel": "upi",
+      "transaction_reference": "536884415553",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "05259af7-2dcb-57d2-9926-c77b3b679b72",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-10",
+      "amount_paise": -8000,
+      "kind": "expense",
+      "category": "metro",
+      "description": "Metro fare",
+      "counterparty_name": "Bengaluru Metro",
+      "payment_channel": "upi",
+      "transaction_reference": "969866107762",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "ab71314f-770f-54ab-911c-a936fe59ce2f",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-11",
+      "amount_paise": -4000,
+      "kind": "expense",
+      "category": "bus",
+      "description": "Bus fare",
+      "counterparty_name": "BMTC",
+      "payment_channel": "upi",
+      "transaction_reference": "657334775343",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "37c321fc-63f2-517d-87c1-461042eb342a",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-20",
+      "amount_paise": -100000,
+      "kind": "expense",
+      "category": "fuel",
+      "description": "Fuel purchase",
+      "counterparty_name": "IndianOil",
+      "payment_channel": "card",
+      "transaction_reference": "POS20270320833706",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "2bbe2b10-4ae8-5b30-8706-54e01c58c3b6",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-09",
+      "amount_paise": -50000,
+      "kind": "expense",
+      "category": "medicine",
+      "description": "Pharmacy purchase",
+      "counterparty_name": "Apollo Pharmacy",
+      "payment_channel": "upi",
+      "transaction_reference": "419559216054",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "3293dcb3-3814-5f21-9100-3281cff53dbf",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-09",
+      "amount_paise": -80000,
+      "kind": "expense",
+      "category": "medical_consultation",
+      "description": "Consultation fee",
+      "counterparty_name": "Greenwood Clinic",
+      "payment_channel": "upi",
+      "transaction_reference": "963475660223",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "0a3fc85b-6af2-518b-9e6c-82853a57fa28",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-02",
+      "amount_paise": -1100000,
+      "kind": "expense",
+      "category": "rent",
+      "description": "March house rent",
+      "counterparty_name": "Suresh Kulkarni",
+      "payment_channel": "neft",
+      "transaction_reference": "NEFT20270302136296",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "a7b78fbb-899d-5122-b546-7e2c7b419f2f",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-06",
+      "amount_paise": -220000,
+      "kind": "expense",
+      "category": "utilities",
+      "description": "Electricity bill",
+      "counterparty_name": "BESCOM",
+      "payment_channel": "upi",
+      "transaction_reference": "486574634799",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "8a4da767-85d0-5b95-9473-9b7975465d8d",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-22",
+      "amount_paise": -200000,
+      "kind": "expense",
+      "category": "shopping",
+      "description": "Clothing purchase",
+      "counterparty_name": "Westside",
+      "payment_channel": "card",
+      "transaction_reference": "POS20270322504141",
+      "planned_cash_flow_id": null,
+      "movement_group_id": null
+    },
+    {
+      "id": "b66ab564-017c-56d7-b1c4-44e8fbbfc13b",
+      "account_id": "7c0afb74-7b0f-5599-aec9-45ce61c871ee",
+      "occurred_on": "2027-03-25",
+      "amount_paise": -1000000,
+      "kind": "transfer",
+      "category": "savings",
+      "description": "Fixed deposit contribution",
+      "counterparty_name": "HDFC Fixed Deposit",
+      "payment_channel": "internal_transfer",
+      "transaction_reference": "TRF20270325450427",
+      "planned_cash_flow_id": null,
+      "movement_group_id": "eda7ef03-f0c5-5ede-afbd-17256db33751"
+    },
+    {
+      "id": "91e1eb5f-7045-52ca-a587-f27af41c938e",
+      "account_id": "2be23ac8-5f74-5d4b-8aa4-bfe407771132",
+      "occurred_on": "2027-03-25",
+      "amount_paise": 1000000,
+      "kind": "transfer",
+      "category": "savings",
+      "description": "Fixed deposit contribution",
+      "counterparty_name": "HDFC Savings Account",
+      "payment_channel": "internal_transfer",
+      "transaction_reference": "TRF20270325628110",
+      "planned_cash_flow_id": null,
+      "movement_group_id": "eda7ef03-f0c5-5ede-afbd-17256db33751"
+    }
+  ]
+}

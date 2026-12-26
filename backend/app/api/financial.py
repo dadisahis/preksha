@@ -1,4 +1,4 @@
-"""Read-only endpoints for the local synthetic-data application."""
+"""Read-only endpoints for the financial application."""
 from datetime import date
 from typing import Annotated
 from uuid import UUID

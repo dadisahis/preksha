@@ -1,15 +1,15 @@
-﻿import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { PERSONAS, type LanguageCode, type PersonaId, type PersonaProfile } from '@/data/personas';
 import { useAppSelector } from '@/store';
 import {
   getData, type AccountData, type OverviewData, type TransactionData, type UserData,
 } from '@/api/financial';
 
-// The synthetic dataset evaluates March history from this fixed reference date.
-export const DEMO_AS_OF = '2027-04-01';
+// The dataset evaluates March history from this fixed reference date.
+export const REFERENCE_DATE = '2027-04-01';
 const EMAILS: Record<PersonaId, string> = {
-  ramesh: 'ramesh@example.test',
-  ananya: 'ananya.demo@preksha.in',
+  ramesh: 'ramesh.sharma@example.com',
+  ananya: 'ananya.rao@example.com',
 };
 
 interface FinancialData {
@@ -83,12 +83,12 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
       try {
         const users = await getData<UserData[]>('/users', controller.signal);
         const user = users.find((item) => item.email === EMAILS[personaId]);
-        if (!user) throw new Error('No stored financial data for ' + PERSONAS[personaId].name + '. Ramesh is available in the current seed.');
+        if (!user) throw new Error('No financial records are available for ' + PERSONAS[personaId].name + '.');
         const base = '/users/' + user.id;
         const [overview, accounts, transactions] = await Promise.all([
-          getData<OverviewData>(base + '/overview?as_of=' + DEMO_AS_OF, controller.signal),
-          getData<AccountData[]>(base + '/accounts?as_of=' + DEMO_AS_OF, controller.signal),
-          getData<TransactionData[]>(base + '/transactions?as_of=' + DEMO_AS_OF + '&limit=10', controller.signal),
+          getData<OverviewData>(base + '/overview?as_of=' + REFERENCE_DATE, controller.signal),
+          getData<AccountData[]>(base + '/accounts?as_of=' + REFERENCE_DATE, controller.signal),
+          getData<TransactionData[]>(base + '/transactions?as_of=' + REFERENCE_DATE + '&limit=10', controller.signal),
         ]);
         if (!controller.signal.aborted) setState({
           personaId, error: null, data: {

@@ -1,10 +1,9 @@
 {
   "metadata": {
-    "synthetic": true,
     "reference_date": "2027-04-01",
     "currency": "INR",
     "assumptions": [
-      "Fictional data and institutions. All monetary amounts are integer paise.",
+      "All monetary amounts are integer paise.",
       "School fees are due March 8 and settled March 16 with no penalty or overdraft.",
       "March due-date replay measures funding needed to meet commitments on time.",
       "April opening cash is an explicit 12000 INR scenario assumption, independent of March closing 11000 INR.",
@@ -16,8 +15,8 @@
   "users": [
     {
       "id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
-      "display_name": "Ramesh Demo",
-      "email": "ramesh@example.test",
+      "display_name": "Ramesh Sharma",
+      "email": "ramesh.sharma@example.com",
       "phone_number": null,
       "country_code": "IN",
       "preferred_languages": [
@@ -30,17 +29,17 @@
     {
       "id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
       "user_id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
-      "name": "Demo Savings",
+      "name": "SBI Savings Account",
       "kind": "bank",
-      "institution_name": "Demo Bank",
+      "institution_name": "State Bank of India",
       "currency_code": "INR"
     },
     {
       "id": "32e4fee5-3cfd-5839-aeb5-51af9b1f3e71",
       "user_id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
-      "name": "Demo Personal Loan",
+      "name": "SBI Personal Loan",
       "kind": "loan",
-      "institution_name": "Demo Lending",
+      "institution_name": "State Bank of India",
       "currency_code": "INR"
     }
   ],
@@ -176,11 +175,11 @@
       "amount_paise": -400000,
       "kind": "expense",
       "category": "discretionary",
-      "description": "UPI payment for household appliance",
+      "description": "Household appliance purchase",
       "payment_channel": "upi",
       "planned_cash_flow_id": "e63fd240-03de-5015-9554-8b15e6a83b12",
-      "counterparty_name": "Demo Home Appliances",
-      "transaction_reference": "SYNTHETIC-PURCHASE",
+      "counterparty_name": "Shree Balaji Electronics",
+      "transaction_reference": "801247397400",
       "movement_group_id": null
     },
     {
@@ -190,11 +189,11 @@
       "amount_paise": -350000,
       "kind": "transfer",
       "category": "loan_principal",
-      "description": "EMI principal component",
+      "description": "Personal loan principal repayment",
       "payment_channel": "auto_debit",
       "planned_cash_flow_id": "5d0c12b5-3130-5dba-a420-a43c82226214",
-      "counterparty_name": "Demo Lending",
-      "transaction_reference": "SYNTHETIC-EMI-PRINCIPAL",
+      "counterparty_name": "State Bank of India",
+      "transaction_reference": "NACH20270305374736",
       "movement_group_id": "1635e141-fe54-58e9-914a-c4868dedb79f"
     },
     {
@@ -204,11 +203,11 @@
       "amount_paise": -50000,
       "kind": "expense",
       "category": "loan_interest",
-      "description": "EMI interest component",
+      "description": "Personal loan interest",
       "payment_channel": "auto_debit",
       "planned_cash_flow_id": "5d0c12b5-3130-5dba-a420-a43c82226214",
-      "counterparty_name": "Demo Lending",
-      "transaction_reference": "SYNTHETIC-EMI-INTEREST",
+      "counterparty_name": "State Bank of India",
+      "transaction_reference": "NACH20270305557623",
       "movement_group_id": null
     },
     {
@@ -218,11 +217,11 @@
       "amount_paise": 350000,
       "kind": "transfer",
       "category": "loan_principal",
-      "description": "Principal repaid",
+      "description": "Personal loan principal repayment",
       "payment_channel": "internal_transfer",
       "planned_cash_flow_id": null,
-      "counterparty_name": "Demo Savings",
-      "transaction_reference": "SYNTHETIC-LOAN-PRINCIPAL",
+      "counterparty_name": "SBI Savings Account",
+      "transaction_reference": "TRF20270305023374",
       "movement_group_id": "1635e141-fe54-58e9-914a-c4868dedb79f"
     },
     {
@@ -232,11 +231,11 @@
       "amount_paise": 1500000,
       "kind": "income",
       "category": "client_income",
-      "description": "Electrical repair invoice settled",
+      "description": "Electrical repair invoice payment",
       "payment_channel": "upi",
       "planned_cash_flow_id": "0b51068b-8fad-5e3c-9a0a-2b8ef0b69439",
-      "counterparty_name": "Demo Client",
-      "transaction_reference": "SYNTHETIC-CLIENT",
+      "counterparty_name": "Arjun Verma",
+      "transaction_reference": "369438627152",
       "movement_group_id": null
     },
     {
@@ -246,11 +245,11 @@
       "amount_paise": -800000,
       "kind": "expense",
       "category": "education",
-      "description": "School fees paid late; original due date March 8",
+      "description": "School fees paid; due date March 8",
       "payment_channel": "upi",
       "planned_cash_flow_id": "2c5782a3-6a70-5d4d-8009-6650f0958db9",
-      "counterparty_name": "Demo School",
-      "transaction_reference": "SYNTHETIC-FEES",
+      "counterparty_name": "Shantivan Public School",
+      "transaction_reference": "478144746552",
       "movement_group_id": null
     }
   ],

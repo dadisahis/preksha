@@ -1,4 +1,4 @@
-﻿import {
+import {
   Alert, Button, Card, CardContent, Stack, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Typography,
 } from '@mui/material';

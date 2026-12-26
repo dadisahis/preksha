@@ -45,7 +45,7 @@ async def test_speech_adapter_decodes_audio_and_uploads_bytes():
     assert await gateway.synthesize("synthetic", "en-IN") == (audio,)
     assert await gateway.transcribe(audio, "en-IN") == "seven days"
     assert client.speech_to_text.transcribe.call_args.kwargs["file"] == (
-        "synthetic.wav", audio, "audio/wav")
+        "speech.wav", audio, "audio/wav")
 
 
 @pytest.mark.asyncio

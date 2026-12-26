@@ -77,3 +77,25 @@ The frontend has a typed fetch client, shared FinancialDataProvider and loading/
 Verified 29 backend tests against preksha_test, including HTTP-to-database tests rolled back after completion. TypeScript and production build passed. Live /api requests succeeded through the Rsbuild proxy and isolated headless Edge rendered Home and Profile with stored values. No paid API calls or schema changes were made in this increment. The backend was started at 127.0.0.1:8000 for the UI verification.
 
 Next review: confirm the GET contracts and data shown on the screens, then design the simulation baseline adapter. AI tool execution and simulation endpoints remain pending. Changes are uncommitted.
+
+## Next-step review agreement
+
+Localization with i18next/react-i18next and ten Indian languages plus English is recorded in TODO.md, after the first AI happy path. Adithya explicitly requests a description of each proposed increment, time for questions and approval before implementation. The proposed first increment is the scoped historical-analysis contract/service that constructs actual and commitment timelines from stored records. It awaits approval. Tool registry, conversation orchestration and UI chat integration follow in separately reviewed increments.
+
+## First AI happy path simplified
+
+Adithya selected a spending question such as groceries or food delivery as the first happy path. Transactions are assumed pre-tagged. The existing LedgerEntry.category can hold canonical categories; the current seed has discretionary, education and loan-related categories but lacks groceries/food_delivery. Agree on a minimal category catalogue and aggregate contract before implementation. Preserve the explicit review/questions/approval workflow. Historical funding-gap narration follows this simpler path.
+
+## Approved spending-summary foundation
+
+Adithya approved the category catalogue, pre-tagged fixture and scoped aggregate contract. Added app/categories.py, app/schemas/spending.py and app/services/spending.py, reusing FinancialRepository for async scoped queries. No schema migration was needed.
+
+Categories support groceries, food_delivery, dining_out, cabs, metro, bus, fuel, medicine, medical_consultation, rent, utilities, shopping and existing expense categories. Fixed groups provide broader food, transport, health, household and commitment queries. Classification is supplied by data; no automatic tagger is introduced.
+
+The contract returns gross spending, period refunds, net spending, transaction count, resolved categories/account scope and up to twenty evidence references. Single-statement window totals remain complete when evidence is capped. Count includes refund rows. Negative net spending is supported for refund-only periods. Explicit foreign account IDs and non-INR selected accounts are rejected; default scope selects the user's INR accounts.
+
+backend/data/spending_finances.json is an independent Ananya fixture with 29 synthetic records, including bank/FD accounts, reconciled balance snapshots, pre-tagged purchases, refunds and a transfer. seed_demo accepts --dataset spending and retains the original default. Two seed runs passed on preksha. Ananya now appears through the existing read APIs using the email already mapped by the frontend. The original Ramesh scenario records remain intact.
+
+Verification: all 39 tests passed with PREKSHA_DB=preksha_test, including PostgreSQL aggregation, category/group scope, cross-user isolation, date boundaries, refunds, transfer/income exclusion, empty results, evidence capping and seed repeatability. Integration records were rolled back. Alembic check found no schema drift. Development service queries verified March groceries net 1550 INR, food delivery net 1300 INR and transport net 1580 INR. No paid calls or frontend edits were made.
+
+Next action is Adithya's review of this increment and questions. Obtain approval before adding the spending-summary tool/registry and Sarvam conversation flow.

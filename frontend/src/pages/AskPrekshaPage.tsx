@@ -68,7 +68,7 @@ export function AskPrekshaPage() {
         message: {
           id: `p-${Date.now() + 1}`,
           sender: 'preksha',
-          tag: 'Preksha · Demo simulation',
+          tag: 'Preksha · Scenario preview',
           variant: 'scenario-update',
           deltaLabel: improvement > 0 ? `+${formatINR(improvement)}` : 'Baseline',
           text:

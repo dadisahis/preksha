@@ -41,7 +41,7 @@ export interface PersonaProfile {
 export const PERSONAS: Record<PersonaId, PersonaProfile> = {
   ananya: {
     id: 'ananya',
-    name: 'Ananya',
+    name: 'Ananya Rao',
     role: 'Salaried Software Engineer',
     city: 'Bengaluru',
     avatar: '/images/ananya.png',
@@ -89,13 +89,13 @@ export const PERSONAS: Record<PersonaId, PersonaProfile> = {
       'What if I spent 30% less on food delivery?',
       'How would a new EMI affect my savings?',
     ],
-    email: 'ananya.demo@preksha.in',
+    email: 'ananya.rao@example.com',
     phone: '+91 98XXX XX412',
     languageOrder: ['EN', 'HINGLISH', 'HI'],
   },
   ramesh: {
     id: 'ramesh',
-    name: 'Ramesh',
+    name: 'Ramesh Sharma',
     role: 'Self-employed Electrician',
     city: 'Jaipur',
     avatar: '/images/ramesh.png',
@@ -153,7 +153,7 @@ export const PERSONAS: Record<PersonaId, PersonaProfile> = {
       'Which bills fall before my next payment?',
       'Replay last 3 months with ₹1,000/mo buffer',
     ],
-    email: 'ramesh.demo@preksha.in',
+    email: 'ramesh.sharma@example.com',
     phone: '+91 97XXX XX809',
     languageOrder: ['HINGLISH', 'HI', 'EN'],
   },

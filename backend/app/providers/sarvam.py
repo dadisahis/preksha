@@ -45,7 +45,7 @@ class SarvamGateway:
 
     async def transcribe(self, audio: bytes, language_code: str) -> str:
         response = await self.client.speech_to_text.transcribe(
-            file=("synthetic.wav", audio, "audio/wav"), model=self.speech_model,
+            file=("speech.wav", audio, "audio/wav"), model=self.speech_model,
             mode="transcribe", language_code=language_code,
             request_options={"max_retries": 0},
         )

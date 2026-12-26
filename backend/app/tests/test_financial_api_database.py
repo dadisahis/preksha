@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from app.models import Account, LedgerEntry, User
 from db import database_url, event_loop, get_session
 from main import app
-from scripts.seed_demo import DATASET, seed
+from scripts.seed_data import DATASET, seed
 
 pytestmark = pytest.mark.skipif(os.getenv("PREKSHA_DB") != "preksha_test",
                                reason="Explicitly select the migrated test database")
@@ -44,7 +44,7 @@ def test_read_endpoints_against_postgres():
                     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
                                                  base_url="http://test") as client:
                         base = "/api/users/" + user_id
-                        assert (await client.get(base)).json()["display_name"] == "Ramesh Demo"
+                        assert (await client.get(base)).json()["display_name"] == "Ramesh Sharma"
                         accounts = (await client.get(base + "/accounts?as_of=2027-04-01")).json()
                         assert len(accounts) == 2
                         bank = next(row for row in accounts if row["kind"] == "bank")

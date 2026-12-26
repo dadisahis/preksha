@@ -1,5 +1,6 @@
-"""Seed the synthetic MVP atomically. Repeated runs preserve matching records."""
+"""Seed the financial datasets atomically. Repeated runs preserve matching records."""
 import asyncio
+import argparse
 import json
 from datetime import date
 from pathlib import Path
@@ -27,9 +28,9 @@ def row_values(row: dict) -> dict:
     return values
 
 
-async def seed(session: AsyncSession) -> int:
+async def seed(session: AsyncSession, dataset_path: Path = DATASET) -> int:
     """Caller owns the transaction. Existing conflicting data aborts the seed."""
-    data = json.loads(DATASET.read_text())
+    data = json.loads(dataset_path.read_text())
     await session.execute(text("SELECT pg_advisory_xact_lock(7182601)"))
     count = 0
     for model in MODELS:
@@ -39,22 +40,26 @@ async def seed(session: AsyncSession) -> int:
             if existing is None:
                 session.add(model(**values))
             elif any(getattr(existing, name) != value for name, value in values.items()):
-                raise ValueError(f"Existing synthetic {model.__tablename__} row differs from fixture")
+                raise ValueError(f"Existing {model.__tablename__} row differs from fixture")
             count += 1
         await session.flush()
     return count
 
 
-async def main():
+async def main(dataset_path: Path = DATASET):
     engine = create_async_engine(database_url())
     try:
         async with AsyncSession(engine) as session, session.begin():
-            count = await seed(session)
-        print(f"Verified {count} synthetic rows in {engine.url.database}")
+            count = await seed(session, dataset_path)
+        print(f"Verified {count} rows in {engine.url.database}")
     finally:
         await engine.dispose()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=("mvp", "spending"), default="mvp")
+    args = parser.parse_args()
+    selected = DATASET if args.dataset == "mvp" else DATASET.with_name("spending_finances.json")
     with asyncio.Runner(loop_factory=event_loop) as runner:
-        runner.run(main())
+        runner.run(main(selected))

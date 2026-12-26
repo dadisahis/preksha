@@ -2,6 +2,36 @@
 
 Maintain this checklist after each agreed increment. Preserve the collaborative agreement in AGENTS.md. Both synthetic personas use the same services.
 
+## Priority: first AI happy path
+
+Adithya reviews the proposed increment, asks questions and explicitly approves before implementation. The agent describes the intended files, contracts, behavior and verification first. Review each completed increment before moving to the next.
+
+Target question: how much did I spend on groceries or food delivery last month? Transactions are pre-tagged for the POC. Automatic transaction classification is deferred.
+
+- [x] Agree on and implement the canonical category catalogue and spending-summary contract.
+- [x] Add separate pre-tagged Ananya fixtures for groceries, food delivery, transport and medicine; reconcile snapshots and preserve Ramesh scenarios.
+- [x] Build a user-scoped spending aggregate over categories, account scope and inclusive dates.
+- [x] Verify gross/refund/net totals, transfer exclusion, empty results, dates, evidence caps and account scope in tests.
+- [ ] Review the spending service, fixture and verified results together before the tool increment.
+- [ ] Wrap the service in one spending-summary tool and a minimal validated registry.
+- [ ] Add Sarvam structured intent interpretation and grounded narration.
+- [ ] Connect the first Ask Preksha question and verify errors/clarification with mocks.
+- [ ] Agree on a small live end-to-end check after reviewing implementation.
+- [ ] Resume historical funding-gap explanation and simulation after this first happy path.
+
+Category metadata is supplied by the seed/data source. Query interpretation may map natural-language requests to existing canonical categories. Category assignment to transactions is assumed complete for this increment.
+
+## Localization after the first AI happy path
+
+- [ ] Use i18next and react-i18next for application text.
+- [ ] Support Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu, plus English.
+- [ ] Use a shared language catalogue with explicit provider-code mappings where needed.
+- [ ] Keep application locale and conversation language separately configurable, with a shared initial preference.
+- [ ] Replace the current three-option selector and localize shared navigation, loading/errors, Home and Profile.
+- [ ] Add local translation resources, English fallback, plurals and interpolation.
+- [ ] Format INR values and dates using the selected locale.
+- [ ] Treat Hinglish as a conversational style and preserve financial context across language changes.
+
 ## Completed
 
 - [x] Establish the product vision for a personalized simulation, historical replay and multilingual conversation across income profiles.
@@ -15,7 +45,7 @@ Maintain this checklist after each agreed increment. Preserve the collaborative 
 - [x] Apply migrations to both databases. Verify initial migration rollback on the test database and check ORM/schema alignment.
 - [x] Exercise user persistence and selected database constraints through rolled-back PostgreSQL checks.
 
-The latest development revision is 21f03c4e7b0b. Backend and frontend dependencies are installed. The FastAPI entry point exists. The frontend uses Rsbuild/React with local screen data; API wiring is pending. Database checks so far used manual scripts. Pure simulation tests now run with pytest.
+The latest development revision is 21f03c4e7b0b. Backend and frontend dependencies are installed. The FastAPI entry point exists. The frontend uses Rsbuild/React; Home and Profile fetch stored data. Conversation and simulation API wiring is pending. Database checks so far used manual scripts. Pure simulation tests now run with pytest.
 
 
 ## First engine increment
@@ -65,7 +95,7 @@ The acceptance tests construct inputs from this known fixture. General settlemen
 - [x] Render actual account snapshots, transactions, contact data and language preferences.
 - [x] Use the fixture's April 1, 2027 reference date and default to the seeded Ramesh profile.
 - [x] Verify 29 backend tests, frontend typecheck/build, proxy access and headless Home/Profile rendering.
-- [ ] Seed a salaried profile before enabling database-backed Ananya data.
+- [x] Seed a separate Ananya spending profile with bank/FD accounts and pre-tagged transactions.
 - [ ] Review the read contracts before adding simulation endpoints.
 
 ## Backend and simulation

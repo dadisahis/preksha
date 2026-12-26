@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.models import Account, LedgerEntry, PlannedCashFlow, User
 from db import database_url, event_loop
-from scripts.seed_demo import seed
+from scripts.seed_data import seed
 
 pytestmark = pytest.mark.skipif(
     os.getenv("PREKSHA_DB") != "preksha_test",

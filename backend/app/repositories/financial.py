@@ -123,3 +123,25 @@ class FinancialRepository:
             upcoming_outflow_paise=sum(item.remaining_amount_paise for item in upcoming if item.direction == "outflow"),
             upcoming=upcoming,
         )
+
+    async def spending_accounts(self, user_id: UUID, account_ids: tuple[UUID, ...] | None):
+        statement = select(Account).where(Account.user_id == user_id)
+        if account_ids is not None:
+            statement = statement.where(Account.id.in_(account_ids))
+        return (await self.session.scalars(statement.order_by(Account.id))).all()
+
+    async def spending_rows(self, user_id, account_ids, categories, start_date, end_date):
+        """Window totals cover every match; evidence is capped at twenty rows."""
+        signed = LedgerEntry.amount_paise
+        statement = select(
+            LedgerEntry.id, LedgerEntry.account_id, LedgerEntry.occurred_on,
+            LedgerEntry.category, signed,
+            func.sum(case((signed < 0, -signed), else_=0)).over().label("gross_spent_paise"),
+            func.sum(case((signed > 0, signed), else_=0)).over().label("refunds_paise"),
+            func.count().over().label("transaction_count"),
+        ).join(Account).where(
+            Account.user_id == user_id, Account.id.in_(account_ids),
+            LedgerEntry.kind == "expense", LedgerEntry.category.in_(categories),
+            LedgerEntry.occurred_on >= start_date, LedgerEntry.occurred_on <= end_date,
+        ).order_by(LedgerEntry.occurred_on, LedgerEntry.id).limit(20)
+        return (await self.session.execute(statement)).mappings().all()

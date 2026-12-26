@@ -173,8 +173,32 @@ For transactions and balances, as_of excludes records after that date. For sched
 
 Overview defaults to today's date and accepts an explicit as_of. It reports the previous complete calendar month's income, spending and net cash movement. Loan principal transfers affect cash movement while spending excludes transfers. Spendable cash sums INR bank/cash snapshots and is unavailable if those accounts lack usable balances. Each account response retains its snapshot date. The API does not infer unrecorded movements after a snapshot.
 
-Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2027-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default because he is currently seeded; selecting Ananya shows an explicit missing-data state. Role labels and portraits remain frontend presentation metadata.
+Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2027-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default. Seed the optional spending dataset to populate Ananya; profiles without stored records show a missing-data state. Role labels and portraits remain frontend presentation metadata.
 
 The existing Ask/Explore interactions remain previews. This read integration adds no model calls or simulation execution. Language selection remains local UI state.
 
 Verification covered 29 backend tests with PREKSHA_DB=preksha_test, frontend TypeScript/build, the live proxy, and headless Edge rendering of Home and Profile.
+
+## Pre-tagged spending-summary service
+
+The first approved spending increment is implemented in backend/app/services/spending.py, with contracts in backend/app/schemas/spending.py and the category catalogue in backend/app/categories.py.
+
+A request specifies a canonical category or group, inclusive start/end dates and optional account IDs. User identity is supplied separately by the caller. Default scope is the user's INR accounts. Explicit foreign/unowned accounts fail validation. Groups expand through a fixed catalogue, such as transport into cabs, metro, bus and fuel.
+
+Only observed rows marked expense contribute. Expense debits are gross spending and expense credits are refunds received during the chosen period. Their difference is net recorded spending, which can be negative for a refund-only interval. Income and transfers are excluded regardless of category. Transaction count includes both purchase and refund rows.
+
+The query computes full aggregate totals and returns up to twenty supporting transaction references in one SQL statement. Results indicate when evidence is truncated. Zero means no matching recorded expenses in the selected scope. Data completeness is not inferred.
+
+Ananya's separate synthetic dataset in backend/data/spending_finances.json has preassigned categories, UPI/card purchases, refunds, salary and a bank-to-FD transfer. Opening/closing snapshots reconcile. It uses independent IDs and preserves the existing Ramesh fixture.
+
+From backend seed this optional dataset.
+
+```powershell
+uv run python -m scripts.seed_demo --dataset spending
+```
+
+Repeated seed runs preserve matching records. The default seed command still selects the original MVP dataset.
+
+For March 2027, the verified results are groceries 1700 INR gross minus 150 INR refunds = 1550 INR net, food delivery 1400 INR gross minus 100 INR refunds = 1300 INR net, and transport 1580 INR net.
+
+All 39 tests passed with PREKSHA_DB=preksha_test. The spending service is ready for review. The AI tool wrapper, registry and conversational endpoint are the next separately approved increment.

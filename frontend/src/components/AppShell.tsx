@@ -331,7 +331,7 @@ export function AppShell({ children }: AppShellProps) {
           <Container maxWidth="xl" sx={{ px: 4 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <Typography variant="caption">
-                Preksha (प्रेक्षा) · Personal financial foresight &amp; conditional projections (demo data)
+                Preksha (प्रेक्षा) · Personal financial foresight &amp; conditional projections
               </Typography>
               <Typography variant="caption">
                 Built for English, हिन्दी &amp; Hinglish
