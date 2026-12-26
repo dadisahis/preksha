@@ -126,3 +126,55 @@ For a chat-only check use uv run python -m scripts.smoke_sarvam --chat-only. The
 The checked endpoint accepts reasoning_effort low, medium or high. The gateway uses low. The first chat attempt with none returned HTTP 400 and was corrected.
 
 On Windows, async Psycopg requires a Selector event loop. The db:event_loop factory handles this. Starting with uv run python main.py also selects that factory. Alembic runs synchronously through its own engine and uses the same database URL configuration.
+
+## Synthetic March/April dataset
+
+backend/data/mvp_finances.json contains fictional Indian accounts, UPI transactions, EMI principal/interest components, scheduled flows and settlements. March school fees are due on the 8th and paid on the 16th. Commitment replay measures cash needed to pay on time. Actual bank history uses settlement dates.
+
+April starting cash is an explicit 12000 INR assumption, independent of March closing cash of 11000 INR. The synthetic reference date is April 1, 2027. All amounts are integer paise. No overdraft or late fee is assumed.
+
+From backend, migrate and seed development.
+
+```powershell
+uv run alembic upgrade head
+uv run python -m scripts.seed_demo
+```
+
+The seed uses one transaction and a concurrency lock. Matching rows are retained on reruns. Conflicting fixture values abort the operation.
+
+To include PostgreSQL integration tests, explicitly select and migrate the test database.
+
+```powershell
+$env:PREKSHA_DB = 'preksha_test'
+uv run alembic upgrade head
+uv run python -m pytest -q
+Remove-Item Env:PREKSHA_DB
+```
+
+Integration test records are rolled back. Normal unit tests run without PostgreSQL. General database-to-engine mapping and the first API endpoint remain pending.
+
+## Read-only financial APIs
+
+The local backend exposes these GET endpoints under /api. The user ID comes from GET /api/users.
+
+| Path | Response |
+| --- | --- |
+| /api/users | Stored demo users, with limit/offset pagination |
+| /api/users/{user_id} | Contact details, country and ordered language preferences |
+| /api/users/{user_id}/accounts | Accounts and their latest dated balance snapshot |
+| /api/users/{user_id}/accounts/{account_id}/balances | Dated balance history |
+| /api/users/{user_id}/transactions | Actual ledger entries, including channel, references and settlement links |
+| /api/users/{user_id}/planned-cash-flows | Scheduled income/payments, settled amounts and remaining amounts |
+| /api/users/{user_id}/overview | Spendable cash, prior-month actual totals and upcoming 30-day scheduled flows |
+
+List transaction and scheduled-flow queries accept account_id, start_date, end_date, as_of, limit and offset. Date ranges are inclusive. Limits default to 100 with a maximum of 1000. Balance history accepts the same date/pagination fields. An account must belong to the path's user or the request returns 404.
+
+For transactions and balances, as_of excludes records after that date. For scheduled flows, start_date/end_date filter the scheduled date while as_of limits actual settlements. A late payment retains its original scheduled date. Optional as_of on accounts restricts the latest stored snapshot to that date. Without it, accounts return their latest stored snapshot.
+
+Overview defaults to today's date and accepts an explicit as_of. It reports the previous complete calendar month's income, spending and net cash movement. Loan principal transfers affect cash movement while spending excludes transfers. Spendable cash sums INR bank/cash snapshots and is unavailable if those accounts lack usable balances. Each account response retains its snapshot date. The API does not infer unrecorded movements after a snapshot.
+
+Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2027-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default because he is currently seeded; selecting Ananya shows an explicit missing-data state. Role labels and portraits remain frontend presentation metadata.
+
+The existing Ask/Explore interactions remain previews. This read integration adds no model calls or simulation execution. Language selection remains local UI state.
+
+Verification covered 29 backend tests with PREKSHA_DB=preksha_test, frontend TypeScript/build, the live proxy, and headless Edge rendering of Home and Profile.

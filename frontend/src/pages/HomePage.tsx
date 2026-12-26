@@ -1,3 +1,5 @@
+import { useFinancialData } from '@/context/FinancialData';
+import { FinancialDataStatus, RecentTransactions } from '@/components/FinancialDataPanels';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -26,7 +28,8 @@ export function HomePage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
-  const persona = PERSONAS[personaId];
+  const { data, loading, error } = useFinancialData();
+  const persona = data?.persona ?? PERSONAS[personaId];
   const [question, setQuestion] = useState('');
 
   const handleAsk = (text?: string) => {
@@ -36,6 +39,8 @@ export function HomePage() {
     }
     navigate('/ask');
   };
+
+  if (loading || error || !data) return <FinancialDataStatus />;
 
   return (
     <Stack spacing={3}>
@@ -190,13 +195,13 @@ export function HomePage() {
                     color: prekshaColors.inkBlack,
                   }}
                 >
-                  {formatINR(persona.availableBalance)}
+                  {data.overview.available_balance_paise === null ? 'Unavailable' : formatINR(persona.availableBalance)}
                 </Typography>
                 <Typography
                   className="mono"
                   sx={{ fontSize: '0.78rem', mt: 1, color: prekshaColors.inkBlack }}
                 >
-                  {formatINRSigned(persona.monthlySurplus)} monthly surplus
+                  {formatINRSigned(persona.monthlySurplus)} net cash movement
                 </Typography>
               </Box>
               <Box
@@ -222,7 +227,7 @@ export function HomePage() {
             >
               <Stack direction="row" justifyContent="space-between" alignItems="baseline" mb={0.75}>
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                  Estimated financial runway
+                  Financial runway
                 </Typography>
                 <Typography
                   className="tabular"
@@ -267,7 +272,7 @@ export function HomePage() {
             <Card>
               <CardContent sx={{ p: 2.75 }}>
                 <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>
-                  {personaId === 'ananya' ? 'Monthly income' : 'Anticipated income'}
+                  Income received
                 </Typography>
                 <Typography
                   className="tabular"
@@ -311,7 +316,7 @@ export function HomePage() {
             <Card sx={{ bgcolor: prekshaColors.inkBlack, color: prekshaColors.pureWhite }}>
               <CardContent sx={{ p: 2.75 }}>
                 <Typography variant="caption" sx={{ color: '#C4C2BA', display: 'block', mb: 1 }}>
-                  Monthly surplus
+                  Monthly net cash flow
                 </Typography>
                 <Typography
                   className="tabular"
@@ -332,13 +337,13 @@ export function HomePage() {
             </Card>
           </Box>
 
-          {/* Something to think about */}
+          {/* Scenario previews */}
           <Card>
             <CardContent sx={{ p: { xs: 2.75, md: 3.5 } }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2.25}>
-                <Typography variant="h4">Something to think about</Typography>
+                <Typography variant="h4">Scenario previews</Typography>
                 <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                  Personalised for {persona.name}
+                  Illustrative examples
                 </Typography>
               </Stack>
 
@@ -453,7 +458,7 @@ export function HomePage() {
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={2.5}>
               <Box>
                 <Typography variant="h4">Upcoming obligations</Typography>
-                <Typography variant="caption">Next 15 days · Chronological</Typography>
+                <Typography variant="caption">Next 30 days · Scheduled</Typography>
               </Box>
               <Typography
                 className="tabular"
@@ -561,6 +566,7 @@ export function HomePage() {
           </CardContent>
         </Card>
       </Box>
+      <RecentTransactions />
     </Stack>
   );
 }

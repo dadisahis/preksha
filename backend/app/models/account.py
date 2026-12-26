@@ -1,6 +1,6 @@
 from datetime import date
 from uuid import UUID
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base, Entity
 
@@ -9,7 +9,7 @@ class Account(Entity, Base):
     __tablename__ = "accounts"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('bank', 'demat', 'provident_fund', 'fixed_deposit', 'credit_card', 'loan')",
+            "kind IN ('cash', 'bank', 'demat', 'provident_fund', 'fixed_deposit', 'credit_card', 'loan')",
             name="ck_accounts_kind",
         ),
     )
@@ -17,6 +17,8 @@ class Account(Entity, Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str]
     kind: Mapped[str]
+    institution_name: Mapped[str | None]
+    currency_code: Mapped[str] = mapped_column(String(3), server_default="INR")
 
 
 

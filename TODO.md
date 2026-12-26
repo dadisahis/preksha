@@ -15,7 +15,7 @@ Maintain this checklist after each agreed increment. Preserve the collaborative 
 - [x] Apply migrations to both databases. Verify initial migration rollback on the test database and check ORM/schema alignment.
 - [x] Exercise user persistence and selected database constraints through rolled-back PostgreSQL checks.
 
-The latest development revision was verified as 593ec3eb4c8d. Backend and frontend dependencies are installed. The FastAPI entry point exists. Next.js pages are pending. Database checks so far used manual scripts. Pure simulation tests now run with pytest.
+The latest development revision is 21f03c4e7b0b. Backend and frontend dependencies are installed. The FastAPI entry point exists. The frontend uses Rsbuild/React with local screen data; API wiring is pending. Database checks so far used manual scripts. Pure simulation tests now run with pytest.
 
 
 ## First engine increment
@@ -29,14 +29,44 @@ The latest development revision was verified as 593ec3eb4c8d. Backend and fronte
 - [x] Run the complete current unit suite. 13 tests passed.
 - [ ] Review the contract and examples together.
 
+## March/April financial-data increment
+
+- [x] Add planned cash flows with scheduled dates and change-eligibility fields.
+- [x] Add ledger payment channels, references, descriptions and same-account settlement links.
+- [x] Add account institution/currency metadata and cash-account support.
+- [x] Distinguish actual settlement history from historical due-date funding requirements.
+- [x] Create the synthetic Indian dataset with UPI, a bank account, loan and principal/interest EMI split.
+- [x] Verify all four MVP calculations, including both purchase alternatives.
+- [x] Test migration rollback on preksha_test and apply revision 21f03c4e7b0b to both databases.
+- [x] Seed 21 records in preksha and verify repeatable, atomic seed behavior.
+- [x] Pass 25 tests including PostgreSQL integrity checks.
+- [ ] Review the new models, dataset and results together.
+- [x] Implement scoped financial-data repositories and history GET endpoints.
+- [ ] Implement the general simulation baseline adapter and simulation endpoint.
+
+The acceptance tests construct inputs from this known fixture. General settlement reconciliation, conversational interpretation, language switching and saved follow-up state remain pending.
+
 ## Next shared increment
 
 - [ ] Agree on recurrence dates, month-end handling and how observed payments replace anticipated occurrences.
 - [ ] Split ownership. Suggested Adithya owns recurrence expansion, agent owns fixtures and tests after agreeing on the interface.
-- [ ] Decide persistence for anticipated events, recurring obligations and saved scenario assumptions.
-- [ ] Add only the schema changes required for the agreed behavior, with PostgreSQL integration tests.
+- [x] Persist individual scheduled flows and links to actual settlements.
+- [ ] Decide recurring-rule and saved-scenario persistence.
+- [x] Add the scheduled-flow and transaction metadata migration with PostgreSQL tests.
 - [ ] Seed realistic dated synthetic histories for the salaried and self-employed personas.
 - [ ] Reconcile starting cash to observed balance snapshots without double counting history.
+
+## Basic read API and UI integration
+
+- [x] Add async, user-scoped GET APIs for profiles, accounts, balance history, ledger and scheduled flows.
+- [x] Add read-only overview totals with explicit dates and settlement reconciliation.
+- [x] Cover validation, missing users, account ownership, pagination, as-of balances and partial settlement with tests.
+- [x] Connect Home/Profile to stored data through the frontend proxy with loading/error/retry states.
+- [x] Render actual account snapshots, transactions, contact data and language preferences.
+- [x] Use the fixture's April 1, 2027 reference date and default to the seeded Ramesh profile.
+- [x] Verify 29 backend tests, frontend typecheck/build, proxy access and headless Home/Profile rendering.
+- [ ] Seed a salaried profile before enabling database-backed Ananya data.
+- [ ] Review the read contracts before adding simulation endpoints.
 
 ## Backend and simulation
 

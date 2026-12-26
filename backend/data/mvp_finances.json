@@ -1,0 +1,264 @@
+{
+  "metadata": {
+    "synthetic": true,
+    "reference_date": "2027-04-01",
+    "currency": "INR",
+    "assumptions": [
+      "Fictional data and institutions. All monetary amounts are integer paise.",
+      "School fees are due March 8 and settled March 16 with no penalty or overdraft.",
+      "March due-date replay measures funding needed to meet commitments on time.",
+      "April opening cash is an explicit 12000 INR scenario assumption, independent of March closing 11000 INR.",
+      "End-of-day netting. No interest on available cash and no intraday ordering.",
+      "The two EMI bank components total 4000 INR; principal is a transfer, interest is expense.",
+      "Loan and non-bank assets are excluded from the spendable bank balance."
+    ]
+  },
+  "users": [
+    {
+      "id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
+      "display_name": "Ramesh Demo",
+      "email": "ramesh@example.test",
+      "phone_number": null,
+      "country_code": "IN",
+      "preferred_languages": [
+        "hi-IN",
+        "en-IN"
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "user_id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
+      "name": "Demo Savings",
+      "kind": "bank",
+      "institution_name": "Demo Bank",
+      "currency_code": "INR"
+    },
+    {
+      "id": "32e4fee5-3cfd-5839-aeb5-51af9b1f3e71",
+      "user_id": "5232a1d5-08cf-5afe-88a7-cc3e1b645228",
+      "name": "Demo Personal Loan",
+      "kind": "loan",
+      "institution_name": "Demo Lending",
+      "currency_code": "INR"
+    }
+  ],
+  "account_balances": [
+    {
+      "id": "4c3084b7-574c-5c41-ab69-0acc7c612f37",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "as_of": "2027-02-28",
+      "balance_paise": 1200000
+    },
+    {
+      "id": "aa921d35-d2aa-563f-b763-63378d319e35",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "as_of": "2027-03-31",
+      "balance_paise": 1100000
+    },
+    {
+      "id": "fdc2c111-52d8-5485-83dc-b88d2b812198",
+      "account_id": "32e4fee5-3cfd-5839-aeb5-51af9b1f3e71",
+      "as_of": "2027-02-28",
+      "balance_paise": -10000000
+    },
+    {
+      "id": "fd0f1cfb-f071-51f8-9cf7-e6dd1da64b0c",
+      "account_id": "32e4fee5-3cfd-5839-aeb5-51af9b1f3e71",
+      "as_of": "2027-03-31",
+      "balance_paise": -9650000
+    }
+  ],
+  "planned_cash_flows": [
+    {
+      "id": "e63fd240-03de-5015-9554-8b15e6a83b12",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 400000,
+      "scheduled_date": "2027-03-03",
+      "description": "Flexible household appliance purchase",
+      "category": "discretionary",
+      "is_essential": false,
+      "allows_reduction": true,
+      "allows_postponement": true
+    },
+    {
+      "id": "5d0c12b5-3130-5dba-a420-a43c82226214",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 400000,
+      "scheduled_date": "2027-03-05",
+      "description": "Personal loan EMI",
+      "category": "loan_repayment",
+      "is_essential": true,
+      "allows_reduction": false,
+      "allows_postponement": false
+    },
+    {
+      "id": "2c5782a3-6a70-5d4d-8009-6650f0958db9",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 800000,
+      "scheduled_date": "2027-03-08",
+      "description": "School fees",
+      "category": "education",
+      "is_essential": true,
+      "allows_reduction": false,
+      "allows_postponement": false
+    },
+    {
+      "id": "0b51068b-8fad-5e3c-9a0a-2b8ef0b69439",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "inflow",
+      "amount_paise": 1500000,
+      "scheduled_date": "2027-03-16",
+      "description": "Electrical repair client payment",
+      "category": "client_income",
+      "is_essential": false,
+      "allows_reduction": false,
+      "allows_postponement": false
+    },
+    {
+      "id": "39da734d-f850-51f9-a3ec-072e1f839fc8",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 400000,
+      "scheduled_date": "2027-04-18",
+      "description": "Flexible household appliance purchase",
+      "category": "discretionary",
+      "is_essential": false,
+      "allows_reduction": true,
+      "allows_postponement": true
+    },
+    {
+      "id": "f37374c9-3e13-5ba3-a091-fdc4fe3d6ae7",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 400000,
+      "scheduled_date": "2027-04-05",
+      "description": "Personal loan EMI",
+      "category": "loan_repayment",
+      "is_essential": true,
+      "allows_reduction": false,
+      "allows_postponement": false
+    },
+    {
+      "id": "19d1af44-3805-550b-996d-5a6a5094562b",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "outflow",
+      "amount_paise": 800000,
+      "scheduled_date": "2027-04-08",
+      "description": "School fees",
+      "category": "education",
+      "is_essential": true,
+      "allows_reduction": false,
+      "allows_postponement": false
+    },
+    {
+      "id": "81179fe5-a549-5da6-8aa3-54c90dcfa5cb",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "direction": "inflow",
+      "amount_paise": 1500000,
+      "scheduled_date": "2027-04-06",
+      "description": "Electrical repair client payment",
+      "category": "client_income",
+      "is_essential": false,
+      "allows_reduction": false,
+      "allows_postponement": false
+    }
+  ],
+  "ledger_entries": [
+    {
+      "id": "08a8cf7e-150b-519c-b12a-ab983aee9618",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "occurred_on": "2027-03-03",
+      "amount_paise": -400000,
+      "kind": "expense",
+      "category": "discretionary",
+      "description": "UPI payment for household appliance",
+      "payment_channel": "upi",
+      "planned_cash_flow_id": "e63fd240-03de-5015-9554-8b15e6a83b12",
+      "counterparty_name": "Demo Home Appliances",
+      "transaction_reference": "SYNTHETIC-PURCHASE",
+      "movement_group_id": null
+    },
+    {
+      "id": "0610096b-36e4-5880-94b4-262414fb0ed0",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "occurred_on": "2027-03-05",
+      "amount_paise": -350000,
+      "kind": "transfer",
+      "category": "loan_principal",
+      "description": "EMI principal component",
+      "payment_channel": "auto_debit",
+      "planned_cash_flow_id": "5d0c12b5-3130-5dba-a420-a43c82226214",
+      "counterparty_name": "Demo Lending",
+      "transaction_reference": "SYNTHETIC-EMI-PRINCIPAL",
+      "movement_group_id": "1635e141-fe54-58e9-914a-c4868dedb79f"
+    },
+    {
+      "id": "dff7d473-59da-5215-b49b-98314d7a53b7",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "occurred_on": "2027-03-05",
+      "amount_paise": -50000,
+      "kind": "expense",
+      "category": "loan_interest",
+      "description": "EMI interest component",
+      "payment_channel": "auto_debit",
+      "planned_cash_flow_id": "5d0c12b5-3130-5dba-a420-a43c82226214",
+      "counterparty_name": "Demo Lending",
+      "transaction_reference": "SYNTHETIC-EMI-INTEREST",
+      "movement_group_id": null
+    },
+    {
+      "id": "b129503c-e718-560a-8f4d-a01e7a11714e",
+      "account_id": "32e4fee5-3cfd-5839-aeb5-51af9b1f3e71",
+      "occurred_on": "2027-03-05",
+      "amount_paise": 350000,
+      "kind": "transfer",
+      "category": "loan_principal",
+      "description": "Principal repaid",
+      "payment_channel": "internal_transfer",
+      "planned_cash_flow_id": null,
+      "counterparty_name": "Demo Savings",
+      "transaction_reference": "SYNTHETIC-LOAN-PRINCIPAL",
+      "movement_group_id": "1635e141-fe54-58e9-914a-c4868dedb79f"
+    },
+    {
+      "id": "daadd5b0-052c-5762-9c0f-8d8b90512550",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "occurred_on": "2027-03-16",
+      "amount_paise": 1500000,
+      "kind": "income",
+      "category": "client_income",
+      "description": "Electrical repair invoice settled",
+      "payment_channel": "upi",
+      "planned_cash_flow_id": "0b51068b-8fad-5e3c-9a0a-2b8ef0b69439",
+      "counterparty_name": "Demo Client",
+      "transaction_reference": "SYNTHETIC-CLIENT",
+      "movement_group_id": null
+    },
+    {
+      "id": "e40219e1-49b4-52f5-a1c3-2bd9bfeec438",
+      "account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+      "occurred_on": "2027-03-16",
+      "amount_paise": -800000,
+      "kind": "expense",
+      "category": "education",
+      "description": "School fees paid late; original due date March 8",
+      "payment_channel": "upi",
+      "planned_cash_flow_id": "2c5782a3-6a70-5d4d-8009-6650f0958db9",
+      "counterparty_name": "Demo School",
+      "transaction_reference": "SYNTHETIC-FEES",
+      "movement_group_id": null
+    }
+  ],
+  "scenarios": {
+    "bank_account_id": "a39f612b-ae59-5568-ba5e-d0e596ee7a5a",
+    "april_opening_balance_paise": 1200000,
+    "march_purchase_id": "e63fd240-03de-5015-9554-8b15e6a83b12",
+    "april_income_id": "81179fe5-a549-5da6-8aa3-54c90dcfa5cb",
+    "april_purchase_id": "39da734d-f850-51f9-a3ec-072e1f839fc8"
+  }
+}

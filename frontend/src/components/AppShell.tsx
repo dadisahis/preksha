@@ -1,3 +1,4 @@
+import { useFinancialData } from '@/context/FinancialData';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -47,7 +48,8 @@ export function AppShell({ children }: AppShellProps) {
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
   const language = useAppSelector((s) => s.app.language);
-  const persona = PERSONAS[personaId];
+  const { data } = useFinancialData();
+  const persona = data?.persona ?? PERSONAS[personaId];
 
   const [personaAnchor, setPersonaAnchor] = useState<null | HTMLElement>(null);
 

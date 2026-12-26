@@ -53,3 +53,27 @@ Data is currently static synthetic demo data in `src/data/personas.ts` — backe
 
 Verification: `npm --prefix frontend run typecheck` passed with zero errors, and `npm --prefix frontend run build` built cleanly in 0.62s (178.3 kB gzipped). Visual browser review of the running UI and backend API wiring are still unverified.
 
+
+## Scheduled cash flows and March/April fixture
+
+Revision 21f03c4e7b0b is applied to both databases. Added PlannedCashFlow, account institution/currency metadata, cash accounts and ledger transaction details. A composite foreign key prevents cross-account settlement links. Check-constraint edits were reviewed explicitly because Alembic did not autogenerate them.
+
+Historical calculations now label due-date events as commitment. Actual school-fee settlement is March 16, linked to the March 8 due date. The actual bank history stays nonnegative. Due-date replay shows an eight-day unmet funding requirement of 4000 INR. No overdraft or late fee is assumed.
+
+backend/data/mvp_finances.json contains synthetic Ramesh data with bank and loan accounts, four balance snapshots, eight scheduled items and six March ledger components. UPI payments and an EMI split into principal and interest are included. April starting cash is an explicit 12000 INR assumption, independent of March closing cash of 11000 INR. The synthetic reference date is April 1, 2027.
+
+scripts/seed_demo.py seeds 21 records atomically with stable UUIDs and a transaction-scoped advisory lock. Reruns retain matching rows; conflicting values abort the transaction. Two runs passed on preksha.
+
+Verification: 25 tests passed with PREKSHA_DB=preksha_test, including all four MVP calculations, same-account settlement enforcement, invalid payment-channel/amount rejection and seed repeatability/conflict detection. Integration test changes roll back. Test migration upgrade/downgrade/upgrade passed. Alembic check passed on both databases. No paid calls were made.
+
+Next shared review: inspect the dataset and schema, then agree on a user-scoped repository and general baseline-building API. Partial settlement, out-of-period settlement, scenario persistence and AI interpretation remain pending. Current acceptance tests assemble inputs from the complete known fixture.
+
+## Read-only financial API and Home/Profile integration
+
+Added app/repositories/financial.py, app/schemas/financial.py and app/api/financial.py. Seven GET routes expose users, one user, accounts/latest snapshots, balance history, actual transactions, scheduled flows and a basic overview. Requests are scoped to the path user; foreign account filters return 404. Dates are inclusive, pagination is bounded and settlement amounts respect optional as_of. Overview distinguishes actual spending from total cash outflow, excluding loan principal from spending while retaining its cash effect.
+
+The frontend has a typed fetch client, shared FinancialDataProvider and loading/error/retry state. Home/Profile use stored Ramesh records, dated account balances, transactions and scheduled flows. Ramesh is now the default. Ananya has no database seed, so selecting her shows a missing-data message. The date is explicitly fixed to April 1, 2027 for this dataset. Roles/portraits remain frontend presentation metadata; scenario cards are illustrative previews. Local language selection performs no writes.
+
+Verified 29 backend tests against preksha_test, including HTTP-to-database tests rolled back after completion. TypeScript and production build passed. Live /api requests succeeded through the Rsbuild proxy and isolated headless Edge rendered Home and Profile with stored values. No paid API calls or schema changes were made in this increment. The backend was started at 127.0.0.1:8000 for the UI verification.
+
+Next review: confirm the GET contracts and data shown on the screens, then design the simulation baseline adapter. AI tool execution and simulation endpoints remain pending. Changes are uncommitted.

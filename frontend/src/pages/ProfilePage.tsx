@@ -1,3 +1,5 @@
+import { useFinancialData } from '@/context/FinancialData';
+import { FinancialDataStatus, FinancialAccounts } from '@/components/FinancialDataPanels';
 import {
   Avatar,
   Box,
@@ -27,13 +29,16 @@ export function ProfilePage() {
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
   const language = useAppSelector((s) => s.app.language);
-  const persona = PERSONAS[personaId];
+  const { data, loading, error } = useFinancialData();
+  const persona = data?.persona ?? PERSONAS[personaId];
+
+  if (loading || error || !data) return <FinancialDataStatus />;
 
   return (
     <Stack spacing={3}>
       <Box>
         <Typography variant="caption" sx={{ fontWeight: 600 }}>
-          Synthetic demo account · Local state
+          Synthetic demo account
         </Typography>
         <Typography variant="h2">Profile &amp; Preferences</Typography>
       </Box>
@@ -80,13 +85,13 @@ export function ProfilePage() {
               <Stack direction="row" justifyContent="space-between">
                 <Typography variant="caption">Country</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  India (INR · ₹)
+                  {data.user.country_code}
                 </Typography>
               </Stack>
               <Stack direction="row" justifyContent="space-between">
                 <Typography variant="caption">Spendable account balance</Typography>
                 <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
-                  {formatINR(persona.availableBalance)}
+                  {data.overview.available_balance_paise === null ? 'Unavailable' : formatINR(persona.availableBalance)}
                 </Typography>
               </Stack>
             </Stack>
@@ -125,17 +130,19 @@ export function ProfilePage() {
                 Ordered preference used for Sarvam intent interpretation and response language.
               </Typography>
               <Stack spacing={1}>
-                {persona.languageOrder.map((code, idx) => {
+                {data.user.preferred_languages.map((tag, idx) => {
+                  const code: LanguageCode | null = tag.toLowerCase().startsWith('hi')
+                    ? 'HI' : tag.toLowerCase().startsWith('en') ? 'EN' : null;
                   const active = code === language;
                   return (
                     <Stack
-                      key={code}
+                      key={tag}
                       direction="row"
                       justifyContent="space-between"
                       alignItems="center"
-                      onClick={() => dispatch(setLanguage(code))}
+                      onClick={() => { if (code) dispatch(setLanguage(code)); }}
                       sx={{
-                        cursor: 'pointer',
+                        cursor: code ? 'pointer' : 'default',
                         px: 2,
                         py: 1.25,
                         borderRadius: 3,
@@ -144,7 +151,7 @@ export function ProfilePage() {
                       }}
                     >
                       <Typography variant="subtitle2">
-                        {idx + 1}. {LANGUAGE_LABELS[code]}
+                        {idx + 1}. {code ? LANGUAGE_LABELS[code] : tag}
                       </Typography>
                       {active && (
                         <Chip
@@ -175,6 +182,7 @@ export function ProfilePage() {
           </Card>
         </Stack>
       </Box>
+      <FinancialAccounts />
     </Stack>
   );
 }

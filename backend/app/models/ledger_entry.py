@@ -1,6 +1,6 @@
 from datetime import date
 from uuid import UUID
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, ForeignKeyConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base, Entity
 
@@ -11,6 +11,17 @@ class LedgerEntry(Entity, Base):
     __tablename__ = "ledger_entries"
     __table_args__ = (
         Index("ix_entries_account_date", "account_id", "occurred_on"),
+        Index("ix_entries_planned_cash_flow", "planned_cash_flow_id"),
+        ForeignKeyConstraint(
+            ["planned_cash_flow_id", "account_id"],
+            ["planned_cash_flows.id", "planned_cash_flows.account_id"],
+            name="fk_entries_plan_account",
+        ),
+        CheckConstraint(
+            "payment_channel IN ('upi', 'card', 'neft', 'imps', 'rtgs', "
+            "'cash', 'atm', 'auto_debit', 'internal_transfer', 'other')",
+            name="ck_entries_channel",
+        ),
         CheckConstraint("amount_paise <> 0", name="ck_entries_nonzero"),
         CheckConstraint(
             "kind IN ('income', 'expense', 'transfer', 'adjustment')", name="ck_entries_kind"
@@ -23,3 +34,10 @@ class LedgerEntry(Entity, Base):
     kind: Mapped[str]
     category: Mapped[str | None]
 
+
+    description: Mapped[str | None]
+    counterparty_name: Mapped[str | None]
+    payment_channel: Mapped[str | None]
+    transaction_reference: Mapped[str | None]
+    movement_group_id: Mapped[UUID | None]
+    planned_cash_flow_id: Mapped[UUID | None]

@@ -19,7 +19,7 @@ class CashFlowEvent(Contract):
     direction: Literal["income", "expense"]
     amount_paise: Annotated[int, Field(strict=True, gt=0)]
     label: str = Field(min_length=1)
-    source: Literal["observed", "anticipated"]
+    source: Literal["observed", "anticipated", "commitment"]
 
 
 class EventChange(Contract):
@@ -58,9 +58,9 @@ class SimulationInput(Contract):
             raise ValueError("Combine edits to the same event into one change")
         if not set(changed_ids).issubset(ids):
             raise ValueError("Every change must reference an input event")
-        source = "observed" if self.mode == "historical" else "anticipated"
+        allowed_sources = {"observed", "commitment"} if self.mode == "historical" else {"anticipated"}
         for event in self.events:
-            if event.source != source:
+            if event.source not in allowed_sources:
                 raise ValueError("Event source must match simulation mode")
             if not self.start_date <= event.date <= self.end_date:
                 raise ValueError("Baseline events must fall within the simulation period")

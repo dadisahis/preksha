@@ -1,3 +1,4 @@
+import { FinancialDataProvider } from '@/context/FinancialData';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/AppShell';
 import { HomePage } from '@/pages/HomePage';
@@ -7,7 +8,8 @@ import { ProfilePage } from '@/pages/ProfilePage';
 
 export function App() {
   return (
-    <BrowserRouter>
+    <FinancialDataProvider>
+      <BrowserRouter>
       <AppShell>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -17,6 +19,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppShell>
-    </BrowserRouter>
+      </BrowserRouter>
+    </FinancialDataProvider>
   );
 }
