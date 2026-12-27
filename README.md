@@ -388,3 +388,18 @@ Audio is sent to Sarvam for transcription. The UI displays this beside the micro
 The 25-second browser limit leaves margin under the documented 30-second REST limit. Supported formats and language detection are described at https://docs.sarvam.ai/api-reference/speech-to-text/transcribe.
 
 Verification passed with 233 backend tests, frontend TypeScript and an isolated production build. A live in-memory generated English clip transcribed through the endpoint and produced the existing category report with 2183000 paise net spending. Physical microphone permission/capture and accent accuracy need local browser testing.
+
+
+## KPI cards and visualizations
+
+Financial responses now include execution with typed context, metrics and datasets, plus an ordered components selection. Money is integer paise, percentages are finite decimal strings, dates are ISO strings and counts/durations are integers. Unavailable metrics carry null and a reason. Execution records whether results are observed, projected or hypothetical.
+
+Python chooses the primary spending visuals from the plan and the computed result. Category and payment channel comparisons default to a total KPI and bar chart. Chronological monthly trends default to a line chart. Single points can use a table, and empty results omit assets. The narrator can supply localized labels for matching components. Invalid references or a failed narration cannot remove a primary visual. The frontend uses the same component registry in chat and Assets.
+
+For grouped reports, the narrator receives the measure, dimension, placeholder names and component references. Python inserts the computed total and, when applicable, the leading group and its value. Ties omit the leader and negative groups suppress percentage shares. A rejected template falls back to a summary of the same verified facts.
+
+The registry supports KPI cards, daily cash flow, baseline/scenario comparison, commitments timelines and grouped tables/bar/line charts. KPI cards use application lavender/ivory with sage or terracotta status accents. Daily charts share the zero threshold and include terracotta deficit highlights. Amounts and dates use Intl formatting with the response locale. Narrator component labels can be localized. Some static legend/status labels still use English pending application-text localization.
+
+Spending summaries and financial reports are connected to the new envelope in conversation. Pure simulation, overview and commitments adapters reuse the existing calculation/domain results. Simulation and commitments visualizations have been browser-tested with calculated engine results. Connecting those results to new conversational simulation/overview tools is a subsequent increment.
+
+Verification included 250 backend tests, frontend TypeScript and an isolated production build. A live Sarvam check covered category planning and narration. Browser checks with a simulated narration timeout verified the category chart and exact amounts in chat and Assets, including the mobile chat layout.

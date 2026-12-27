@@ -160,6 +160,7 @@ async def run(args):
     counts = Counter(stage for row in results for stage, errors in row["failures"].items() if errors)
     passed = sum(not any(r["failures"].values()) and not r["error"] for r in results)
     source_files = [ROOT / "app/prompts.py", ROOT / "app/services/conversation.py",
+                    ROOT / "app/services/visualization.py", ROOT / "app/schemas/visualization.py",
                     ROOT / "app/schemas/conversation.py", ROOT / "app/providers/sarvam.py"]
     engine_hash = hashlib.sha256(b"".join(p.read_bytes() for p in source_files)).hexdigest()
     report = dict(engine_sha256=engine_hash, grader_version=2, version=suite["version"], timestamp=datetime.now(timezone.utc).isoformat(), model=model,

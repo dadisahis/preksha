@@ -224,3 +224,16 @@ Live banking, statement ingestion, comprehensive budgeting, portfolio recommenda
 - [x] Save live baseline with model/stage traces and reproducibility hashes.
 - [x] Test grader regressions offline and document focused run commands.
 - [ ] Review baseline failures together before changing planner prompts or routing.
+
+
+## Dynamic result presentation
+
+- [x] Add typed execution metrics, datasets and context.
+- [x] Validate narrator component references against execution facts.
+- [x] Connect spending/report narration to KPI and grouped-result selections.
+- [x] Add themed KPI cards, daily/comparison charts and commitments renderer.
+- [x] Reuse simulation results for KPI/series adapters and preserve postponement semantics.
+- [x] Supply spending visuals independently of narration, verify category totals and leader shares, and check the same chart in chat and Assets.
+- [x] Verify 240 backend tests, frontend types/build and browser theme/layout.
+- [ ] Connect simulation and commitments adapters to conversational execution tools.
+- [ ] Localize static legend and context-status labels through application i18n.

@@ -9,13 +9,15 @@ export function BrandMark() {
       aria-hidden="true"
       sx={{ width: 28, height: 28, display: 'block', flexShrink: 0 }}
     >
-      <circle cx="18" cy="18" r="16" fill={prekshaColors.inkBlack} />
+      <circle cx="18" cy="18" r="16" fill={prekshaColors.dustyMauve} stroke={prekshaColors.inkBlack} strokeWidth="1" />
       <path
         d="M18 2a16 16 0 0 1 0 32 8 8 0 0 1 0-16 8 8 0 0 0 0-16Z"
-        fill={prekshaColors.softLavender}
+        fill={prekshaColors.inkBlack}
       />
-      <circle cx="18" cy="10" r="3" fill={prekshaColors.inkBlack} />
-      <circle cx="18" cy="26" r="3" fill={prekshaColors.softLavender} />
+      <circle cx="18" cy="10" r="3" fill={prekshaColors.warmIvory} />
+      <circle cx="18" cy="10" r="1.4" fill={prekshaColors.inkBlack} />
+      <circle cx="18" cy="26" r="3" fill={prekshaColors.warmIvory} />
+      <circle cx="18" cy="26" r="1.4" fill={prekshaColors.inkBlack} />
     </Box>
   );
 }

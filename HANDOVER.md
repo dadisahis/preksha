@@ -224,3 +224,22 @@ Added VoiceInput.tsx and POST /api/transcriptions. The browser records up to 25 
 The API streams the request with a 5 MiB bound, validates supported MIME type and supported language parameters, and handles empty audio, empty/oversized transcripts, timeout and provider failure. The existing adapter now accepts filename, content type and script_style with previous WAV defaults preserved. Auto language uses unknown; selected Hinglish uses translit mode.
 
 233 backend tests passed. Frontend TypeScript and isolated production build passed. Live Bulbul-generated English speech was sent through the transcription endpoint, then into the conversation endpoint; both returned 200 and the report total was 2183000 paise. No physical browser microphone was available in this verification. User should review permission handling and accent/language transcription locally.
+
+
+## Dynamic visualization contract and themed KPI rendering
+
+Adithya approved execution-owned facts, narrator-selected references and a predefined frontend registry, with KPI colours matching the app. Added schemas/visualization.py, services/visualization.py and ExecutionAssets.tsx. Existing narration calls now receive execution facts and may return component references. Conversation responses expose execution/components while retaining legacy spending/monthly/report fields.
+
+Validation drops invalid selections independently. Typed missing metrics stay unavailable. Simulation adapters derive income, expenses, closing/minimum balances, peak deficit, deficit days, first gap/recovery, savings rate, expense reduction and closing improvement. Date postponement alone produces zero expense reduction. Overview adapter preserves missing balance snapshots and nonpositive-income savings-rate unavailability. Commitments use dated remaining amounts.
+
+The frontend registry renders KPI, cash-flow, comparison, commitments and grouped reports. KPI surfaces use softLavender #EDE3F0 and existing sage/terracotta tokens for status. Charts show zero and negative-balance highlights with shared comparison scale. Assets only appear for selected validated components, and count components across the conversation.
+
+240 backend tests passed. Frontend typecheck/build passed. Live provider checks selected a spending KPI and category report KPI/table. Headless Edge verified exact lavender, two MUI chart surfaces and commitments rendering using real deterministic engine outputs, plus no mobile overflow.
+
+Scope boundary remains explicit: spending/report responses are wired end-to-end. Simulation/commitments adapters and registry components are ready and tested; corresponding conversational tools still need integration. Some static chart legends/context badges remain English; dynamic narrator titles and number/date formatting follow response language.
+
+## Reliable spending visuals and report narration
+
+Python now selects the primary spending visuals from the validated plan and returned data. Nonempty category reports default to a total card and bar chart for multiple groups. An explicit table is respected. Monthly results have a data view and recorded spending summaries have a net KPI. Empty results omit assets. The narrator can translate matching labels. Grouped narration receives placeholder names and component references, with no raw paise or prior prose. Python computes a unique positive leader and includes a share only for nonnegative rows.
+
+The approved live category check used three Sarvam calls. Planning selected the correct report. Initial narration copied raw paise. Replaying the same result through the revised narrator produced a valid template and one malformed chart reference. The service retained its validated chart and rendered ₹12,500 total and Education at ₹8,000 (64%). Offline verification covered the rolled-back PostgreSQL HTTP path, frontend typecheck and isolated build, plus Edge at desktop and mobile widths with a simulated narrator timeout. Both category eval cases now check component types. The full live eval suite has not been rerun. Adithya can review the result in Ask Preksha before extending the same approach to other tools.

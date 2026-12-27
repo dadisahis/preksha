@@ -25,7 +25,10 @@
             "report.total": 2193000,
             "report.spec.measure": "net_spending",
             "presentation.dataset": "report",
-            "presentation.type": "table"
+            "presentation.type": "bar",
+            "components.*.type": ["kpi_card", "bar"],
+            "components.*.dataset_ref": [null, "breakdown"],
+            "execution.metrics.total.value": 2193000
           },
           "reconcile": true,
           "amount": 2193000
@@ -211,7 +214,8 @@
           ],
           "checks": {
             "report.total": 2193000,
-            "report.spec.measure": "net_spending"
+            "report.spec.measure": "net_spending",
+            "components.*.type": ["kpi_card", "bar"]
           },
           "reconcile": true
         }

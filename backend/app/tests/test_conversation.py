@@ -14,6 +14,7 @@ from app.services.conversation import ConversationService, render_narration
 from app.dates import resolve_period
 from app.tools.dates import ResolveDateRangeTool
 from app.tools.registry import ToolContext, ToolRegistry
+from app.tools.report import ReportResult, ReportRow, ReportSpec
 from main import app
 
 PLAN = dict(action="spending_summary", category="groceries", period="last_month",
@@ -63,6 +64,7 @@ async def test_interpret_execute_narrate():
     assert result.status == "answered"
     assert result.spending.net_spent_paise == 155000
     assert "INR 1,550.00" in result.answer
+    assert result.components[0].metric_ref == "expenses"
     assert "INR 150.00" in result.answer
     assert "groceries" in render_narration("{category} {net_spent} {gross_spent} {refunds} {period}", result.spending)
     assert result.narration_status == "generated"
@@ -458,3 +460,95 @@ async def test_direct_reply_skips_date_and_spending_tools():
     result = await application.answer(UUID(int=1), ConversationRequest(text="Hello"))
     assert result.answer == "Hello!"
     application.registry.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_narration_selects_only_available_kpis():
+    application, tool, gateway = service([PLAN, {
+        "template":TEMPLATE,
+        "components":[{"type":"kpi_card","metric_ref":"expenses","label":"Net spending"},
+                      {"type":"kpi_card","metric_ref":"made_up_balance"}],
+    }])
+    result = await application.answer(UUID(int=1),ConversationRequest(text="Groceries last month"))
+    assert result.execution.metrics["expenses"].value == 155000
+    assert len(result.components) == 1
+    assert result.components[0].metric_ref == "expenses"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", [
+    TimeoutError(),
+    {"answer": "You spent INR 999.", "components": []},
+    {"answer": "{result}", "components": [{"type": "bar", "dataset_ref": "invented"}]},
+    {"answer": "{result}", "components": [{"type": "kpi_card", "metric_ref": "total"}]},
+    {"answer": "Your recorded net spending was {total}. {top_group} was the largest category at {top_value}.",
+     "components": [{"type": "kpi_card", "metric_ref": "total"},
+                    {"type": "bar", "metric_ref": "breakdown", "dataset_ref": "breakdown"}]},
+])
+async def test_category_report_always_returns_grounded_takeaway_and_chart(reply):
+    application, _, gateway = service([{"action": "financial_report", "dimension": "category"}, reply])
+    application.registry.execute = AsyncMock(return_value=ReportResult(
+        spec=ReportSpec(dimension="category"),
+        rows=[ReportRow(label="education", value=800000),
+              ReportRow(label="discretionary", value=400000),
+              ReportRow(label="loan_interest", value=50000)],
+        total=1250000, first_record="2026-03-03", last_record="2026-03-16", unit="INR_paise"))
+    result = await application.answer(UUID(int=1), ConversationRequest(text="Show my spending by category"))
+    assert [(c.type, c.metric_ref, c.dataset_ref) for c in result.components] == [
+        ("kpi_card", "total", None), ("bar", None, "breakdown")]
+    assert result.presentation.type == "bar"
+    assert result.narration_status == ("generated" if isinstance(reply, dict) and "{total}" in reply["answer"]
+                                       else "fallback")
+    assert result.execution.metrics["total"].value == sum(
+        row.value for row in result.execution.datasets["breakdown"].rows)
+    assert "12,500" in result.answer and "8,000" in result.answer and "Education" in result.answer
+    assert "999" not in result.answer and "discretionary:" not in result.answer
+    assert gateway.complete_json.await_count == 2
+    narration_messages = gateway.complete_json.await_args.args[0]
+    assert all("1250000" not in msg["content"] and "800000" not in msg["content"]
+               for msg in narration_messages)
+
+
+@pytest.mark.asyncio
+async def test_report_respects_table_and_keeps_valid_labels_and_count_units():
+    application, _, gateway = service([
+        {"action": "financial_report", "dimension": "payment_channel", "ordering": "value_asc",
+         "measure": "purchase_count", "display": "table"},
+        {"answer": "Of {total} purchases, {top_group} accounted for {top_value}.", "components": [
+            {"type": "mistake"}, {"type": "bar", "dataset_ref": "breakdown"},
+            {"type": "table", "dataset_ref": "breakdown", "label": "Purchases by payment method"}]},
+    ])
+    application.registry.execute = AsyncMock(return_value=ReportResult(
+        spec=ReportSpec(dimension="payment_channel", measure="purchase_count", ordering="value_asc"),
+        rows=[ReportRow(label="cash", value=1), ReportRow(label="UPI", value=3)],
+        total=4, first_record="2026-03-03", last_record="2026-03-16", unit="count"))
+    result = await application.answer(UUID(int=1), ConversationRequest(text="Purchase counts by channel as a table"))
+    assert result.narration_status == "generated"
+    assert "UPI" in result.answer and "3 (75%)" in result.answer and "₹" not in result.answer
+    assert [c.type for c in result.components] == ["kpi_card", "table"]
+    assert result.components[1].label == "Purchases by payment method"
+    assert "required_placeholders" in gateway.complete_json.await_args.args[0][0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_no_chart_or_zero_card_for_empty_report():
+    application, _, _ = service([{"action": "financial_report", "dimension": "category"},
+        {"answer": "No matching recorded expenses.", "components": [{"type": "kpi_card", "metric_ref": "total"}]}])
+    application.registry.execute = AsyncMock(return_value=ReportResult(spec=ReportSpec(dimension="category"),
+        rows=[], total=0, first_record=None, last_record=None, unit="INR_paise"))
+    result = await application.answer(UUID(int=1), ConversationRequest(text="Show my spending by category"))
+    assert result.components == [] and result.presentation is None
+    assert result.narration_status == "generated"
+
+
+@pytest.mark.parametrize("values,expected", [
+    ([100, 100], {"total": "₹2"}),
+    ([100, -50], {"total": "₹0.50", "top_group": "Food", "top_value": "₹1"}),
+    ([-100], {"total": "₹-1"}),
+])
+def test_takeaway_avoids_false_ranks_and_misleading_shares(values, expected):
+    from app.services.conversation import report_fields
+    report = ReportResult(spec=ReportSpec(dimension="category"),
+        rows=[ReportRow(label=label, value=value) for label, value in zip(["food", "travel"], values)],
+        total=sum(values), first_record="2026-03-03", last_record="2026-03-16", unit="INR_paise")
+    assert report_fields(report) == expected

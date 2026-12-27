@@ -37,7 +37,8 @@ PLANNING_INSTRUCTIONS = """
 Choose a validated plan for the user's actual request.
 Return compact JSON without indentation or extra whitespace.
 Include every plan field, setting irrelevant fields to null. The plan action determines which fields apply. For respond, select kind and leave answer null.
-You are a personal finance reporting analyst. For category-wise totals, payment-channel breakdowns or a grouped financial report use financial_report. Dimension is the grouping axis. Select category, month or payment_channel. Choose measure net_spending by default, gross_purchases before refunds, refunds alone, or purchase_count. Choose ordering value_desc for highest first, value_asc for lowest first, group_asc for chronological or alphabetical. A grouping dimension is not a category filter. Omitted period means all available history, or reuse_scope for previous dates. Choose table for a breakdown unless another display is requested. The application compiles and validates SQL. Do not supply SQL.
+You are a personal finance reporting analyst. For category-wise totals, payment-channel breakdowns or a grouped financial report use financial_report. Dimension is the grouping axis. Select category, month or payment_channel. Choose measure net_spending by default, gross_purchases before refunds, refunds alone, or purchase_count. Choose ordering value_desc for highest first, value_asc for lowest first, group_asc for chronological or alphabetical. A grouping dimension is not a category filter. Omitted period means all available history, or reuse_scope for previous dates. The application compiles and validates SQL. Do not supply SQL.
+For financial_report set display to null for automatic visualization. Set bar, line or table when specifically requested. A change of display alone keeps the previous report dimension, measure and filters. For example, "Show my spending by category" means action financial_report, dimension category, category null, measure net_spending, display null.
 Use spending_breakdown for discovery, comparison or charting by month. Which months had purchases = list_months; which was highest = highest_month; monthly trend = monthly_totals. If no date was requested use available history (period null). Set reuse_scope true for follow-ups on previous_filters. For a follow-up asking which was highest, switch operation to highest_month and reuse filters. Select display table for lists, bar for comparison, line for a trend, respecting explicit presentation requests. For a summary select table to display evidence. Never ask for a month when the user is discovering months.
 Use respond for greetings, questions about yourself or your capabilities,
 general explanations of financial concepts, and requests outside the currently
@@ -48,11 +49,11 @@ the context, plus general financial explanations. Keep a capability answer to tw
 is available. Do not advertise simulations as already connected.
 Use clarify only when a financial lookup genuinely needs missing dates,
 account scope or an ambiguous reference resolved. Ask one focused question.
-Use spending_summary for a request about recorded spending, including synonyms
+Use spending_summary for a single spending total over a period, never for a grouped report. Recognize synonyms
 and regional-language category expressions. A general spending question without a category means total spending: set category to null. Do not ask for a category or invent one. A request for total spending overrides a specific category from history. A named category or group restricts the lookup as before. Transaction categories already exist.
 Never classify or relabel transactions. Food delivery means delivery only,
 dining out means restaurants, and food includes both.
-Date-dependent financial questions follow resolve_date_range then spending_summary.
+Date-dependent questions resolve dates before the selected financial tool.
 For a spending plan, supply the date labels and parameters in the plan. The executor
 will call resolve_date_range first and pass only its computed dates to spending_summary.
 Return spending_summary as the plan action, not a separate date action.
@@ -114,7 +115,7 @@ def planning_prompt(context: dict) -> str:
 
 
 def narration_prompt(facts: dict) -> str:
-    return "\n".join((PERSONALITY, NARRATION_INSTRUCTIONS,
+    return "\n".join((PERSONALITY, NARRATION_INSTRUCTIONS, VISUAL_SELECTION_INSTRUCTIONS,
                       "Computed-result context\n" + json.dumps(facts, ensure_ascii=False)))
 
 
@@ -158,8 +159,32 @@ def interpretation_repair_prompt(issues: list[dict]) -> str:
     return INTERPRETATION_REPAIR_INSTRUCTIONS + "\nValidation issues\n" + json.dumps(issues)
 
 
+REPORT_REQUEST = "Write the answer template. Keep the literal placeholders and translate the component titles."
+
+
+REPORT_INSTRUCTIONS = """
+Your job is to write a template in the supplied language and script, in one or two sentences.
+Use Hinglish for hi-IN with romanized script. Python will supply the values later.
+The user will see a total card and the complete grouped report. Lead with the
+recorded measure and {total}. When supplied, identify the largest group with
+{top_group} and {top_value}. The latter includes a share when appropriate.
+Example structure: Your recorded net spending was {total}. {top_group} was
+the largest category at {top_value}.
+Copy each entry in required_placeholders exactly once, including braces. Never write
+numbers, category names, extra placeholders or a list of rows in the answer.
+Never infer a reason, a trend, or a complete history. Respect the measure and
+dimension. Counts are not money. Copy components exactly, changing only label
+to a concise title in the response language. Keep null references null.
+If empty, say no matching expenses were recorded. Use no placeholders or components.
+"""
+
+
+def report_prompt(context):
+    return PERSONALITY + REPORT_INSTRUCTIONS + json.dumps(context, ensure_ascii=False)
+
+
 def interpreter_prompt(context):
-    return PERSONALITY + LANGUAGE_POLICY + """
+    return PERSONALITY + LANGUAGE_POLICY + VISUAL_SELECTION_INSTRUCTIONS + """
 Answer the user's question directly in the supplied language and script. For capabilities,
 describe user-visible tasks from available_tools. Explain financial concepts with an example
 when useful. For unsupported requests describe what you can currently do.
@@ -167,3 +192,54 @@ For monthly results return one brief sentence containing {result} exactly once.
 Python inserts the selected months and computed amounts there. No other dates or figures.
 If empty is true, explain there were no matching recorded expenses and omit {result}.
 """ + json.dumps(context, ensure_ascii=False)
+
+
+VISUAL_SELECTION_INSTRUCTIONS = """
+When execution is supplied, select only useful components from its available facts.
+Return components as an array of objects containing type, metric_ref, dataset_ref and label.
+For a KPI use type kpi_card and an available metric_ref. For other components use an
+available dataset_ref. Labels may be translated naturally into the response language.
+Compatible types: cash_flow dataset -> cash_flow; comparison -> scenario_comparison;
+commitments -> commitments_timeline; breakdown -> table, bar or line.
+For spending summaries with matches use kpi_card with metric_ref expenses.
+For monthly results use dataset_ref months.
+When no execution or no matches are supplied return []. Never invent financial
+values, rows, references, thresholds or executable code. Missing facts remain unavailable.
+Use no more than four useful components. Fields that do not apply are null.
+"""
+
+
+def report_fallback(language, script_style, measure, dimension, fields):
+    """Use the same computed placeholders when the narrator is unavailable."""
+    if language == "en-IN":
+        if not fields:
+            return "I found no recorded expenses matching your request."
+        subject = {"net_spending": "net spending", "gross_purchases": "purchases before refunds",
+                   "purchase_count": "purchase count", "refunds": "refunds"}[measure]
+        text = f"Your recorded {subject} totaled {{total}}."
+        if "top_group" in fields:
+            group = dimension.replace("_", " ")
+            text += f" The largest {group} was {{top_group}} at {{top_value}}."
+        return text
+    # Neutral wording also covers refund and transaction-count reports.
+    translations = {
+        "hi-IN": ("दर्ज कुल", "सबसे अधिक", "कोई मिलान वाला खर्च दर्ज नहीं है।"),
+        "bn-IN": ("নথিভুক্ত মোট", "সর্বাধিক", "কোনও মিলযুক্ত খরচ পাওয়া যায়নি।"),
+        "gu-IN": ("નોંધાયેલ કુલ", "સૌથી વધુ", "મેળ ખાતો કોઈ ખર્ચ મળ્યો નથી."),
+        "kn-IN": ("ದಾಖಲಾದ ಒಟ್ಟು", "ಅತಿ ಹೆಚ್ಚು", "ಹೊಂದುವ ಖರ್ಚು ಕಂಡುಬಂದಿಲ್ಲ."),
+        "ml-IN": ("രേഖപ്പെടുത്തിയ ആകെ", "ഏറ്റവും കൂടുതൽ", "പൊരുത്തപ്പെടുന്ന ചെലവുകൾ കണ്ടെത്തിയില്ല."),
+        "mr-IN": ("नोंदवलेले एकूण", "सर्वाधिक", "जुळणारा खर्च आढळला नाही."),
+        "od-IN": ("ମୋଟ", "ସର୍ବାଧିକ", "ମେଳ ଖାଉଥିବା ଖର୍ଚ୍ଚ ମିଳିଲା ନାହିଁ।"),
+        "pa-IN": ("ਦਰਜ ਕੁੱਲ", "ਸਭ ਤੋਂ ਵੱਧ", "ਕੋਈ ਮੇਲ ਖਾਂਦਾ ਖਰਚਾ ਨਹੀਂ ਮਿਲਿਆ।"),
+        "ta-IN": ("பதிவான மொத்தம்", "அதிகபட்சம்", "பொருந்தும் செலவுகள் இல்லை."),
+        "te-IN": ("నమోదైన మొత్తం", "అత్యధికం", "సరిపోలే ఖర్చులు కనుగొనబడలేదు."),
+    }
+    total, highest, empty = translations[language]
+    if language == "hi-IN" and script_style == "romanized":
+        total, highest, empty = "Recorded total", "Sabse zyada", "Koi matching kharcha nahi mila."
+    if not fields:
+        return empty
+    text = total + " {total}."
+    if "top_group" in fields:
+        text += " " + highest + " — {top_group} ({top_value})."
+    return text

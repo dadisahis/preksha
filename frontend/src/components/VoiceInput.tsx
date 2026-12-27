@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircularProgress, IconButton, Tooltip } from '@mui/material';
 import StopRoundedIcon from '@mui/icons-material/StopRounded';
-import MicOutlinedIcon from '@mui/icons-material/MicOutlined';
+import MicRoundedIcon from '@mui/icons-material/MicRounded';
 
 interface Props {
   disabled: boolean;
@@ -103,11 +103,12 @@ export function VoiceInput({ disabled, language, scriptStyle, onTranscript, onBu
   return <Tooltip title={label}>
     <span>
       <IconButton type="button" aria-label={label} aria-pressed={phase === 'recording'}
-        color={phase === 'recording' ? 'error' : 'default'}
+        sx={{ width:32, height:32, p:0, bgcolor:'secondary.light', color:'text.primary',
+          '&:hover':{bgcolor:'secondary.main'}, ...(phase==='recording'?{bgcolor:'error.light',color:'error.main'}:{}) }}
         disabled={disabled || phase === 'requesting' || phase === 'transcribing'}
         onClick={() => phase === 'recording' ? recorder.current?.stop() : void start()}>
-        {phase === 'requesting' || phase === 'transcribing' ? <CircularProgress size={22} />
-          : phase === 'recording' ? <StopRoundedIcon /> : <MicOutlinedIcon />}
+        {phase === 'requesting' || phase === 'transcribing' ? <CircularProgress size={17} />
+          : phase === 'recording' ? <StopRoundedIcon sx={{fontSize:17}} /> : <MicRoundedIcon sx={{fontSize:17}} />}
       </IconButton>
     </span>
   </Tooltip>;

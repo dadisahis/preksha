@@ -19,7 +19,38 @@ export interface MonthlyScope {
   start_date: string | null;
   end_date: string | null;
 }
+export interface FinancialMetric {
+  label: string;
+  unit: 'INR_paise' | 'percent' | 'days' | 'date' | 'count';
+  value: number | string | null;
+  unavailable_reason: string | null;
+  basis: 'observed' | 'projected' | 'hypothetical';
+  tone: 'neutral' | 'positive' | 'warning';
+}
+export interface FinancialDataset {
+  kind: 'cash_flow' | 'comparison' | 'commitments' | 'breakdown';
+  label: string;
+  unit: 'INR_paise' | 'count';
+  points: { date: string; balance_paise: number; alternative_paise: number | null }[];
+  events: { date: string; amount_paise: number; description: string;
+    direction: 'income' | 'expense'; status: 'confirmed' | 'anticipated' }[];
+  rows: { label: string; value: number }[];
+}
+export interface FinancialComponent {
+  type: 'kpi_card' | 'cash_flow' | 'scenario_comparison' | 'commitments_timeline' | 'table' | 'bar' | 'line';
+  metric_ref: string | null;
+  dataset_ref: string | null;
+  label: string | null;
+}
+export interface ExecutionResult {
+  context: { reference_date: string; start_date: string | null; end_date: string | null;
+    basis: 'observed' | 'projected' | 'hypothetical'; currency: string; assumptions: string[] };
+  metrics: Record<string, FinancialMetric>;
+  datasets: Record<string, FinancialDataset>;
+}
 export interface ConversationResponse {
+  execution?: ExecutionResult | null;
+  components?: FinancialComponent[];
   scope?: MonthlyScope | null;
   report?: { spec: { dimension: string; measure: string }; rows: { label: string; value: number }[];
     total: number; unit: 'INR_paise' | 'count'; first_record: string | null; last_record: string | null } | null;

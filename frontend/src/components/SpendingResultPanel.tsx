@@ -1,3 +1,4 @@
+import { ExecutionAssets } from '@/components/ExecutionAssets';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
 import {
@@ -19,6 +20,8 @@ export function SpendingResultPanel({ response, pending = false }: {
     <Typography variant="h3" mb={2}>Spending details</Typography>
     <Typography>Checking recorded spending for the requested period...</Typography>
   </CardContent></Card>;
+  if (response?.execution) return <ExecutionAssets execution={response.execution}
+    components={response.components ?? []} language={response.language} />;
   if (response?.report) {
     const report = response.report;
     const dimension = report.spec.dimension.replaceAll('_', ' ');

@@ -3,8 +3,9 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, OnErrorOmit, RootModel, model_validator
 
+from app.schemas.visualization import ExecutionResult, ComponentSelection
 from app.tools.report import ReportSpec, ReportResult, Dimension, Measure, Ordering
 from app.tools.breakdown import MonthlyScope, Breakdown
 from app.categories import SpendingCategory, SpendingGroup
@@ -94,6 +95,7 @@ class Presentation(BaseModel):
 
 
 class InterpreterReply(BaseModel):
+    components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     answer: str = Field(min_length=1, max_length=2000)
 
 
@@ -159,6 +161,7 @@ class ConversationPlan(BaseModel):
 
 
 class Narration(BaseModel):
+    components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     model_config = ConfigDict(extra="forbid")
     template: str = Field(min_length=1, max_length=1500)
 
@@ -169,6 +172,8 @@ class ConversationResponse(BaseModel):
     answer: str
     reference_date: date
     language: Language
+    execution: ExecutionResult | None = None
+    components: list[ComponentSelection] = Field(default_factory=list)
     spending: SpendingSummary | None = None
     report: ReportResult | None = None
     monthly: Breakdown | None = None

@@ -15,6 +15,7 @@ from app.api.conversation import conversation_service
 from app.providers.sarvam import StructuredResponseError
 from app.services.conversation import ConversationService
 from app.tools.registry import ToolRegistry
+from app.tools.report import ReportTool
 from app.tools.breakdown import SpendingBreakdownTool
 from app.tools.spending import SpendingSummaryTool
 from app.tools.dates import ResolveDateRangeTool
@@ -47,10 +48,30 @@ def test_conversation_http_tool_postgres():
                         await seed(session)
                     gateway = SimpleNamespace(complete_json=AsyncMock())
                     application = ConversationService(gateway,
-                        ToolRegistry([SpendingBreakdownTool(factory), ResolveDateRangeTool(), SpendingSummaryTool(factory)]), factory)
+                        ToolRegistry([ReportTool(factory), SpendingBreakdownTool(factory),
+                                      ResolveDateRangeTool(), SpendingSummaryTool(factory)]), factory)
                     app.dependency_overrides[conversation_service] = lambda: application
                     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
                                                  base_url="http://test") as client:
+                        # The chart must survive a provider outage after the report query.
+                        other_user = json.loads(DATASET.read_text())["users"][0]["id"]
+                        gateway.complete_json.side_effect = [
+                            envelope(dict(action="financial_report", dimension="category")),
+                            TimeoutError(),
+                        ]
+                        response = await client.post(f"/api/users/{other_user}/conversation-turns",
+                            json={"text": "Show my spending by category"})
+                        assert response.status_code == 200, response.text
+                        body = response.json()
+                        assert body["narration_status"] == "fallback"
+                        assert "64%" in body["answer"]
+                        assert [c["type"] for c in body["components"]] == ["kpi_card", "bar"]
+                        assert body["execution"]["metrics"]["total"]["value"] == 1250000
+                        assert body["execution"]["datasets"]["breakdown"]["rows"] == [
+                            {"label": "education", "value": 800000},
+                            {"label": "discretionary", "value": 400000},
+                            {"label": "loan_interest", "value": 50000},
+                        ]
                         for category, expected in (("groceries", 155000), ("food_delivery", 130000)):
                             gateway.complete_json.side_effect = [
                                 envelope(dict(action="spending_summary", category=category, period="last_month",
@@ -128,6 +149,8 @@ def test_conversation_http_tool_postgres():
                             assert [row["month"] for row in rows] == (
                                 ["2026-03-01","2026-04-01"] if expected_op == "list_months" else ["2026-03-01"])
                             assert body["presentation"]["dataset"] == "months"
+                            assert body["components"][0]["dataset_ref"] == "months"
+                            assert body["components"][0]["type"] == body["presentation"]["type"]
                             question = "Which was highest?"
 
                         gateway.complete_json.side_effect = StructuredResponseError("malformed provider output")

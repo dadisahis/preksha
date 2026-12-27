@@ -18,12 +18,12 @@ import {
   useTheme,
 } from '@mui/material';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
+import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
@@ -43,9 +43,9 @@ const SIDEBAR_COLLAPSED_WIDTH = 72;
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/', icon: HomeRoundedIcon },
-  { label: 'Ask Preksha', path: '/ask', icon: AutoAwesomeOutlinedIcon, sparkle: true },
+  { label: 'Ask Preksha', path: '/ask', icon: AutoAwesomeRoundedIcon, sparkle: true },
   { label: 'Explore', path: '/explore', icon: ExploreOutlinedIcon },
-  { label: 'Profile', path: '/profile', icon: PersonOutlineRoundedIcon },
+  { label: 'Profile', path: '/profile', icon: PersonRoundedIcon },
 ];
 
 interface AppShellProps {
@@ -54,6 +54,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
+  const isAsk = location.pathname === '/ask';
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -166,7 +167,7 @@ export function AppShell({ children }: AppShellProps) {
               size="small"
               startIcon={<AddRoundedIcon sx={{ fontSize: 16 }} />}
               onClick={handleNewChat}
-              sx={{ px: 1.5, py: 0.5, fontSize: '0.78rem', minWidth: 'auto' }}
+              sx={{ px:1.25, py:0.25, minHeight:26, borderRadius:999, fontSize:'0.72rem', minWidth:'auto', '& .MuiButton-startIcon':{mr:0.5} }}
             >
               New
             </Button>
@@ -224,7 +225,7 @@ export function AppShell({ children }: AppShellProps) {
             >
               <Icon
                 sx={{
-                  fontSize: 19,
+                  fontSize: 17,
                   color: active
                     ? prekshaColors.inkBlack
                     : item.sparkle
@@ -346,7 +347,7 @@ export function AppShell({ children }: AppShellProps) {
                 '&:hover': { borderColor: prekshaColors.dustyMauve },
               }}
             >
-              <LanguageRoundedIcon sx={{ fontSize: 18, color: prekshaColors.warmGrey }} />
+              <PublicRoundedIcon sx={{ fontSize: 18, color: prekshaColors.warmGrey }} />
             </IconButton>
           </Tooltip>
         ) : (
@@ -368,7 +369,7 @@ export function AppShell({ children }: AppShellProps) {
               '&:hover': { borderColor: prekshaColors.dustyMauve },
             }}
           >
-            <LanguageRoundedIcon sx={{ fontSize: 16, color: prekshaColors.warmGrey }} />
+            <PublicRoundedIcon sx={{ fontSize: 16, color: prekshaColors.warmGrey }} />
             <Typography
               variant="caption"
               sx={{ flex: 1, textAlign: 'left', fontWeight: 500, color: prekshaColors.inkBlack }}
@@ -518,7 +519,7 @@ export function AppShell({ children }: AppShellProps) {
     <Box
       sx={{
         display: 'flex',
-        height: { xs: 'auto', md: '100vh' },
+        height: isAsk ? '100dvh' : { xs: 'auto', md: '100vh' },
         minHeight: '100vh',
         overflow: { xs: 'visible', md: 'hidden' },
       }}
@@ -556,8 +557,8 @@ export function AppShell({ children }: AppShellProps) {
         sx={{
           flex: 1,
           minWidth: 0,
-          height: { xs: 'auto', md: '100vh' },
-          overflowY: { xs: 'visible', md: 'auto' },
+          height: isAsk ? '100dvh' : { xs: 'auto', md: '100vh' },
+          overflowY: isAsk ? 'hidden' : { xs: 'visible', md: 'auto' },
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -588,17 +589,20 @@ export function AppShell({ children }: AppShellProps) {
           component="main"
           sx={{
             flex: 1,
+            minHeight: isAsk ? 0 : undefined,
+            display: isAsk ? 'flex' : undefined,
+            flexDirection: isAsk ? 'column' : undefined,
             width: '100%',
-            maxWidth: { xs: '100%', md: location.pathname === '/ask' ? '100%' : '80%' },
+            maxWidth: { xs: '100%', md: '80%' },
             mx: 'auto',
             px: { xs: 2, md: 2 },
-            py: { xs: 2, md: 3.5 },
+            py: isAsk ? 0 : { xs: 2, md: 3.5 },
           }}
         >
           {children}
         </Box>
 
-        {!isMobile && (
+        {!isMobile && location.pathname !== '/ask' && (
           <Box component="footer" sx={{ py: 2, mt: 1 }}>
             <Box sx={{ width: '100%', maxWidth: '80%', mx: 'auto', px: 2 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center">

@@ -26,7 +26,7 @@ Each turn scores three stages independently.
 
 - Plan checks compare requested action, measure, dimension, filters, date semantics or intent fields.
 - Execution checks compare tool names and order.
-- Answer checks compare structured financial results, visible amounts, language/script, presentation metadata and reconciliation.
+- Answer checks compare structured financial results, visible amounts, language/script, presentation metadata and reconciliation. Both category cases require a total card and bar chart. The saved baseline predates these checks and the change from a default table to a bar chart.
 
 Plan checks intentionally require the specified semantic labels. A numerically correct custom date range can still fail a calendar-label check. This identifies model-owned date arithmetic that bypasses the intended symbolic date contract.
 
