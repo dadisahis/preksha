@@ -131,3 +131,22 @@ async def test_truncated_output_is_rejected_even_if_it_looks_like_json():
         SimpleNamespace(finish_reason="length", message=SimpleNamespace(content='{}'))])
     with pytest.raises(StructuredResponseError, match="truncated"):
         await SarvamGateway(client).complete_json([], {})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("task,effort,limit", [
+    ("extraction", "medium", 3072),
+    ("planning", "high", 8192),
+    ("narration", "medium", 4096),
+    ("interpreter", "low", 2048),
+])
+async def test_inference_budget_follows_task_not_schema(task, effort, limit):
+    client = fake_client()
+    client.chat.completions.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="{}"))])
+    await SarvamGateway(client).complete_json([], {"title": "InterpreterReply"}, task=task)
+    params = client.chat.completions.await_args.kwargs
+    assert (params["reasoning_effort"], params["max_tokens"]) == (effort, limit)
+    assert params["temperature"] == 0
+    assert params["response_format"]["json_schema"]["strict"]
+    assert params["request_options"]["max_retries"] == 0

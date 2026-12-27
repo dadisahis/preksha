@@ -9,6 +9,71 @@
   },
   "cases": [
     {
+      "id": "monthly-spending-series",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Show monthly spending",
+          "plan": {"dimension": "month", "period": null, "requires_date_clarification": false},
+          "tools": ["resolve_date_range", "financial_report", "render_visualization"],
+          "checks": {
+            "scope.start_date": "2026-01-01",
+            "scope.end_date": "2026-04-01",
+            "report.spec.dimension": "month",
+            "report.rows.*.label": ["2026-02", "2026-03"],
+            "report.rows.*.value": [10000, 2183000],
+            "presentation.type": "line"
+          },
+          "reconcile": true,
+          "amount": 2193000
+        }
+      ]
+    },
+    {
+      "id": "two-groupings",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Show monthly spending broken down by category",
+          "plan": {"action": "clarify", "requires_date_clarification": false},
+          "tools": [],
+          "checks": {"status": "clarification", "language": "en-IN"}
+        }
+      ]
+    },
+    {
+      "id": "auto-english-correction",
+      "split": "regression",
+      "fallback_language": "hi-IN",
+      "turns": [
+        {
+          "text": "I askked for a month",
+          "plan": {"action": "clarify", "requires_date_clarification": true},
+          "tools": [],
+          "checks": {"language": "en-IN", "status": "clarification"}
+        }
+      ]
+    },
+    {
+      "id": "category-explicit-period",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Show my spending by category for the last month",
+          "plan": {"action": "financial_report", "dimension": "category", "period": "last_month"},
+          "tools": ["resolve_date_range", "financial_report", "render_visualization"],
+          "checks": {
+            "scope.start_date": "2026-03-01",
+            "scope.end_date": "2026-03-31",
+            "report.total": 2183000,
+            "report.spec.dimension": "category"
+          },
+          "reconcile": true,
+          "amount": 2183000
+        }
+      ]
+    },
+    {
       "id": "category-typo",
       "split": "regression",
       "turns": [
@@ -19,15 +84,19 @@
             "dimension": "category"
           },
           "tools": [
-            "financial_report"
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
           ],
           "checks": {
+            "scope.start_date": "2026-01-01",
+            "scope.end_date": "2026-04-01",
             "report.total": 2193000,
             "report.spec.measure": "net_spending",
             "presentation.dataset": "report",
             "presentation.type": "bar",
-            "components.*.type": ["kpi_card", "bar"],
-            "components.*.dataset_ref": [null, "breakdown"],
+            "components.*.type": ["bar"],
+            "components.*.dataset_ref": ["breakdown"],
             "execution.metrics.total.value": 2193000
           },
           "reconcile": true,
@@ -72,7 +141,9 @@
             "operation": "list_months"
           },
           "tools": [
-            "spending_breakdown"
+            "resolve_date_range",
+            "spending_breakdown",
+            "render_visualization"
           ],
           "checks": {
             "monthly.rows.*.month": [
@@ -88,7 +159,9 @@
             "operation": "highest_month"
           },
           "tools": [
-            "spending_breakdown"
+            "resolve_date_range",
+            "spending_breakdown",
+            "render_visualization"
           ],
           "checks": {
             "monthly.rows.*.month": [
@@ -210,14 +283,441 @@
             "dimension": "category"
           },
           "tools": [
-            "financial_report"
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
           ],
           "checks": {
             "report.total": 2193000,
             "report.spec.measure": "net_spending",
-            "components.*.type": ["kpi_card", "bar"]
+            "components.*.type": ["bar"]
           },
           "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "multilingual-views",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Show my spending by category as a pie chart",
+          "plan": {
+            "action": "financial_report",
+            "display": "pie",
+            "dimension": "category"
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "language": "en-IN",
+            "report.total": 2193000,
+            "components.*.type": [
+              "pie"
+            ],
+            "presentation.type": "pie"
+          },
+          "reconcile": true
+        },
+        {
+          "text": "इसे डोनट चार्ट में दिखाओ",
+          "plan": {
+            "action": "change_visualization",
+            "display": "donut"
+          },
+          "tools": ["render_visualization"],
+          "checks": {
+            "language": "hi-IN",
+            "report.total": 2193000,
+            "components.*.type": [
+              "donut"
+            ],
+            "presentation.type": "donut"
+          },
+          "reconcile": true
+        },
+        {
+          "text": "இதை அட்டவணையாகக் காட்டு",
+          "plan": {
+            "action": "change_visualization",
+            "display": "table"
+          },
+          "tools": ["render_visualization"],
+          "checks": {
+            "language": "ta-IN",
+            "report.total": 2193000,
+            "components.*.type": [
+              "table"
+            ],
+            "presentation.type": "table"
+          },
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "chart-routing",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Show my spending by category",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "category"
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "report.total": 2193000,
+            "presentation.type": "bar",
+            "components.*.type": [
+              "bar"
+            ]
+          }
+        },
+        {
+          "text": "give me pie chart?",
+          "plan": {
+            "action": "change_visualization",
+            "display": "pie"
+          },
+          "tools": [
+            "render_visualization"
+          ],
+          "checks": {
+            "report.total": 2193000,
+            "presentation.type": "pie",
+            "components.*.type": [
+              "pie"
+            ]
+          }
+        },
+        {
+          "text": "piechart?",
+          "plan": {
+            "action": "change_visualization",
+            "display": "pie"
+          },
+          "tools": [
+            "render_visualization"
+          ],
+          "checks": {
+            "report.total": 2193000,
+            "presentation.type": "pie",
+            "components.*.type": [
+              "pie"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "payment-method",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Split spending by payment method",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "payment_channel",
+            "date_mention": null,
+            "period": null
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 2193000,
+            "scope.start_date": "2026-01-01",
+            "scope.end_date": "2026-04-01",
+            "report.spec.dimension": "payment_channel",
+            "report.rows.*.label": [
+              "neft",
+              "upi",
+              "card",
+              "unspecified"
+            ],
+            "report.rows.*.value": [
+              1100000,
+              693000,
+              390000,
+              10000
+            ]
+          },
+          "amount": 2193000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "upi-category",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Break down my March 2026 UPI spending by category.",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "category",
+            "payment_channel": "upi",
+            "period": "calendar_month",
+            "month": 3
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 693000,
+            "report.spec.payment_channel": "upi",
+            "report.spec.dimension": "category",
+            "scope.start_date": "2026-03-01",
+            "scope.end_date": "2026-03-31"
+          },
+          "amount": 693000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "income-and-savings",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What was my total income last month?",
+          "plan": {
+            "action": "financial_report",
+            "measure": "income",
+            "period": "last_month"
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 7000000,
+            "report.spec.measure": "income",
+            "report.spec.dimension": "total"
+          },
+          "amount": 7000000,
+          "reconcile": true
+        },
+        {
+          "text": "And how much did I save over that same period?",
+          "plan": {
+            "action": "financial_report",
+            "measure": "savings",
+            "reuse_scope": true
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 4817000,
+            "scope.start_date": "2026-03-01",
+            "scope.end_date": "2026-03-31",
+            "report.spec.measure": "savings"
+          },
+          "amount": 4817000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "refund-total",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "How much was refunded across all my purchases in March 2026?",
+          "plan": {
+            "action": "financial_report",
+            "measure": "refunds"
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 25000,
+            "report.spec.measure": "refunds",
+            "report.spec.dimension": "total"
+          },
+          "amount": 25000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "single-day",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What did I spend on cabs on 8 March 2026?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "cabs",
+            "period": "custom"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "status": "answered",
+            "scope.start_date": "2026-03-08",
+            "scope.end_date": "2026-03-08",
+            "spending.transaction_count": 2,
+            "spending.net_spent_paise": 40000
+          },
+          "amount": 40000
+        }
+      ]
+    },
+    {
+      "id": "empty-period",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "How much did I spend on rent in January 2026?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "rent",
+            "period": "calendar_month",
+            "month": 1
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "status": "no_data",
+            "confidence.level": "insufficient",
+            "spending.transaction_count": 0,
+            "scope.start_date": "2026-01-01",
+            "scope.end_date": "2026-01-31"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hindi-channel-pill",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "पिछले महीने किराने पर कितना खर्च हुआ?",
+          "plan": {
+            "action": "spending_summary",
+            "category": "groceries",
+            "period": "last_month"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "status": "answered",
+            "language": "hi-IN",
+            "script_style": "native",
+            "spending.net_spent_paise": 155000
+          },
+          "amount": 155000
+        },
+        {
+          "text": "भुगतान के तरीके के अनुसार खर्च दिखाओ",
+          "follow_up_key": "channels",
+          "plan": {},
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "stages": [
+            "InterpreterReply"
+          ],
+          "checks": {
+            "status": "answered",
+            "language": "hi-IN",
+            "scope.category": "groceries",
+            "scope.start_date": "2026-03-01",
+            "scope.end_date": "2026-03-31",
+            "report.spec.dimension": "payment_channel",
+            "report.total": 155000
+          },
+          "amount": 155000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "quarterly-series",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Group my spending by quarter for 2026.",
+          "plan": {
+            "action": "financial_report",
+            "dimension": "quarter",
+            "period": "calendar_year",
+            "year": 2026
+          },
+          "tools": [
+            "resolve_date_range",
+            "financial_report",
+            "render_visualization"
+          ],
+          "checks": {
+            "status": "answered",
+            "report.total": 2193000,
+            "report.spec.dimension": "quarter",
+            "report.rows.*.label": [
+              "2026-Q1"
+            ],
+            "scope.start_date": "2026-01-01",
+            "scope.end_date": "2026-12-31"
+          },
+          "amount": 2193000,
+          "reconcile": true
+        }
+      ]
+    },
+    {
+      "id": "malayalam-spending",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "കഴിഞ്ഞ മാസം ഞാൻ ആകെ എത്ര ചെലവഴിച്ചു?",
+          "plan": {
+            "action": "spending_summary",
+            "period": "last_month"
+          },
+          "tools": [
+            "resolve_date_range",
+            "spending_summary"
+          ],
+          "checks": {
+            "status": "answered",
+            "language": "ml-IN",
+            "script_style": "native",
+            "spending.net_spent_paise": 2183000
+          },
+          "amount": 2183000
         }
       ]
     }

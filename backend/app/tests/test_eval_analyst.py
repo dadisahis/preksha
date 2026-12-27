@@ -35,3 +35,46 @@ def test_missing_response_and_nonreconciling_rows_fail():
     assert any(item["check"] == "groups reconcile" for item in failures["answer"])
     assert evaluate(turn, {}, [], {})["answer"]
     assert lookup({"rows":[{"month":"2026-03"}]}, ["rows","*","month"]) == ["2026-03"]
+
+
+@pytest.mark.asyncio
+async def test_call_limit_includes_retries_across_turns():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from scripts.eval_analyst import TraceGateway
+
+    provider = SimpleNamespace(complete_json=AsyncMock(side_effect=[TimeoutError(), {}]))
+    gateway = TraceGateway(provider, max_calls=2)
+    with pytest.raises(TimeoutError):
+        await gateway.complete_json([], {"title": "TurnExtraction"})
+    await gateway.complete_json([], {"title": "TurnExtraction"})
+    gateway.calls.clear()
+    with pytest.raises(RuntimeError, match="budget exhausted"):
+        await gateway.complete_json([], {"title": "ConversationPlan"})
+    assert provider.complete_json.await_count == gateway.total_calls == 2
+
+
+def test_pill_grader_rejects_unnecessary_planning():
+    turn = {"plan": {}, "tools": [], "checks": {}, "stages": ["InterpreterReply"]}
+    response = {"answer": "Recorded expenses"}
+    assert not any(evaluate(turn, {}, [], response, ["InterpreterReply"]).values())
+    result = evaluate(turn, {}, [], response, ["ConversationPlan", "InterpreterReply"])
+    assert result["execution"][0]["check"] == "model stages"
+
+
+def test_eval_suite_ids_and_fixtures():
+    import json
+    from scripts.eval_analyst import SUITE
+    from app.schemas.conversation import ConversationRequest
+    from app.services.answer_details import suggested_question
+
+    suite = json.loads(SUITE.read_text(encoding="utf8"))
+    ids = set()
+    for case in suite["cases"]:
+        assert case["id"] not in ids
+        ids.add(case["id"])
+        for turn in case["turns"]:
+            request = ConversationRequest(text=turn["text"], follow_up_key=turn.get("follow_up_key"))
+            if request.follow_up_key:
+                assert suggested_question(request.text)[0] == request.follow_up_key
+            assert {"tools", "plan", "checks"} <= turn.keys()

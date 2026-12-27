@@ -4,10 +4,8 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, model_validator
-from sqlalchemy import Date, cast, func, select
-
-from app.categories import SpendingCategory, SpendingGroup, resolve_categories
-from app.models import Account, LedgerEntry
+from app.categories import SpendingCategory, SpendingGroup
+from app.services.financial_query import FinancialQueryService, ReportRequest
 
 
 class MonthlyScope(BaseModel):
@@ -49,24 +47,15 @@ class SpendingBreakdownTool:
         self.session_factory = session_factory
 
     async def execute(self, arguments, context):
-        signed = LedgerEntry.amount_paise
-        month = cast(func.date_trunc("month", LedgerEntry.occurred_on), Date)
-        purchases = func.count().filter(signed < 0)
-        query = select(month.label("month"), (-func.sum(signed)).label("net_paise"),
-                       purchases.label("purchases")).join(Account).where(
-            Account.user_id == context.user_id, Account.currency_code == "INR",
-            LedgerEntry.kind == "expense").group_by(month).order_by(month)
-        if arguments.account_ids is not None:
-            query = query.where(Account.id.in_(arguments.account_ids))
-        if arguments.start_date:
-            query = query.where(LedgerEntry.occurred_on.between(arguments.start_date, arguments.end_date))
-        categories = resolve_categories(arguments.category)
-        if categories is not None:
-            query = query.where(LedgerEntry.category.in_(categories))
-        if arguments.operation in ("list_months", "highest_month"):
-            query = query.having(purchases > 0)
+        spec = ReportRequest(dimension="month", ordering="group_asc", category=arguments.category,
+                             start_date=arguments.start_date, end_date=arguments.end_date,
+                             account_ids=arguments.account_ids)
         async with self.session_factory() as session:
-            rows = [MonthRow(**row) for row in (await session.execute(query)).mappings()]
+            records = await FinancialQueryService(session).execute(
+                spec, context.user_id, monthly_activity=True,
+                purchases_only=arguments.operation in ("list_months", "highest_month"))
+        rows = [MonthRow(month=date.fromisoformat(row.label + "-01"), net_paise=row.value,
+                         purchases=row.purchases) for row in records]
         if rows and arguments.operation == "highest_month":
             highest = max(row.net_paise for row in rows)
             rows = [row for row in rows if row.net_paise == highest]

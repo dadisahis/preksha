@@ -1,10 +1,14 @@
 """Deterministic adapters from existing financial results to displayable facts."""
 from decimal import Decimal
+from typing import get_args
+
+from app.services.financial_query import Granularity
 
 from app.schemas.visualization import (
     ComponentSelection, ExecutionContext, ExecutionResult, Metric, Dataset, DailyPoint,
     CommitmentPoint, GroupPoint, validate_selections,
 )
+from app.visualizations.registry import CIRCULAR, ShareParams, supports_shares
 from app.schemas.spending import SpendingSummary
 from app.tools.breakdown import Breakdown
 from app.tools.report import ReportResult
@@ -12,7 +16,7 @@ from app.tools.report import ReportResult
 
 def spending_components(result: SpendingSummary | ReportResult | Breakdown,
                         execution: ExecutionResult, display: str | None,
-                        suggestions: list[ComponentSelection]) -> list[ComponentSelection]:
+                        suggestions: list[ComponentSelection], params: ShareParams | None = None) -> list[ComponentSelection]:
     """Plan and data determine the primary visual even if narration fails."""
     if isinstance(result, SpendingSummary):
         if not result.transaction_count:
@@ -25,10 +29,9 @@ def spending_components(result: SpendingSummary | ReportResult | Breakdown,
         return []
     components = []
     if isinstance(result, ReportResult):
-        components.append(ComponentSelection(type="kpi_card", metric_ref="total"))
         dataset = "breakdown"
         default = "bar"
-        if result.spec.dimension == "month" and result.spec.ordering == "group_asc":
+        if result.spec.dimension in get_args(Granularity) and result.spec.ordering == "group_asc":
             default = "line"
     else:
         dataset = "months"
@@ -36,7 +39,10 @@ def spending_components(result: SpendingSummary | ReportResult | Breakdown,
     view = display or (default if len(result.rows) > 1 else "table")
     if view == "line" and len(result.rows) == 1:
         view = "table"
-    components.append(ComponentSelection(type=view, dataset_ref=dataset))
+    if view in CIRCULAR and not supports_shares(execution.datasets[dataset].rows):
+        view = "table"
+    options = (params or ShareParams()) if view in CIRCULAR else None
+    components.append(ComponentSelection(type=view, dataset_ref=dataset, params=options))
     return translated_components(components, execution, suggestions)
 
 
@@ -44,12 +50,13 @@ def translated_components(components: list[ComponentSelection], execution: Execu
                           suggestions: list[ComponentSelection]) -> list[ComponentSelection]:
     """Keep translated labels only for the exact same verified fact and display."""
     selected = validate_selections(suggestions, execution)
-    labels = {(item.type, item.metric_ref, item.dataset_ref): item for item in selected}
-    return [labels.get((item.type, item.metric_ref, item.dataset_ref), item) for item in components]
+    labels = {(item.type, item.metric_ref, item.dataset_ref): item.label for item in selected if item.label}
+    return [item.model_copy(update={"label": labels.get(
+        (item.type, item.metric_ref, item.dataset_ref), item.label)}) for item in components]
 
 
-def spending_execution(result, reference_date):
-    context = ExecutionContext(reference_date=reference_date)
+def spending_execution(result, reference_date, *, start=None, end=None):
+    context = ExecutionContext(reference_date=reference_date, start_date=start, end_date=end)
     metrics = {}
     datasets = {}
     if hasattr(result, "net_spent_paise"):
@@ -60,15 +67,17 @@ def spending_execution(result, reference_date):
             "refunds": Metric(label="Refunds", unit="INR_paise", value=result.refunds_paise),
         }
     elif hasattr(result, "total"):
-        context.start_date, context.end_date = result.first_record, result.last_record
-        metrics["total"] = Metric(label=result.spec.measure.replace("_", " ").title(),
+        if start is None:
+            context.start_date, context.end_date = result.first_record, result.last_record
+        metrics["total"] = Metric(label=result.spec.measure.replace("_", " ").capitalize(),
                                  unit=result.unit, value=result.total)
         dimension = result.spec.dimension.replace("_", " ")
-        title = f"{metrics['total'].label} by {dimension}"
-        datasets["breakdown"] = Dataset(kind="breakdown", label=title,
+        title = metrics["total"].label if dimension == "total" else f"{metrics['total'].label} by {dimension}"
+        datasets["breakdown"] = Dataset(kind="breakdown", label=title, granularity=(result.spec.dimension
+            if result.spec.dimension in get_args(Granularity) else None),
             unit=result.unit, rows=[GroupPoint(label=row.label, value=row.value) for row in result.rows])
     else:
-        datasets["months"] = Dataset(kind="breakdown", label="Monthly spending",
+        datasets["months"] = Dataset(kind="breakdown", label="Monthly spending", granularity="month",
             rows=[GroupPoint(label=row.month.isoformat(), value=row.net_paise) for row in result.rows])
     return ExecutionResult(context=context, metrics=metrics, datasets=datasets)
 

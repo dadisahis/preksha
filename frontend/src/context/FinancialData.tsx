@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { PERSONAS, type LanguageCode, type PersonaId, type PersonaProfile } from '@/data/personas';
+import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppSelector } from '@/store';
 import {
   getData, type AccountData, type OverviewData, type TransactionData, type UserData,
 } from '@/api/financial';
 
 const EMAILS: Record<PersonaId, string> = {
-  ramesh: 'ramesh.sharma@example.com',
-  ananya: 'ananya.rao@example.com',
+  ravi: 'ravi.kumar@example.com',
+  meera: 'meera.nair@example.com',
+  asha: 'asha.patil@example.com',
+  harpreet: 'harpreet.kaur@example.com',
 };
 
 interface FinancialData {
@@ -37,9 +40,7 @@ function dateLabel(value: string, options: Intl.DateTimeFormatOptions): string {
 function toPersona(id: PersonaId, user: UserData, overview: OverviewData): PersonaProfile {
   const month = dateLabel(overview.period_start, { month: 'long', year: 'numeric' });
   const languages = user.preferred_languages.map((tag): LanguageCode | null => {
-    if (tag.toLowerCase().startsWith('hi')) return 'HI';
-    if (tag.toLowerCase().startsWith('en')) return 'EN';
-    return null;
+    return LANGUAGE_OPTIONS.find((option) => option.locale === tag && option.scriptStyle === 'native')?.code ?? null;
   }).filter((language): language is LanguageCode => language !== null);
   return {
     ...PERSONAS[id],

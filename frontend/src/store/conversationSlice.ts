@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { PersonaId } from '@/data/personas';
+import type { BreakdownView } from '@/api/visualization.generated';
 import type { ConversationResponse } from '@/api/conversation';
 
 export interface ChatMessage {
@@ -16,6 +17,7 @@ export interface ChatThread {
 }
 
 interface ConversationState {
+  views: Record<string, BreakdownView>;
   messagesByPersona: Record<PersonaId, ChatMessage[]>;
   threadsByPersona: Record<PersonaId, ChatThread[]>;
   activeThreadIdByPersona: Record<PersonaId, string | null>;
@@ -23,10 +25,11 @@ interface ConversationState {
 }
 
 const initialState: ConversationState = {
+  views: {},
   draft: '',
-  messagesByPersona: { ananya: [], ramesh: [] },
-  threadsByPersona: { ananya: [], ramesh: [] },
-  activeThreadIdByPersona: { ananya: null, ramesh: null },
+  messagesByPersona: { ravi: [], meera: [], asha: [], harpreet: [] },
+  threadsByPersona: { ravi: [], meera: [], asha: [], harpreet: [] },
+  activeThreadIdByPersona: { ravi: null, meera: null, asha: null, harpreet: null },
 };
 
 function makeTitle(text: string): string {
@@ -38,6 +41,9 @@ const conversationSlice = createSlice({
   name: 'conversation',
   initialState,
   reducers: {
+    setChartView(state, action: PayloadAction<{ id: string; view: BreakdownView }>) {
+      state.views[action.payload.id] = action.payload.view;
+    },
     setDraft(state, action: PayloadAction<string>) {
       state.draft = action.payload;
     },
@@ -87,6 +93,6 @@ const conversationSlice = createSlice({
   },
 });
 
-export const { setDraft, addMessage, selectThread, resetConversation } =
+export const { setChartView, setDraft, addMessage, selectThread, resetConversation } =
   conversationSlice.actions;
 export default conversationSlice.reducer;

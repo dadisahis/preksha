@@ -74,6 +74,33 @@ def test_pre_tagged_spending_against_postgres():
                     assert total.refunds_paise == sum(
                         row["amount_paise"] for row in expense_rows if row["amount_paise"] > 0)
 
+                    # All dimensions must preserve the same scoped total, even for null labels.
+                    from app.services.financial_query import GROUPS, FinancialQueryService, ReportRequest
+                    queries = FinancialQueryService(session)
+                    interval = dict(start_date="2026-03-01", end_date="2026-03-31")
+                    for dimension in GROUPS:
+                        rows = await queries.execute(ReportRequest(
+                            dimension=dimension, ordering="group_asc", **interval), user_id)
+                        assert sum(row.value for row in rows) == expected_net, dimension
+                    income = sum(r["amount_paise"] for r in fixture["ledger_entries"]
+                                 if r["kind"] == "income" and "2026-03-01" <= r["occurred_on"] <= "2026-03-31")
+                    for measure, expected in {
+                        "savings": income - expected_net, "income": income, "refunds": total.refunds_paise,
+                        "gross_purchases": total.gross_spent_paise,
+                        "purchase_count": sum(row["amount_paise"] < 0 for row in expense_rows),
+                        "transaction_count": sum(r["kind"] in ("income", "expense")
+                            and "2026-03-01" <= r["occurred_on"] <= "2026-03-31" for r in fixture["ledger_entries"]),
+                    }.items():
+                        rows = await queries.execute(ReportRequest(
+                            dimension="month", measure=measure, **interval), user_id)
+                        assert sum(row.value for row in rows) == expected, measure
+                    upi = await queries.execute(ReportRequest(
+                        dimension="category", payment_channel="upi", account_kind="bank", **interval), user_id)
+                    assert sum(r.value for r in upi) == -sum(r["amount_paise"] for r in expense_rows
+                        if r.get("payment_channel") == "upi" and r["account_id"] == str(bank_id))
+                    assert not await queries.execute(ReportRequest(
+                        dimension="total", account_ids=(foreign_bank,), **interval), user_id)
+
                     # Total spending includes untagged and other valid expense labels.
                     session.add_all([
                         LedgerEntry(id=uuid4(), account_id=bank_id, kind="expense",

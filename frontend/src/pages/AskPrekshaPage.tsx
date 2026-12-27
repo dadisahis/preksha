@@ -5,6 +5,7 @@ import {
   Alert, Box, Button, Chip, CircularProgress, InputBase, IconButton, Tooltip,
   Stack, Typography,
 } from '@mui/material';
+import { AnswerHeading, FollowUpPills } from '@/components/AnswerDetails';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import WidgetsOutlinedIcon from '@mui/icons-material/WidgetsOutlined';
@@ -17,6 +18,16 @@ import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { addMessage, resetConversation, setDraft } from '@/store/conversationSlice';
 import { prekshaColors } from '@/theme';
+
+function FinancialText({ text }: { text: string }) {
+  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
+    minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return text.split(/((?:\u20b9|INR)\s*-?\d(?:[\d,]*\d)?(?:\.\d{1,2})?|\d+(?:\.\d+)?%)/g).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const value = Number(part.replace(/\u20b9|INR|,|\s/g, ''));
+    return <strong key={i}>{Number.isFinite(value) ? money.format(value) : part}</strong>;
+  });
+}
 
 export function AskPrekshaPage() {
   const dispatch = useAppDispatch();
@@ -78,9 +89,10 @@ export function AskPrekshaPage() {
     dispatch(resetConversation(personaId));
   };
 
-  const handleSend = async () => {
-    const text = draft.trim();
-    if (!text || !data || pending || voiceBusy) return;
+  const handleSend = async (followUp?: { key: string; question: string; index: number }) => {
+    const text = (followUp?.question ?? draft).trim();
+    const context = followUp ? messages.slice(0, followUp.index + 1) : messages;
+    if (!text || !data || pending || voiceBusy || activeRequest.current) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setPending(true);
@@ -88,19 +100,24 @@ export function AskPrekshaPage() {
     const selectedLanguage = LANGUAGE_OPTIONS.find((option) => option.code === language)!;
     const fallbackLanguage = LANGUAGE_OPTIONS.find((option) =>
       option.locale === data.user.preferred_languages[0] && option.scriptStyle === 'native') ?? selectedLanguage;
-    const requestedLanguage = languageMode === 'selected' ? selectedLanguage : fallbackLanguage;
+    const previous = [...context].reverse().find(message => message.response)?.response;
+    const requestedLanguage = languageMode === 'selected' ? selectedLanguage : {
+      locale: previous?.language ?? fallbackLanguage.locale,
+      scriptStyle: previous?.script_style ?? fallbackLanguage.scriptStyle,
+    };
     const userId = data.user.id;
     const messageId = crypto.randomUUID();
     requestThread.current = activeThreadId ?? messageId;
     dispatch(addMessage({ personaId, message: { id: messageId, sender: 'user', text } }));
-    dispatch(setDraft(''));
+    if (!followUp) dispatch(setDraft(''));
     try {
       const response = await sendConversationTurn(userId, {
-        text, reference_date: data.overview.as_of,
-        previous_scope: [...messages].reverse().find(m => m.response?.scope)?.response?.scope,
+        text, reference_date: data.overview.as_of, follow_up_key: followUp?.key,
+        previous_result_id: [...context].reverse().find(m => m.response?.execution)?.response?.id,
+        previous_scope: [...context].reverse().find(m => m.response?.scope)?.response?.scope,
         language: requestedLanguage.locale, language_mode: languageMode,
         script_style: requestedLanguage.scriptStyle,
-        history: messages.slice(-10).map((message) => ({
+        history: context.slice(-10).map((message) => ({
           role: message.sender === 'user' ? 'user' : 'assistant',
           content: message.text.slice(0, 4000),
         })),
@@ -111,7 +128,7 @@ export function AskPrekshaPage() {
     } catch (cause) {
       if (!controller.signal.aborted) {
         setError(cause instanceof Error ? cause.message : 'Unable to answer. Please try again.');
-        dispatch(setDraft(text));
+        if (!followUp) dispatch(setDraft(text));
       }
     } finally {
       if (activeRequest.current === controller) {
@@ -122,7 +139,7 @@ export function AskPrekshaPage() {
   };
 
   if (loading || dataError || !data) return <FinancialDataStatus />;
-  const composer = <Box sx={{ width: '100%', maxWidth: 740, mx: 'auto', flexShrink: 0, pt: 1, pb: 1.5 }}>
+  const composer = <Box sx={{ width: '100%', flexShrink: 0, pt: 1, pb: 1.5 }}>
     {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
           <Box component="form" onSubmit={(event) => { event.preventDefault(); void handleSend(); }}
             sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, pl: 2, borderRadius: 999, bgcolor: 'background.paper', border: '1px solid', borderColor: prekshaColors.lavenderBorder }}>
@@ -153,79 +170,95 @@ export function AskPrekshaPage() {
     display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)',
       lg: assets.length && assetsOpen ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)' },
     height: '100%', flex: 1, minHeight: 0,
-    gridTemplateRows: { xs: assets.length && assetsOpen ? 'minmax(0, 1fr) minmax(0, 0.65fr)' : 'minmax(0, 1fr)', lg: 'minmax(0, 1fr)' },
-    gap: { xs: 3, lg: 4 },
+    gridTemplateRows: {
+      xs: assets.length && assetsOpen ? 'auto minmax(0, 1fr) minmax(0, 0.65fr)' : 'auto minmax(0, 1fr)',
+      lg: 'auto minmax(0, 1fr)',
+    },
   }}>
-    <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column',
-      height: '100%', minHeight: 0 }}>
-      <Stack component="header" direction="row" alignItems="center" justifyContent="space-between"
-        sx={{ minHeight: 54, flexShrink: 0, borderBottom: '1px solid', borderColor: 'divider', gap: 1, py: 0.5 }}>
-        <Typography variant="body2" noWrap sx={{ maxWidth: '65%' }}>
-          {isWelcome ? '' : messages[0]?.text}
-        </Typography>
-        {isWelcome ? <Typography variant="caption">Balance {data.overview.available_balance_paise === null
-          ? 'unavailable' : new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})
-            .format(data.overview.available_balance_paise / 100)}</Typography>
-          : <Stack direction="row" spacing={1} alignItems="center">
-            {assets.length > 0 && <Button size="small" startIcon={<WidgetsOutlinedIcon sx={{fontSize:16}} />} aria-expanded={assetsOpen}
-              aria-controls="conversation-assets" onClick={() => setAssetsOpen(open => !open)}>
-              {assetsOpen ? 'Close assets' : 'Assets'} ({assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)})
-            </Button>}
-            <Tooltip title="New conversation"><IconButton aria-label="New conversation" size="small"
-              onClick={startNew} sx={{ width:30, height:30, bgcolor:'background.paper', border:'1px solid', borderColor:'divider' }}>
-              <AddRoundedIcon sx={{fontSize:18}} />
-            </IconButton></Tooltip>
-          </Stack>}
-      </Stack>
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
-        justifyContent: isWelcome ? 'center' : 'flex-end' }}>
-        {isWelcome ? <Stack spacing={2} alignItems="center" textAlign="center" sx={{ mb: 4 }}>
+    <Stack component="header" direction="row" alignItems="center" justifyContent="space-between"
+      sx={{ gridColumn: '1 / -1', minWidth: 0, px: { xs: 2, md: 3 }, minHeight: 54, borderBottom: '1px solid', borderColor: 'divider', gap: 1, py: 0.5 }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+        {!isWelcome && <>
           <BrandMark />
-          <Typography variant="h1">Ask Preksha</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Speak or type in your language to explore your finances.
+          <Typography component="h1" variant="body2" noWrap fontWeight={700} title={messages[0]?.text}>
+            {messages[0]?.text}
           </Typography>
-        </Stack> : <Stack spacing={2.5} aria-live="polite"
-          sx={{ flex: 1, minHeight: 0, overflowY: 'auto', py: 2, px: { xs: 0, md: 1 },
-            '& > :first-of-type': { mt: 'auto' },
-            scrollbarWidth: 'thin', scrollbarColor: prekshaColors.lavenderBorder + ' transparent' }}>
-          {messages.map(message => <Box key={message.id} sx={{
-            alignSelf: message.sender === 'user' ? 'flex-end' : 'flex-start',
-            width: assets.some(asset => asset.id === message.id) ? '100%' : 'auto',
-            minWidth: 0, flexShrink: 0, maxWidth: '100%', px: 2, py: 1.5, borderRadius: 3,
-            bgcolor: message.sender === 'user' ? prekshaColors.inkBlack : 'rgba(255,255,255,0.85)',
-            color: message.sender === 'user' ? 'white' : 'text.primary',
-            border: message.sender === 'preksha' ? '1px solid' : 'none', borderColor: 'divider',
-          }}>
-            {message.sender === 'preksha' && <Typography variant="caption">Preksha</Typography>}
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
-            {assets.some(asset => asset.id === message.id) && <>
-              <Box component="section" aria-label="Financial result" sx={{ mt:2, minWidth:0, maxWidth:'100%', overflowX:'auto' }}>
-                <SpendingResultPanel response={message.response} />
-              </Box>
-              <Button size="small" sx={{ mt:1 }} onClick={() => {
-                setAssetsOpen(true);
-                requestAnimationFrame(() => document.getElementById('asset-' + message.id)
-                  ?.scrollIntoView({behavior:'smooth',block:'nearest'}));
-              }}>View in assets</Button>
-            </>}
-          </Box>)}
-          {pending && <Stack direction="row" spacing={1} alignItems="center">
-            <CircularProgress size={16} /><Typography variant="body2">Working on your question...</Typography>
-          </Stack>}
-          <div ref={messagesEndRef} />
+        </>}
+      </Stack>
+      {isWelcome ? <Typography variant="caption">Balance {data.overview.available_balance_paise === null
+        ? 'unavailable' : new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})
+          .format(data.overview.available_balance_paise / 100)}</Typography>
+        : <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          {assets.length > 0 && <Button size="small" startIcon={<WidgetsOutlinedIcon sx={{fontSize:16}} />} aria-expanded={assetsOpen}
+            aria-controls="conversation-assets" onClick={() => setAssetsOpen(open => !open)}>
+            {assetsOpen ? 'Close assets' : 'Assets'} ({assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)})
+          </Button>}
+          <Tooltip title="New conversation"><IconButton aria-label="New conversation" size="small"
+            onClick={startNew} sx={{ width:30, height:30, bgcolor:'background.paper', border:'1px solid', borderColor:'divider' }}>
+            <AddRoundedIcon sx={{fontSize:18}} />
+          </IconButton></Tooltip>
         </Stack>}
-        {composer}
-        {isWelcome && <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="center" gap={1} mt={2}>
-          {['Show my spending by category', 'How much did I spend on food delivery?', 'What is an EMI?'].map(question =>
-            <Button key={question} variant="outlined" size="small" sx={{ borderRadius: 20, bgcolor:'rgba(255,255,255,0.7)' }}
-              onClick={() => dispatch(setDraft(question))}>{question}</Button>)}
+    </Stack>
+    <Box sx={{ width: 'calc(100% - 32px)', maxWidth: 740, mx: 'auto', minHeight: 0,
+      containerType: 'inline-size', display: 'flex', flexDirection: 'column',
+      justifyContent: isWelcome ? 'center' : 'flex-end' }}>
+      {isWelcome ? <Stack spacing={2} alignItems="center" textAlign="center" sx={{ mb: 4 }}>
+        <BrandMark />
+        <Typography variant="h1">Ask Preksha</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Speak or type in your language to explore your finances.
+        </Typography>
+      </Stack> : <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', mr: -2,
+        scrollbarWidth: 'thin', scrollbarColor: prekshaColors.lavenderBorder + ' transparent' }}>
+        {/* Keep scrollbar space outside the shared message and input column. */}
+        <Stack aria-live="polite" sx={{ width: '100cqi', minHeight: '100%', pt: 2, pb: 0.5,
+          '& > :first-of-type': { mt: 'auto' }, '& > * + :not(:last-child)': { mt: 2 } }}>
+        {messages.map((message, index) => <Box key={message.id} sx={{
+          alignSelf: message.sender === 'user' ? 'flex-end' : 'flex-start',
+          width: message.sender === 'preksha' ? '100%' : 'auto',
+          minWidth: 0, flexShrink: 0, maxWidth: '100%',
+        }}>
+        <Box sx={{ px: 2, py: 1.5, borderRadius: 3,
+          bgcolor: message.sender === 'user' ? prekshaColors.inkBlack : 'rgba(255,255,255,0.85)',
+          color: message.sender === 'user' ? 'white' : 'text.primary',
+          border: message.sender === 'preksha' ? '1px solid' : 'none', borderColor: 'divider',
+        }}>
+          {message.sender === 'preksha' && <AnswerHeading response={message.response} />}
+          <Typography variant="body2" sx={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+            '& strong': { fontWeight: 600 } }}>
+            {message.response?.execution ? <FinancialText text={message.text} /> : message.text}
+          </Typography>
+          {assets.some(asset => asset.id === message.id) && <>
+            <Box component="section" aria-label="Financial result" sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider', minWidth:0 }}>
+              <SpendingResultPanel response={message.response} />
+            </Box>
+            <Button size="small" startIcon={<WidgetsOutlinedIcon />} sx={{ mt:1, fontSize: '.76rem', color: 'text.secondary' }} onClick={() => {
+              setAssetsOpen(true);
+              requestAnimationFrame(() => document.getElementById('asset-' + message.id)
+                ?.scrollIntoView({behavior:'smooth',block:'nearest'}));
+            }}>View in assets</Button>
+          </>}
+        </Box>
+        {!!message.response?.follow_ups?.length && <FollowUpPills
+          items={message.response.follow_ups} disabled={pending || voiceBusy}
+          onSend={item => void handleSend({ key: item.key, question: item.question, index })} />}
+        </Box>)}
+        {pending && <Stack direction="row" spacing={1} alignItems="center">
+          <CircularProgress size={16} /><Typography variant="body2">Working on your question...</Typography>
         </Stack>}
-      </Box>
+        <div ref={messagesEndRef} />
+        </Stack>
+      </Box>}
+      {composer}
+      {isWelcome && <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="center" gap={1} mt={2}>
+        {['Show my spending by category', 'How much did I spend on food delivery?', 'What is an EMI?'].map(question =>
+          <Button key={question} variant="outlined" size="small" sx={{ borderRadius: 20, bgcolor:'rgba(255,255,255,0.7)' }}
+            onClick={() => dispatch(setDraft(question))}>{question}</Button>)}
+      </Stack>}
     </Box>
     {assets.length > 0 && assetsOpen && <Box id="conversation-assets" component="aside" aria-label="Conversation assets" sx={{
       minWidth: 0, borderLeft: { lg: '1px solid' }, borderColor: { lg: 'divider' },
-      pl: { lg: 2.5 }, py: 1.5, minHeight: 0, height: '100%', overflowY: 'auto',
+      px: 2, py: 1.5, minHeight: 0, height: '100%', overflowY: 'auto',
     }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
         <Stack direction="row" spacing={1} alignItems="center"><WidgetsOutlinedIcon sx={{fontSize:16,color:"text.secondary"}} /><Typography variant="h3">Assets</Typography></Stack><Chip size="small" label={assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)} />

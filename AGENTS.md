@@ -153,6 +153,7 @@ All tools must enforce user/account scope on the server. AI-facing context shoul
 - Use uv for Python dependencies and execution, npm for the frontend.
 - Backend packages live under backend/app: models for SQLAlchemy entities, schemas for Pydantic contracts, repositories for persistence queries, api for routes, and services for calculations. backend/main.py is the FastAPI entry point and backend/db.py owns database sessions.
 - Use async database sessions and provider calls. FastAPI lifespan owns shared clients and the engine. Each request or concurrent database task has its own session. Keep database transactions short across model calls. Alembic uses its separate migration engine.
+- Keep conversation prompts in backend/app/prompts.py. Use _section, _prompt and _context, shared blocks for common rules, ordered steps for planning and separate repair instructions per stage. Pass runtime data as context and avoid appending model instructions in services.
 - Sarvam adapters belong in backend/app/providers. Live checks are explicit scripts outside ordinary pytest discovery.
 - Keep tool contracts and bounded AI orchestration separate from provider adapters and pure calculation services. Use Pydantic for structured model requests, tool arguments and results. Agree on package placement as part of the relevant design increment rather than scaffolding it in advance.
 - Reuse the same deterministic service entry points for direct conversational scenarios and agentic discovery. Do not add a separate calculation path for AI-generated strategies.

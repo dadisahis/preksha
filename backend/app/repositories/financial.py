@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.financial_query import FinancialQueryService, ReportRequest
 from app.dates import DateQuery, resolve_period
 from app.models import Account, AccountBalance, LedgerEntry, PlannedCashFlow, User
 from app.schemas.financial import AccountRead, BalanceRead, ListFilters, OverviewRead, PlannedCashFlowRead
@@ -42,6 +43,15 @@ class FinancialRepository:
         statement = self._dated(statement, AccountBalance.as_of, filters)
         return (await self.session.scalars(statement.order_by(
             AccountBalance.as_of.desc(), AccountBalance.id).limit(filters.limit).offset(filters.offset))).all()
+
+    async def ledger_span(self, user_id: UUID, account_ids: tuple[UUID, ...] | None):
+        """Combined observed bounds, not proof of continuous coverage."""
+        query = select(func.min(LedgerEntry.occurred_on), func.max(LedgerEntry.occurred_on)).join(
+            Account, LedgerEntry.account_id == Account.id
+        ).where(Account.user_id == user_id, Account.currency_code == "INR")
+        if account_ids is not None:
+            query = query.where(Account.id.in_(account_ids))
+        return (await self.session.execute(query)).one()
 
     async def transactions(self, user_id: UUID, filters: ListFilters):
         statement = select(LedgerEntry).join(Account).where(Account.user_id == user_id)
@@ -132,18 +142,7 @@ class FinancialRepository:
 
     async def spending_rows(self, user_id, account_ids, categories, start_date, end_date):
         """Window totals cover every match; evidence is capped at twenty rows."""
-        signed = LedgerEntry.amount_paise
-        statement = select(
-            LedgerEntry.id, LedgerEntry.account_id, LedgerEntry.occurred_on,
-            LedgerEntry.category, signed,
-            func.sum(case((signed < 0, -signed), else_=0)).over().label("gross_spent_paise"),
-            func.sum(case((signed > 0, signed), else_=0)).over().label("refunds_paise"),
-            func.count().over().label("transaction_count"),
-        ).join(Account).where(
-            Account.user_id == user_id, Account.id.in_(account_ids),
-            LedgerEntry.kind == "expense",
-            LedgerEntry.occurred_on >= start_date, LedgerEntry.occurred_on <= end_date,
-        ).order_by(LedgerEntry.occurred_on, LedgerEntry.id).limit(20)
-        if categories is not None:
-            statement = statement.where(LedgerEntry.category.in_(categories))
-        return (await self.session.execute(statement)).mappings().all()
+        spec = ReportRequest(dimension="total", account_ids=account_ids,
+                             start_date=start_date, end_date=end_date)
+        return await FinancialQueryService(self.session).execute(
+            spec, user_id, evidence=True, categories=categories)

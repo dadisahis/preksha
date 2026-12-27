@@ -18,6 +18,15 @@ class SpendingCategory(StrEnum):
     EDUCATION = "education"
     LOAN_INTEREST = "loan_interest"
     DISCRETIONARY = "discretionary"
+    BUSINESS_EXPENSES = "business_expenses"
+    CUSTOMER_REFUND = "customer_refund"
+    FAMILY_SUPPORT = "family_support"
+    INSURANCE = "insurance"
+    INVENTORY = "inventory"
+    PERSONAL_CARE = "personal_care"
+    SUBSCRIPTIONS = "subscriptions"
+    TRAVEL = "travel"
+    VEHICLE_MAINTENANCE = "vehicle_maintenance"
 
 
 class SpendingGroup(StrEnum):

@@ -1,4 +1,4 @@
-export type PersonaId = 'ananya' | 'ramesh';
+export type PersonaId = 'ravi' | 'meera' | 'asha' | 'harpreet';
 import type { LanguageCode } from './languages';
 export type { LanguageCode } from './languages';
 export type ExploreMode = 'look-ahead' | 'look-back';
@@ -39,126 +39,45 @@ export interface PersonaProfile {
   languageOrder: LanguageCode[];
 }
 
-export const PERSONAS: Record<PersonaId, PersonaProfile> = {
-  ananya: {
-    id: 'ananya',
-    name: 'Ananya Rao',
-    role: 'Salaried Software Engineer',
-    city: 'Bengaluru',
-    avatar: '/images/ananya.png',
-    profileLabel: 'Salaried overview',
-    greetingDate: 'Friday, 25 December',
-    availableBalance: 180000,
-    monthlyIncome: 70000,
-    monthlyIncomeNote: 'Confirmed salary · 1st',
-    monthlyExpense: 40000,
-    monthlyExpenseNote: 'Rent, bills & living',
-    monthlySurplus: 30000,
-    savingsRateLabel: '42.8% savings rate',
-    runwayMonths: '4.5 months',
-    runwayNote:
-      'At ₹40,000/mo expenses, your cash covers 4.5 months with ₹18,500 in upcoming obligations due soon.',
-    upcomingTotal: 18500,
-    upcomingObligations: [
-      {
-        id: 'sip-nifty',
-        dayLabel: '28',
-        monthLabel: 'Dec',
-        title: 'SIP — Nifty 50 Index',
-        subtitle: 'Auto-debit · Scheduled investment',
-        amount: -5000,
-      },
-      {
-        id: 'house-rent',
-        dayLabel: '01',
-        monthLabel: 'Jan',
-        title: 'House Rent',
-        subtitle: 'UPI mandate · Fixed monthly',
-        amount: -11000,
-      },
-      {
-        id: 'wifi-electricity',
-        dayLabel: '05',
-        monthLabel: 'Jan',
-        title: 'Wi-Fi & Electricity',
-        subtitle: 'Utility bills · Estimated',
-        amount: -2500,
-      },
-    ],
-    promptSuggestions: [
-      'How much did I spend on groceries last month?',
-      'How much did I spend on food delivery last month?',
-      'How much did I spend on transport last month?',
-    ],
-    email: 'ananya.rao@example.com',
-    phone: '+91 98XXX XX412',
-    languageOrder: ['EN', 'HINGLISH', 'HI'],
+const profiles = {
+  ravi: {
+    name: 'Ravi Kumar', role: 'Gig delivery worker', city: 'Delhi NCR',
+    email: 'ravi.kumar@example.com', languageOrder: ['HI', 'EN'],
+    promptSuggestions: ['What were my fuel expenses last month?', 'Which month had the highest spending?', 'Show my spending by category'],
   },
-  ramesh: {
-    id: 'ramesh',
-    name: 'Ramesh Sharma',
-    role: 'Self-employed Electrician',
-    city: 'Jaipur',
-    avatar: '/images/ramesh.png',
-    profileLabel: 'Self-employed · Irregular income',
-    greetingDate: 'Friday, 25 December',
-    availableBalance: 12000,
-    monthlyIncome: 48000,
-    monthlyIncomeNote: 'Anticipated client work · Variable',
-    monthlyExpense: 28500,
-    monthlyExpenseNote: 'EMI, household & school fees',
-    monthlySurplus: 19500,
-    savingsRateLabel: 'Variable cash cushion',
-    runwayMonths: '10 days',
-    runwayNote:
-      'Starting with ₹12,000 confirmed cash, three upcoming obligations create a temporary ₹3,000 gap before your client payment arrives.',
-    upcomingTotal: 15000,
-    upcomingObligations: [
-      {
-        id: 'loan-emi',
-        dayLabel: '05',
-        monthLabel: 'Jan',
-        title: 'Loan EMI',
-        subtitle: 'Confirmed balance → ₹6,000',
-        amount: -6000,
-      },
-      {
-        id: 'household',
-        dayLabel: '10',
-        monthLabel: 'Jan',
-        title: 'Household expenses',
-        subtitle: 'Confirmed balance → ₹2,000',
-        amount: -4000,
-      },
-      {
-        id: 'school-fees',
-        dayLabel: '15',
-        monthLabel: 'Jan',
-        title: 'School fees (Funding gap)',
-        subtitle: 'Projected balance → −₹3,000',
-        amount: -5000,
-        isFundingGapTrigger: true,
-      },
-      {
-        id: 'client-payment',
-        dayLabel: '20',
-        monthLabel: 'Jan',
-        title: 'Client payment (Anticipated)',
-        subtitle: '20th baseline · 27th if delayed',
-        amount: 18000,
-        isAnticipated: true,
-      },
-    ],
-    promptSuggestions: [
-      'How much did I spend on groceries last month?',
-      'How much did I spend on food delivery last month?',
-      'How much did I spend on transport last month?',
-    ],
-    email: 'ramesh.sharma@example.com',
-    phone: '+91 97XXX XX809',
-    languageOrder: ['HINGLISH', 'HI', 'EN'],
+  meera: {
+    name: 'Meera Nair', role: 'Salaried software professional', city: 'Bengaluru',
+    email: 'meera.nair@example.com', languageOrder: ['ML', 'EN', 'KN'],
+    promptSuggestions: ['How much did I spend on food delivery?', 'Show my spending by month', 'Show my spending by category'],
   },
-};
+  asha: {
+    name: 'Asha Patil', role: 'Kirana store owner', city: 'Pune',
+    email: 'asha.patil@example.com', languageOrder: ['MR', 'HI', 'EN'],
+    promptSuggestions: ['Show my spending by category', 'Which month had the highest expenses?', 'How much did I spend on groceries?'],
+  },
+  harpreet: {
+    name: 'Harpreet Kaur', role: 'Home bakery owner', city: 'Ludhiana',
+    email: 'harpreet.kaur@example.com', languageOrder: ['PA', 'HI', 'EN'],
+    promptSuggestions: ['Show my spending by month', 'How much did I spend on groceries?', 'Show my spending by category'],
+  },
+} as const;
+
+export const PERSONA_IDS = Object.keys(profiles) as PersonaId[];
+
+export const PERSONAS: Record<PersonaId, PersonaProfile> = Object.fromEntries(
+  PERSONA_IDS.map((id) => {
+    const profile = profiles[id];
+    return [id, {
+      id, ...profile, avatar: '', profileLabel: profile.role,
+      greetingDate: '', availableBalance: 0, monthlyIncome: 0,
+      monthlyIncomeNote: '', monthlyExpense: 0, monthlyExpenseNote: '',
+      monthlySurplus: 0, savingsRateLabel: '', runwayMonths: '',
+      runwayNote: '', upcomingTotal: 0, upcomingObligations: [], phone: 'Not provided',
+      languageOrder: [...profile.languageOrder],
+      promptSuggestions: [...profile.promptSuggestions],
+    }];
+  }),
+) as unknown as Record<PersonaId, PersonaProfile>;
 
 export interface FoodDeliveryHistoryPoint {
   month: string;

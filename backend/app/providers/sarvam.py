@@ -1,10 +1,30 @@
 """Async Sarvam adapter. The caller owns the HTTP client lifecycle."""
 import base64
 import json
+from dataclasses import dataclass
 from hashlib import sha256
+from typing import Literal
 from collections.abc import Mapping, Sequence
 
 from sarvamai import AsyncSarvamAI
+
+
+InferenceTask = Literal["extraction", "planning", "narration", "interpreter"]
+
+
+@dataclass(frozen=True)
+class InferenceSettings:
+    reasoning_effort: Literal["low", "medium", "high"]
+    max_tokens: int
+
+
+# Reasoning and visible JSON share a single completion budget.
+INFERENCE_SETTINGS: dict[InferenceTask, InferenceSettings] = {
+    "extraction": InferenceSettings("medium", 3072),
+    "planning": InferenceSettings("high", 8192),
+    "narration": InferenceSettings("medium", 4096),
+    "interpreter": InferenceSettings("low", 2048),
+}
 
 
 def strict_schema(value):
@@ -33,13 +53,16 @@ class SarvamGateway:
         self.speech_model = speech_model
         self.voice_model = voice_model
 
-    async def complete_json(self, messages: Sequence[Mapping], schema: dict) -> dict:
+    async def complete_json(
+        self, messages: Sequence[Mapping], schema: dict, *, task: InferenceTask = "extraction",
+    ) -> dict:
+        settings = INFERENCE_SETTINGS[task]
         output_schema = strict_schema(schema)
         schema_digest = sha256(json.dumps(output_schema, sort_keys=True).encode()).hexdigest()[:8]
         schema_name = schema.get("title", "response")[:48] + "_" + schema_digest
         response = await self.client.chat.completions(
-            model=self.chat_model, messages=list(messages), max_tokens=1024,
-            reasoning_effort="low", temperature=0,
+            model=self.chat_model, messages=list(messages), max_tokens=settings.max_tokens,
+            reasoning_effort=settings.reasoning_effort, temperature=0,
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": schema_name, "strict": True, "schema": output_schema},

@@ -31,7 +31,7 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { BrandMark } from '@/components/PrekshaMark';
 import { useFinancialData } from '@/context/FinancialData';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
-import { PERSONAS, type PersonaId } from '@/data/personas';
+import { PERSONAS, PERSONA_IDS, type PersonaId } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setLanguage, setLanguageMode, setPersona } from '@/store/appSlice';
 import { resetConversation, selectThread } from '@/store/conversationSlice';
@@ -487,7 +487,7 @@ export function AppShell({ children }: AppShellProps) {
           },
         }}
       >
-        {(['ananya', 'ramesh'] as PersonaId[]).map((id) => {
+        {PERSONA_IDS.map((id) => {
           const p = PERSONAS[id];
           const selected = id === personaId;
           return (
@@ -593,9 +593,9 @@ export function AppShell({ children }: AppShellProps) {
             display: isAsk ? 'flex' : undefined,
             flexDirection: isAsk ? 'column' : undefined,
             width: '100%',
-            maxWidth: { xs: '100%', md: '80%' },
+            maxWidth: isAsk ? '100%' : { xs: '100%', md: '80%' },
             mx: 'auto',
-            px: { xs: 2, md: 2 },
+            px: isAsk ? 0 : 2,
             py: isAsk ? 0 : { xs: 2, md: 3.5 },
           }}
         >

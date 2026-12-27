@@ -27,6 +27,7 @@ import {
 import { useFinancialData } from '@/context/FinancialData';
 import { ANANYA_LOOK_BACK_HISTORY, PERSONAS } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
+import { setDraft } from '@/store/conversationSlice';
 import {
   setClientPaymentDelayed,
   setExploreMode,
@@ -41,181 +42,39 @@ import { formatCompactINR, formatINR } from '@/utils/format';
 export function ExplorePage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const personaId = useAppSelector((s) => s.app.personaId);
-  const { data } = useFinancialData();
-  const persona = data?.persona ?? PERSONAS[personaId];
-  const {
-    exploreMode,
-    lookAheadMonths,
-    expenseReduction,
-    clientPaymentDelayed,
-    lookBackRange,
-    foodReductionPercent,
-  } = useAppSelector((s) => s.simulation);
-
-  const [refinementText, setRefinementText] = useState('');
-
-  return (
-    <Stack spacing={3}>
-      {/* Mode Switcher Bar (v3 soft lavender pill) */}
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        spacing={2}
-      >
-        <Stack direction="row" spacing={1} flexWrap="wrap">
-          <ButtonBase
-            onClick={() => dispatch(setExploreMode('look-ahead'))}
-            sx={{
-              px: 2.5,
-              py: 0.9,
-              borderRadius: 9999,
-              fontSize: '0.84rem',
-              fontWeight: exploreMode === 'look-ahead' ? 600 : 500,
-              bgcolor:
-                exploreMode === 'look-ahead'
-                  ? prekshaColors.softLavender
-                  : prekshaColors.pureWhite,
-              border: `1px solid ${
-                exploreMode === 'look-ahead'
-                  ? prekshaColors.lavenderBorder
-                  : prekshaColors.sandBorder
-              }`,
-            }}
-          >
-            {personaId === 'ramesh'
-              ? 'Look ahead — Irregular income'
-              : 'Look ahead — Future simulations'}
-          </ButtonBase>
-          <ButtonBase
-            onClick={() => dispatch(setExploreMode('look-back'))}
-            sx={{
-              px: 2.5,
-              py: 0.9,
-              borderRadius: 9999,
-              fontSize: '0.84rem',
-              fontWeight: exploreMode === 'look-back' ? 600 : 500,
-              bgcolor:
-                exploreMode === 'look-back'
-                  ? prekshaColors.softLavender
-                  : prekshaColors.pureWhite,
-              border: `1px solid ${
-                exploreMode === 'look-back'
-                  ? prekshaColors.lavenderBorder
-                  : prekshaColors.sandBorder
-              }`,
-            }}
-          >
-            Look back — Historical backtesting
-          </ButtonBase>
-        </Stack>
-
-        {exploreMode === 'look-ahead' && personaId === 'ananya' && (
-          <Stack
-            direction="row"
-            sx={{
-              bgcolor: prekshaColors.pureWhite,
-              border: `1px solid ${prekshaColors.sandBorder}`,
-              borderRadius: 9999,
-              p: 0.4,
-            }}
-          >
-            {([3, 6, 12] as const).map((m) => (
-              <ButtonBase
-                key={m}
-                onClick={() => dispatch(setLookAheadMonths(m))}
-                sx={{
-                  px: 1.75,
-                  py: 0.55,
-                  borderRadius: 9999,
-                  fontSize: '0.78rem',
-                  fontWeight: 500,
-                  bgcolor:
-                    lookAheadMonths === m ? prekshaColors.inkBlack : 'transparent',
-                  color:
-                    lookAheadMonths === m
-                      ? prekshaColors.pureWhite
-                      : prekshaColors.inkBlack,
-                }}
-              >
-                {m} Months
-              </ButtonBase>
-            ))}
-          </Stack>
-        )}
-
-        {exploreMode === 'look-back' && (
-          <Stack
-            direction="row"
-            sx={{
-              bgcolor: prekshaColors.pureWhite,
-              border: `1px solid ${prekshaColors.sandBorder}`,
-              borderRadius: 9999,
-              p: 0.4,
-            }}
-          >
-            {(['3M', '6M', '1Y'] as const).map((r) => (
-              <ButtonBase
-                key={r}
-                onClick={() => dispatch(setLookBackRange(r))}
-                sx={{
-                  px: 1.75,
-                  py: 0.55,
-                  borderRadius: 9999,
-                  fontSize: '0.78rem',
-                  fontWeight: 500,
-                  bgcolor: lookBackRange === r ? prekshaColors.inkBlack : 'transparent',
-                  color:
-                    lookBackRange === r
-                      ? prekshaColors.pureWhite
-                      : prekshaColors.inkBlack,
-                }}
-              >
-                {r === '3M' ? '3 Months' : r === '6M' ? '6 Months' : '1 Year'}
-              </ButtonBase>
-            ))}
-          </Stack>
-        )}
-
-        {exploreMode === 'look-ahead' && personaId === 'ramesh' && (
-          <Typography variant="caption">Confirmed cash vs. anticipated &amp; hypothetical</Typography>
-        )}
-      </Stack>
-
-      {exploreMode === 'look-ahead' && personaId === 'ananya' && (
-        <LookAheadSalaried
-          start={persona.availableBalance || 180000}
-          baseSpend={persona.monthlyExpense || 40000}
-          months={lookAheadMonths}
-          expenseReduction={expenseReduction}
-          refinementText={refinementText}
-          setRefinementText={setRefinementText}
-          onToggleReduction={() => dispatch(toggleExpenseReduction())}
-          onSimulate={() => navigate('/ask')}
-        />
-      )}
-
-      {exploreMode === 'look-ahead' && personaId === 'ramesh' && (
-        <LookAheadIrregular
-          name={persona.name}
-          delayed={clientPaymentDelayed}
-          onChangeDelayed={(d) => dispatch(setClientPaymentDelayed(d))}
-          onGoLookBack={() => dispatch(setExploreMode('look-back'))}
-        />
-      )}
-
-      {exploreMode === 'look-back' && (
-        <LookBackView
-          personaName={persona.name.split(' ')[0]}
-          actualBalance={persona.availableBalance || 180000}
-          reductionPercent={foodReductionPercent}
-          onChangeReduction={(v) => dispatch(setFoodReductionPercent(v))}
-          onExploreFuture={() => dispatch(setExploreMode('look-ahead'))}
-        />
-      )}
+  const { data, loading, error } = useFinancialData();
+  if (loading) return <Typography>Loading financial context...</Typography>;
+  if (error || !data) return <Typography>{error ?? 'Financial context is unavailable.'}</Typography>;
+  const { persona, overview } = data;
+  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
+    maximumFractionDigits: 0 });
+  return <Stack spacing={3}>
+    <Box>
+      <Typography variant="h2">Explore {persona.name.split(' ')[0]}'s finances</Typography>
+      <Typography variant="body2" color="text.secondary">
+        Ask a question about recorded spending or upcoming commitments.
+      </Typography>
+    </Box>
+    <Card><CardContent sx={{ p: 3 }}>
+      <Typography variant="h4">Current context</Typography>
+      <Typography variant="body2" sx={{ mt: 1 }}>
+        Spendable balance as of {overview.as_of}: {overview.available_balance_paise === null
+          ? 'Unavailable' : money.format(overview.available_balance_paise / 100)}
+      </Typography>
+      <Typography variant="body2">
+        Recorded spending last month: {money.format(overview.spending_paise / 100)}
+      </Typography>
+      <Typography variant="body2">
+        Scheduled outflows in the next 30 days: {money.format(overview.upcoming_outflow_paise / 100)}
+      </Typography>
+    </CardContent></Card>
+    <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+      {persona.promptSuggestions.map(question => <Button key={question} variant="outlined"
+        onClick={() => { dispatch(setDraft(question)); navigate('/ask'); }}>
+        {question}
+      </Button>)}
     </Stack>
-  );
+  </Stack>;
 }
 
 function LookAheadSalaried({
@@ -720,7 +579,7 @@ function LookAheadIrregular({
                 Upcoming obligations &amp; anticipated inflow
               </Typography>
               <Stack spacing={0}>
-                {PERSONAS.ramesh.upcomingObligations.map((item, idx) => (
+                {PERSONAS.ravi.upcomingObligations.map((item, idx) => (
                   <Box key={item.id}>
                     <Stack
                       direction="row"
@@ -768,7 +627,7 @@ function LookAheadIrregular({
                         {item.amount > 0 ? `+${formatINR(item.amount)}` : `−${formatINR(Math.abs(item.amount))}`}
                       </Typography>
                     </Stack>
-                    {idx < PERSONAS.ramesh.upcomingObligations.length - 1 && <Divider />}
+                    {idx < PERSONAS.ravi.upcomingObligations.length - 1 && <Divider />}
                   </Box>
                 ))}
               </Stack>

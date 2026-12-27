@@ -5,7 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-ComponentType = Literal["kpi_card", "cash_flow", "scenario_comparison", "commitments_timeline", "table", "bar", "line"]
+from app.visualizations.registry import (
+    CATALOGUE, CIRCULAR, ComponentType, ShareParams, supports_shares,
+)
 
 
 class Metric(BaseModel):
@@ -55,6 +57,7 @@ class GroupPoint(BaseModel):
 
 
 class Dataset(BaseModel):
+    granularity: Literal["day", "week", "month", "quarter", "year"] | None = None
     model_config = ConfigDict(extra="forbid")
     kind: Literal["cash_flow", "comparison", "commitments", "breakdown"]
     label: str
@@ -95,19 +98,21 @@ class ExecutionResult(BaseModel):
 class ComponentSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: ComponentType
+    params: ShareParams | None = None
     metric_ref: str | None = None
     dataset_ref: str | None = None
     label: str | None = Field(default=None, max_length=160)
+
+    @model_validator(mode="after")
+    def allowed_params(self):
+        if self.params is not None and self.type not in CIRCULAR:
+            raise ValueError("Only pie and donut accept share parameters")
+        return self
 
 
 def validate_selections(selections: list[dict | ComponentSelection], execution: ExecutionResult) -> list[ComponentSelection]:
     """Drop invalid selections individually, preserving useful valid components."""
     from pydantic import ValidationError
-    allowed = {
-        "cash_flow": {"cash_flow"}, "scenario_comparison": {"comparison"},
-        "commitments_timeline": {"commitments"}, "table": {"breakdown"},
-        "bar": {"breakdown"}, "line": {"breakdown"},
-    }
     valid = []
     seen = set()
     for raw in selections[:8]:
@@ -126,7 +131,9 @@ def validate_selections(selections: list[dict | ComponentSelection], execution: 
                 continue
         else:
             dataset = execution.datasets.get(item.dataset_ref)
-            if item.metric_ref is not None or dataset is None or dataset.kind not in allowed[item.type]:
+            if item.metric_ref is not None or dataset is None or dataset.kind != CATALOGUE[item.type]:
+                continue
+            if item.type in CIRCULAR and not supports_shares(dataset.rows):
                 continue
             content = {"cash_flow": dataset.points, "comparison": dataset.points,
                        "commitments": dataset.events, "breakdown": dataset.rows}

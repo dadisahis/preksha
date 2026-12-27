@@ -6,10 +6,10 @@ from datetime import date
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from app.models import Account, AccountBalance, LedgerEntry, PlannedCashFlow, User
+from app.models import Account, AccountBalance, Chat, LedgerEntry, Message, PlannedCashFlow, User
 from db import database_url, event_loop
 
 DATASET = Path(__file__).resolve().parents[1] / "data/mvp_finances.json"
@@ -46,10 +46,18 @@ async def seed(session: AsyncSession, dataset_path: Path = DATASET) -> int:
     return count
 
 
-async def main(dataset_path: Path = DATASET):
-    engine = create_async_engine(database_url())
+async def main(dataset_path: Path = DATASET, *, replace: bool = False):
+    url = database_url()
+    if replace and (url.database != "preksha" or url.host != "127.0.0.1"):
+        raise ValueError("Replacement is limited to the local preksha development database")
+    engine = create_async_engine(url)
     try:
         async with AsyncSession(engine) as session, session.begin():
+            if replace:
+                await session.execute(text("SELECT pg_advisory_xact_lock(7182601)"))
+                for model in (Message, Chat, LedgerEntry, AccountBalance,
+                              PlannedCashFlow, Account, User):
+                    await session.execute(delete(model))
             count = await seed(session, dataset_path)
         print(f"Verified {count} rows in {engine.url.database}")
     finally:
@@ -59,7 +67,9 @@ async def main(dataset_path: Path = DATASET):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=("mvp", "spending"), default="mvp")
+    parser.add_argument("--file", type=Path, help="JSON dataset path, overriding --dataset")
+    parser.add_argument("--replace", action="store_true", help="Replace all local development users atomically")
     args = parser.parse_args()
-    selected = DATASET if args.dataset == "mvp" else DATASET.with_name("spending_finances.json")
+    selected = args.file or (DATASET if args.dataset == "mvp" else DATASET.with_name("spending_finances.json"))
     with asyncio.Runner(loop_factory=event_loop) as runner:
-        runner.run(main(selected))
+        runner.run(main(selected, replace=args.replace))

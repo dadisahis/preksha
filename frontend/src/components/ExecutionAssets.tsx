@@ -1,18 +1,20 @@
-import { Box, Card, CardContent, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import { BreakdownCard } from './visualizations/BreakdownCard';
+import type { ComponentType } from '@/api/visualization.generated';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
 import type { ExecutionResult, FinancialComponent, FinancialDataset, FinancialMetric } from '@/api/conversation';
 import { prekshaColors as colors } from '@/theme';
 
 interface Props {
+  responseId: string;
   execution: ExecutionResult;
   components: FinancialComponent[];
   language: string;
 }
 
-export function ExecutionAssets({ execution, components, language }: Props) {
-  const money = (value: number) => new Intl.NumberFormat(language, { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value / 100);
+export function ExecutionAssets({ responseId, execution, components, language }: Props) {
+  const money = (value: number) => new Intl.NumberFormat(language, { style: 'currency', currency: 'INR', minimumFractionDigits: value % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(value / 100);
   const number = (value: number) => new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(value);
   const date = (value: string) => new Intl.DateTimeFormat(language, {day:'numeric',month:'short',year:'numeric', timeZone:'UTC'}).format(new Date(value));
   const formatMetric = (metric: FinancialMetric) => {
@@ -28,10 +30,10 @@ export function ExecutionAssets({ execution, components, language }: Props) {
     const tone = metric.tone;
     return <Card sx={{ bgcolor: tone === 'positive' ? colors.sageTint : tone === 'warning' ? colors.terracottaTint : colors.softLavender,
       border: '1px solid', borderColor: tone === 'warning' ? colors.terracottaWarn : colors.lavenderBorder, borderRadius: 3 }}>
-      <CardContent><Typography variant="body2">{component.label ?? metric.label}</Typography>
-        <Typography sx={{ mt:1, fontSize:'1.65rem', fontWeight:600, overflowWrap:'anywhere',
+      <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}><Typography variant="body2">{component.label ?? metric.label}</Typography>
+        <Typography sx={{ mt:0.25, fontSize:'1.35rem', fontWeight:600, overflowWrap:'anywhere',
           color: tone === 'positive' ? colors.sagePositive : tone === 'warning' ? colors.terracottaDark : colors.inkBlack }}>{formatMetric(metric)}</Typography>
-        <Typography variant="caption">{metric.basis}</Typography>
+        {metric.basis !== 'observed' && <Typography variant="caption">{metric.basis}</Typography>}
       </CardContent>
     </Card>;
   };
@@ -72,43 +74,23 @@ export function ExecutionAssets({ execution, components, language }: Props) {
       {recovery.length>0 && <Typography variant="caption">Recovery {recovery.map(p=>date(p.date)).join(', ')}</Typography>}
     </Box>;
   };
-  const grouped = (component: FinancialComponent, dataset: FinancialDataset) => {
-    if (component.type === 'table') return <Table size="small"><TableHead><TableRow>
-      <TableCell>{component.label ?? dataset.label}</TableCell><TableCell align="right">{dataset.unit === 'count' ? 'Count' : 'INR'}</TableCell>
-    </TableRow></TableHead><TableBody>{dataset.rows.map(row=><TableRow key={row.label}>
-      <TableCell>{row.label.replaceAll('_',' ')}</TableCell><TableCell align="right">{formatValue(dataset,row.value)}</TableCell>
-    </TableRow>)}</TableBody></Table>;
-    const divisor = dataset.unit === 'count' ? 1 : 100;
-    const labels = dataset.rows.map(({ label }) =>
-      label.charAt(0).toLocaleUpperCase(language) + label.slice(1).replaceAll('_', ' '));
-    const series = [{
-      data: dataset.rows.map(row => row.value / divisor),
-      color: colors.dustyMauve,
-      label: component.label ?? dataset.label,
-      valueFormatter: (value: number | null) => value === null ? '' : formatValue(dataset, value * divisor),
-    }];
-    if (component.type === 'bar') {
-      // Keep the exact amounts readable in the narrow Assets panel and on touch screens.
-      const rowHeight = 60;
-      return <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(112px, 26%) minmax(0, 1fr)', mt: 1 }}>
-        <Box>{dataset.rows.map((row, index) => <Stack key={row.label} justifyContent="center"
-          sx={{ height: rowHeight, pr: 1 }}>
-          <Typography variant="caption" lineHeight={1.25}>{labels[index]}</Typography>
-          <Typography variant="body2" fontWeight={600}>{formatValue(dataset, row.value)}</Typography>
-        </Stack>)}</Box>
-        <BarChart layout="horizontal" hideLegend height={labels.length * rowHeight} margin={0}
-          yAxis={[{ scaleType: 'band', data: labels, position: 'none', categoryGapRatio: 0.45 }]}
-          xAxis={[{ position: 'none' }]} series={series} borderRadius={5} />
-      </Box>;
-    }
-    return <LineChart hideLegend height={260} xAxis={[{ scaleType: 'point', data: labels }]} series={series} />;
-  };
-  const registry = { cash_flow:cashflow, scenario_comparison:cashflow, commitments_timeline:timeline, table:grouped, bar:grouped, line:grouped };
-  return <Stack spacing={2}>
+  const grouped = BreakdownCard;
+  const registry = {
+    kpi_card: kpi, cash_flow: cashflow, scenario_comparison: cashflow, commitments_timeline: timeline,
+    table: grouped, bar: grouped, line: grouped, pie: grouped, donut: grouped,
+  } satisfies Record<ComponentType, unknown>;
+  return <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: components.every(c => c.type === 'kpi_card')
+    ? 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))' : 'minmax(0, 1fr)' }}>
     {components.map((component,index) => {
-      if (component.type === 'kpi_card') return <Box key={index}>{kpi(component)}</Box>;
+      if (component.type === 'kpi_card') return <Box key={index}>{registry.kpi_card(component)}</Box>;
       const dataset = execution.datasets[component.dataset_ref ?? ''];
-      if (!dataset) return null;
+      if (!dataset || !Object.hasOwn(registry, component.type)) return null;
+      if (component.type !== 'cash_flow' && component.type !== 'scenario_comparison' &&
+          component.type !== 'commitments_timeline') {
+        const View = registry[component.type];
+        return <View key={index} id={responseId + '-' + index} component={component} dataset={dataset}
+          context={execution.context} language={language} format={value => formatValue(dataset, value)} />;
+      }
       return <Card key={index} sx={{bgcolor:colors.pureWhite,border:'1px solid',borderColor:colors.lavenderBorder}}>
         <CardContent><Typography variant="h4" mb={1}>{component.label??dataset.label}</Typography>
           <Typography variant="caption">{component.type === 'scenario_comparison'
@@ -121,5 +103,5 @@ export function ExecutionAssets({ execution, components, language }: Props) {
       <Typography component="summary" variant="caption">Assumptions</Typography>
       {execution.context.assumptions.map((text,index)=><Typography key={index} variant="caption" display="block">{text}</Typography>)}
     </Box>}
-  </Stack>;
+  </Box>;
 }

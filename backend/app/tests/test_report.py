@@ -22,3 +22,27 @@ def test_report_sql_checks_query_shape_and_user_bindings():
 def test_report_rejects_outside_catalogue(options):
     with pytest.raises(ValidationError):
         ReportRequest(**options)
+
+
+def test_financial_catalogue_matches_schema_and_compiler():
+    from typing import get_args
+    from app.services.financial_query import Dimension, Measure, query_catalogue
+
+    catalogue = query_catalogue()
+    assert set(get_args(Measure)) == set(catalogue["measures"])
+    assert set(get_args(Dimension)) == set(catalogue["dimensions"])
+    assert catalogue["columns"]["ledger_entries.amount_paise"]["role"] == "measure"
+    assert catalogue["columns"]["accounts.user_id"]["role"] == "scope"
+    assert "ledger_entries.transaction_reference" not in catalogue["columns"]
+
+
+@pytest.mark.parametrize("options", [
+    {"dimension":"total", "measure":"income", "category":"groceries"},
+    {"dimension":"category", "measure":"savings"},
+    {"dimension":"account", "account_kind":"fake"},
+    {"dimension":"day", "payment_channel":"unrecognized"},
+    {"dimension":"day", "user_id":str(UUID(int=2))},
+])
+def test_invalid_financial_combinations(options):
+    with pytest.raises(ValidationError):
+        ReportRequest(**options)

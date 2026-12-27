@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
-import { PERSONAS, type LanguageCode, type PersonaId } from '@/data/personas';
+import { PERSONAS, PERSONA_IDS, type LanguageCode, type PersonaId } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setLanguage, setPersona } from '@/store/appSlice';
 import { prekshaColors } from '@/theme';
@@ -91,8 +91,8 @@ export function ProfilePage() {
             <Typography variant="subtitle2" mb={1.25}>
               Switch profile
             </Typography>
-            <Stack direction="row" spacing={1.5}>
-              {(['ananya', 'ramesh'] as PersonaId[]).map((id) => {
+            <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
+              {PERSONA_IDS.map((id) => {
                 const p = PERSONAS[id];
                 const active = id === personaId;
                 return (
@@ -102,7 +102,7 @@ export function ProfilePage() {
                     onClick={() => dispatch(setPersona(id))}
                     startIcon={active ? <CheckRoundedIcon fontSize="small" /> : undefined}
                   >
-                    {p.name} ({id === 'ananya' ? 'Salaried' : 'Self-employed'})
+                    {p.name} ({p.role})
                   </Button>
                 );
               })}

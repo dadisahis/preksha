@@ -5,8 +5,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, OnErrorOmit, RootModel, model_validator
 
+from app.visualizations.registry import BreakdownView, ShareParams
 from app.schemas.visualization import ExecutionResult, ComponentSelection
-from app.tools.report import ReportSpec, ReportResult, Dimension, Measure, Ordering
+from app.tools.report import ReportResult
+from app.services.financial_query import (
+    AccountKind, Dimension, Measure, Ordering, PaymentChannel, ReportSpec,
+)
 from app.tools.breakdown import MonthlyScope, Breakdown
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery, YearReference, current_date_in_india
@@ -25,7 +29,11 @@ class HistoryMessage(BaseModel):
 
 
 
+FollowUpKey = Literal["category", "monthly", "channels", "highest", "total", "last_month", "this_month"]
+
+
 class ConversationRequest(BaseModel):
+    follow_up_key: FollowUpKey | None = None
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=2000)
     reference_date: date = Field(default_factory=current_date_in_india)
@@ -33,6 +41,7 @@ class ConversationRequest(BaseModel):
     language_mode: Literal["auto", "selected"] = "auto"
     script_style: Literal["native", "romanized"] = "native"
     account_ids: tuple[UUID, ...] | None = Field(default=None, min_length=1)
+    previous_result_id: UUID | None = None
     previous_scope: MonthlyScope | None = None
     history: tuple[HistoryMessage, ...] = Field(default=(), max_length=10)
 
@@ -82,40 +91,70 @@ class MonthlyPlan(BaseModel):
     action: Literal["spending_breakdown"]
     operation: Literal["list_months", "monthly_totals", "highest_month"]
     category: SpendingCategory | SpendingGroup | None
-    display: Literal["table", "bar", "line"] | None
+    display: BreakdownView | None
     reuse_scope: bool
 
 
 class Presentation(BaseModel):
-    type: Literal["bar", "line", "table"]
+    type: BreakdownView
     dataset: Literal["months", "evidence", "report"]
     x_key: Literal["month", "occurred_on", "label"]
     y_key: Literal["net_paise", "amount_paise", "value"]
     unit: Literal["INR_paise", "count"] = "INR_paise"
 
 
-class InterpreterReply(BaseModel):
+class FollowUp(BaseModel):
+    key: FollowUpKey
+    label: str
+    question: str
+
+
+class Confidence(BaseModel):
+    score: int = Field(ge=0, le=4)
+    level: Literal["high", "moderate", "low", "insufficient"]
+    reasons: list[str]
+
+
+class VerificationStep(BaseModel):
+    key: str
+    label: str
+    detail: str
+    status: Literal["completed", "limited"] = "completed"
+
+
+class Verification(BaseModel):
+    steps: list[VerificationStep]
+    assumptions: list[str]
+
+
+class SuggestedQuestions(BaseModel):
+    follow_up_keys: list[OnErrorOmit[FollowUpKey]] = Field(default_factory=list)
+
+
+class InterpreterReply(SuggestedQuestions):
     components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     answer: str = Field(min_length=1, max_length=2000)
 
 
 class ReportPlan(ReportSpec):
     action: Literal["financial_report"]
-    display: Literal["table", "bar", "line"] | None = None
+    display: BreakdownView | None = None
     reuse_scope: bool = False
 
 
-class PlanningDecision(BaseModel):
-    """Simple provider shape, converted to a strict executable action before use."""
+class ChangeVisualization(BaseModel):
+    action: Literal["change_visualization"]
+    display: BreakdownView
+
+
+class TurnExtraction(BaseModel):
+    """Only the latest user text is used to extract language and dates."""
     model_config = ConfigDict(extra="forbid")
-    action: Literal["financial_report", "spending_summary", "spending_breakdown", "clarify", "respond"]
-    dimension: Dimension | None = None
-    measure: Measure | None = None
-    ordering: Ordering | None = None
-    operation: Literal["list_months", "monthly_totals", "highest_month"] | None = None
-    display: Literal["table", "bar", "line"] | None = None
-    reuse_scope: bool = False
-    category: SpendingCategory | SpendingGroup | None = None
+    language: Language | None
+    script_style: Literal["native", "romanized"]
+    explicit_language: bool
+    requires_date_clarification: bool
+    date_mention: str | None = Field(min_length=1, description="Exact date phrase from the latest question, or null when absent")
     period: DatePeriod | None = None
     start_date: date | None = None
     end_date: date | None = None
@@ -124,18 +163,86 @@ class PlanningDecision(BaseModel):
     year_reference: YearReference | None = None
     quarter: int | None = Field(default=None, ge=1, le=4, strict=True)
     count: int | None = Field(default=None, ge=1, le=3660, strict=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_frequency_as_period(cls, value):
+        """Frequency labels describe buckets. They never identify an interval."""
+        if not isinstance(value, dict):
+            return value
+        data = dict(value)
+        # Ignore the retired extractor field when replaying earlier provider outputs.
+        data.pop("granularity", None)
+        frequencies = {"daily": "day", "weekly": "week", "monthly": "month",
+                       "quarterly": "quarter", "yearly": "year", "annually": "year"}
+        frequency = str(data.get("period")).casefold()
+        mention = str(data.get("date_mention") or "").strip().casefold()
+        if mention in frequencies and (not data.get("period") or frequency in
+                                       (mention, frequencies[mention])):
+            data.update(period=None, date_mention=None, requires_date_clarification=False)
+        elif frequency in frequencies and not mention:
+            data.update(period=None, requires_date_clarification=False)
+        return data
+
+    def response_locale(self, request: ConversationRequest):
+        if self.explicit_language:
+            if not self.language:
+                raise ValueError("Explicit language is missing")
+            return self.language, self.script_style
+        if request.language_mode == "selected" or self.language is None:
+            return request.language, request.script_style
+        return self.language, self.script_style
+
+    def date_query(self, text: str) -> DateQuery | None:
+        if self.date_mention is None:
+            # The application owns the default. Auxiliary fields such as year_reference
+            # are irrelevant without a named period. Conflicting scopes still need repair.
+            if self.period not in (None, DatePeriod.THIS_YEAR) or any(
+                value is not None for value in (self.start_date, self.end_date, self.month, self.quarter, self.count)
+            ) or (self.year is not None and self.period != DatePeriod.THIS_YEAR):
+                raise ValueError("Date parameters require an exact date_mention")
+            return None
+        if not self.date_mention.strip() or self.date_mention.casefold() not in text.casefold():
+            raise ValueError("Quote the date_mention from this message")
+        if self.requires_date_clarification:
+            return None
+        return DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
+
+
+class PlanningDecision(BaseModel):
+    """Simple provider shape, converted to a strict executable action before use."""
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "clarify", "respond"]
+    dimension: Dimension | None = None
+    category_mention: str | None = None
+    account_kind_mention: str | None = None
+    payment_channel_mention: str | None = None
+    measure: Measure | None = None
+    account_kind: AccountKind | None = None
+    payment_channel: PaymentChannel | None = None
+    ordering: Ordering | None = None
+    operation: Literal["list_months", "monthly_totals", "highest_month"] | None = None
+    display: BreakdownView | None = None
+    params: ShareParams | None = None
+    reuse_scope: bool = False
+    category: SpendingCategory | SpendingGroup | None = None
     clarification_question: str | None = Field(default=None, min_length=1, max_length=1000)
     kind: Literal["greeting", "capabilities", "financial_concept", "unsupported"] | None = None
     answer: str | None = Field(default=None, min_length=1, max_length=2000)
 
-    def to_action(self):
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_dimension(cls, value):
+        if isinstance(value, dict) and value.get("dimension") in ("payment_method", "payment_mode"):
+            return {**value, "dimension": "payment_channel"}
+        return value
+
+    def to_action(self, dates: DateQuery | None = None):
+        if self.action == "change_visualization":
+            return ChangeVisualization.model_validate({"action": self.action, "display": self.display})
         if self.action == "financial_report":
-            if self.period is not None:
-                DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
             return ReportPlan.model_validate(self.model_dump(include=set(ReportPlan.model_fields), exclude_none=True))
         if self.action == "spending_breakdown":
-            if self.period is not None:
-                DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
             return MonthlyPlan.model_validate(self.model_dump(include=set(MonthlyPlan.model_fields)))
         if self.action == "respond":
             action_type = DirectReplyAction
@@ -146,6 +253,7 @@ class PlanningDecision(BaseModel):
         # Only the selected action's fields can reach its independently validated contract.
         values = self.model_dump(mode="json", include=set(action_type.model_fields))
         if self.action == "spending_summary":
+            values.update((dates or DateQuery(period=DatePeriod.THIS_YEAR)).model_dump())
             values["clarification_question"] = None
         elif self.action == "clarify":
             for field in ("category", "period", "start_date", "end_date"):
@@ -155,23 +263,25 @@ class PlanningDecision(BaseModel):
 
 class ConversationPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    language: Language
-    script_style: Literal["native", "romanized"]
     plan: PlanningDecision
 
 
-class Narration(BaseModel):
+class Narration(SuggestedQuestions):
     components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     model_config = ConfigDict(extra="forbid")
     template: str = Field(min_length=1, max_length=1500)
 
 
 class ConversationResponse(BaseModel):
+    follow_ups: list[FollowUp] = Field(default_factory=list, max_length=3)
+    confidence: Confidence | None = None
+    verification: Verification | None = None
     id: UUID
-    status: Literal["answered", "clarification"]
+    status: Literal["answered", "clarification", "unsupported", "no_data"]
     answer: str
     reference_date: date
     language: Language
+    script_style: Literal["native", "romanized"] = "native"
     execution: ExecutionResult | None = None
     components: list[ComponentSelection] = Field(default_factory=list)
     spending: SpendingSummary | None = None

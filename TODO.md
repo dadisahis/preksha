@@ -234,6 +234,42 @@ Live banking, statement ingestion, comprehensive budgeting, portfolio recommenda
 - [x] Add themed KPI cards, daily/comparison charts and commitments renderer.
 - [x] Reuse simulation results for KPI/series adapters and preserve postponement semantics.
 - [x] Supply spending visuals independently of narration, verify category totals and leader shares, and check the same chart in chat and Assets.
+- [x] Share visualization keys across the planner, API and UI. Generate the catalogue and TypeScript types.
+- [x] Render pie and donut charts, reuse grouped results for view changes and add multilingual evaluation cases.
+- [ ] Review live Sarvam routing for the multilingual-views case after approval.
 - [x] Verify 240 backend tests, frontend types/build and browser theme/layout.
 - [ ] Connect simulation and commitments adapters to conversational execution tools.
 - [ ] Localize static legend and context-status labels through application i18n.
+
+## Chart routing
+
+- [x] Trace screenshot prompts before and after, register render_visualization and cover conflicting plans.
+- [x] Remove duplicate total cards on grouped results and add compact formatting and direct chart switching in chat and Assets.
+
+## Four-person financial dataset
+
+- [x] Validate the supplied CSV and JSON records and replace the two development users in one transaction.
+- [x] Verify all four users, balances, planned flows and ledger row counts in PostgreSQL.
+- [x] Update profile selection and data-backed Home and Explore summaries for the four new users.
+- [x] Add direct expense category filters for the new dataset and verify the test suite.
+- [ ] Review scenario-specific Explore interactions against the new financial histories before restoring the older prototype views.
+- [x] Preserve explicit month filters in grouped spending queries and chart dates. Verify against all four profiles.
+- [x] Replace month matching with a validated planner date phrase and a shared year-to-date default.
+- [ ] Adithya to check dated and undated questions with live Sarvam.
+- [x] Separate language and date extraction from financial planning and verify English clarification with a Hindi profile fallback.
+- [x] Add localized follow-up pills, deterministic evidence scores and expandable verification details without streaming.
+- [ ] Adithya to review the four-point scoring policy and live multilingual follow-up suggestions.
+- [x] Consolidate Ask Preksha history queries behind a metadata-driven SQLAlchemy service. Separate calendar grouping from date selection.
+- [ ] Adithya to verify monthly-spending-series and income/savings questions against live Sarvam.
+- [ ] Jointly review remaining history questions and comparison semantics before Explore. Defer anomaly detection.
+- [x] Handle missing date evidence and route known grouping pills. Distinguish chat outcomes from provider failures in the API.
+- [ ] Adithya to check typed and clicked payment-method breakdowns with live Sarvam.
+- [x] Preserve structured prompts, restore date clarification and verify ordered planning and stage-specific repairs.
+- [x] Expand financial history evals and run the 30-turn suite with a bounded live model budget.
+- [ ] Review temporal grouping, period carryover and net vs gross failures together before the next live run.
+- [x] Configure per-task reasoning and token budgets and compare against the 30-turn live baseline.
+- [x] Agree on distinct date filter and grouping fields and regression cases for category reports versus monthly trends.
+- [x] Separate date extraction from report grouping and test grouped filter evidence.
+- [ ] Next together, agree on a historical spending reduction example and split the implementation around cash_flow.simulate.
+- [ ] Deferred reporting issues include dual grouping clarification, date correction flags and monthly narration labels.
+- [x] Hide the confidence indicator while keeping verification steps and the API score.

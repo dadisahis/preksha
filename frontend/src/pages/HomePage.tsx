@@ -56,36 +56,12 @@ export function HomePage() {
       : null;
   const langLabel = languageMode === 'auto' ? 'your language' : LANGUAGE_OPTIONS.find((option) => option.code === language)?.label ?? 'English';
 
-  const foresightItems =
-    personaId === 'ananya'
-      ? [
-          {
-            icon: RestaurantOutlinedIcon,
-            text: '30% less on food delivery over 6 months leaves +₹6,300.',
-          },
-          {
-            icon: BeachAccessOutlinedIcon,
-            text: 'A 3-month unpaid break leaves ₹60,000 (or ₹75,000 if trimmed).',
-          },
-          {
-            icon: SavingsOutlinedIcon,
-            text: 'Saving ₹30,000/mo builds a 6-month cushion faster.',
-          },
-        ]
-      : [
-          {
-            icon: CalendarTodayOutlinedIcon,
-            text: 'A 7-day payment delay widens the funding gap to 12 days.',
-          },
-          {
-            icon: SavingsOutlinedIcon,
-            text: 'Setting aside ₹1,000/mo earlier keeps school fees covered.',
-          },
-          {
-            icon: BeachAccessOutlinedIcon,
-            text: 'Actual bank cash stays tracked separately from due dates.',
-          },
-        ];
+  const foresightItems = [
+    { icon: RestaurantOutlinedIcon, text: persona.promptSuggestions[0] },
+    { icon: CalendarTodayOutlinedIcon, text: persona.promptSuggestions[1] },
+    { icon: SavingsOutlinedIcon, text: persona.promptSuggestions[2] },
+  ];
+
 
   return (
     <Stack spacing={3}>
@@ -376,7 +352,7 @@ export function HomePage() {
                   textUnderlineOffset: '3px',
                 }}
               >
-                See full forecast
+                Explore decisions
               </Typography>
             </Stack>
 
@@ -439,21 +415,9 @@ export function HomePage() {
                 <Typography variant="h4">Something to think about</Typography>
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
-                {personaId === 'ananya' ? (
-                  <>
-                    Food delivery averaged <strong>₹3,500/mo</strong> over 6 months. Trimming 30%
-                    could retain{' '}
-                    <Box component="span" sx={{ color: prekshaColors.sagePositive, fontWeight: 600 }}>
-                      +₹6,300
-                    </Box>
-                    .
-                  </>
-                ) : (
-                  <>
-                    Setting aside <strong>₹1,000/mo</strong> over the prior 3 months would have
-                    covered your school-fee due date gap without borrowing.
-                  </>
-                )}
+                Your recorded transactions and upcoming commitments can help you explore a decision.
+                Ask Preksha a question about your own financial history.
+
               </Typography>
             </Box>
 
@@ -461,12 +425,11 @@ export function HomePage() {
               variant="outlined"
               fullWidth
               onClick={() => {
-                dispatch(setExploreMode('look-back'));
-                navigate('/explore');
+                navigate('/ask');
               }}
               sx={{ py: 1 }}
             >
-              Explore this scenario
+              Ask Preksha
             </Button>
           </CardContent>
         </Card>

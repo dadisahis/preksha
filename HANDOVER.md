@@ -243,3 +243,74 @@ Scope boundary remains explicit: spending/report responses are wired end-to-end.
 Python now selects the primary spending visuals from the validated plan and returned data. Nonempty category reports default to a total card and bar chart for multiple groups. An explicit table is respected. Monthly results have a data view and recorded spending summaries have a net KPI. Empty results omit assets. The narrator can translate matching labels. Grouped narration receives placeholder names and component references, with no raw paise or prior prose. Python computes a unique positive leader and includes a share only for nonnegative rows.
 
 The approved live category check used three Sarvam calls. Planning selected the correct report. Initial narration copied raw paise. Replaying the same result through the revised narrator produced a valid template and one malformed chart reference. The service retained its validated chart and rendered ₹12,500 total and Education at ₹8,000 (64%). Offline verification covered the rolled-back PostgreSQL HTTP path, frontend typecheck and isolated build, plus Edge at desktop and mobile widths with a simulated narrator timeout. Both category eval cases now check component types. The full live eval suite has not been rerun. Adithya can review the result in Ask Preksha before extending the same approach to other tools.
+
+## Shared visualization catalogue and chart changes
+
+The registry in backend/app/visualizations/registry.py supplies the planner catalogue, allowed keys and dataset compatibility. The generator writes docs/VISUALIZATIONS.md and frontend/src/api/visualization.generated.ts. Both are checked by pytest. Normalized breakdown rows keep label and value. Pie and donut accept show_percentage and show_legend. Invalid shares use a table with an explanation.
+
+The lifespan-owned conversation service caches up to 64 grouped snapshots in memory across users, scoped by user, selected accounts and response ID. A change_visualization plan reuses the original execution without rerunning financial tools or narration. Cache misses require clarification. Restarting the server clears snapshots.
+
+254 backend tests passed including PostgreSQL and account isolation. Frontend typecheck and isolated production build passed. Headless Edge showed both charts inline and in Assets with a mocked planner and rolled-back fixture. Adithya can review the pie-to-donut flow. The multilingual-views live evaluation remains pending approval for paid calls.
+
+## Chart routing and render tool
+
+Grouped reports, monthly results and view-only changes now use render_visualization with trusted server-side data. A complete recognized chart-only command can correct a conflicting plan when a previous result was supplied. Requests containing filters remain with the planner. Logs record the raw and routed choices and the requested and final view with any fallback reason.
+
+The three screenshot prompts produced bar, pie, pie both before and after on the rolled-back spending fixture. The original mismatch did not reproduce. After the change, both follow-ups called only render_visualization after planning. Eight live calls total. All 265 backend tests passed including forced planner conflicts and changed periods. Adithya reviews routing next. KPI removal, formatting and chart switching remain separate UI work.
+
+## Compact financial cards and direct chart controls
+
+Grouped answers retain the execution total and emit only the breakdown. Simple summaries retain their KPI. BreakdownCard uses the response ID and component index to share local Redux view preferences between chat and Assets. Direct switches reuse all rows without sending a message. Tables and bars initially show six rows with an expansion control. Pie and donut use all rows and hide when values are incompatible. The date caption uses the observed record bounds when available. Chart controls and expansion labels remain English.
+
+Verified 265 backend tests, frontend typecheck and isolated production build. Headless Edge used the rolled-back spending fixture and mocked AI for the 12-category report. Desktop and mobile checks covered direct switching, matching views across Assets and chat, full expansion and no additional conversation request. Adithya can review the layout with a fresh grouped report.
+
+## Four-person financial dataset
+
+Validated `preksha_dataset` with its independent validator. The development database `preksha` at `127.0.0.1:5433` had two users and no chats. An atomic replacement imported Ravi Kumar, Meera Nair, Asha Patil and Harpreet Kaur with 16 accounts, 2,339 planned flows, 224 balance snapshots and 6,562 ledger entries. The test database was untouched. Repository overview checks returned all four users and balances. The seed CLI now accepts `--file` and a local-only `--replace` option.
+
+Frontend profile selection now uses the four imported users. Home uses their actual overview and question suggestions. Explore shows a small overview drawn from the database. The previous scenario-specific Explore components remain in source for a later design review, but are not shown with the new histories because their values belong to the old personas. The new expense categories are available to the planner. Category-specific reporting for income, transfer and adjustment categories remains outside the expense-report tool. The supplied dataset directory is ignored by `.gitignore`, which was already modified when this work began.
+
+Verification included the supplied validator, database row counts, four repository overview calls, 265 backend tests against `preksha_test`, frontend typecheck and build. The frontend build outputs were restored after verification.
+
+## Explicit month filters
+A missing period on grouped reports defaulted to all history. Simple last/current month phrases now override missing or conflicting spending plan dates before the calendar tool runs. Charts show the requested bounds. Comparisons remain planner-owned. Verified 276 tests on preksha_test and November 2026 totals for all four local profiles with a mocked planner. No live Sarvam call. Next, Adithya can review the same prompt in Ask Preksha.
+
+## General date selection supersedes the month matcher
+Removed the month-specific parser. The planner quotes date_mention from the latest question and selects a date label, or returns explicit null for an undated request. Python checks the quote and parameters, retries inconsistent plans once, preserves intentional follow-up windows and otherwise defaults to calendar year to date. All three spending paths resolve dates through the same tool. A model that misses both the quote and period can still incorrectly select the default.
+274 backend tests passed against preksha_test. Verified year-to-date and November queries for four local profiles with mocked plans. Added category-explicit-period to analyst evals. Adithya owns live testing. No paid calls made.
+
+## Independent language and date extraction
+TurnExtraction sees only the latest message and reference date before planning. Explicit language requests win, then manual selection or Auto detection. Ask Preksha passes the last reply locale or profile preference as a fallback for neutral input. Python validates date evidence and locks the response locale. Ambiguous dates require clarification before a financial lookup. The existing calendar tool resolves explicit, inherited or year-to-date periods.
+One additional model call per normal turn. Script checks cannot distinguish languages sharing a script. 282 backend tests passed with mocked Sarvam and preksha_test, plus frontend typecheck. Adithya owns live verification, including auto-english-correction and category-explicit-period. No paid calls made.
+
+## Follow-up questions and answer checks
+Ask Preksha now sends localized follow-up pills using the originating turn history and scope. Narrators can rank supported question keys. Python supplies safe defaults, an evidence score and completed checks for spending queries. The four points cover matching records, explicit dates, a ledger span covering those dates, and reconciliation with the returned figures. The range query uses combined INR ledger bounds, which cannot establish continuous coverage. Empty results have insufficient evidence. Chart-only changes preserve the checks and mark reuse. No streaming or extra model call. Checklist labels remain in English.
+285 tests passed on preksha_test. Checked the four seeded users with mocked Sarvam, frontend typecheck and a temporary production build. Headless Chrome with a mock API expanded the evidence panel and sent a scoped follow-up at 1366px and 390px. Adithya owns live Sarvam review, including the suggested questions and confidence thresholds.
+
+## Shared historical query service
+FinancialQueryService now compiles and validates scoped SQLAlchemy SELECTs for grouped reporting, monthly discovery and ranking, and summary evidence. The planner receives a curated catalogue of real ORM columns, measures, groupings and filters. Granularity is separate from period. Monthly spending defaults to the calendar year through the reference date. Income, savings and transaction counts use the same compiler. See docs/FINANCIAL_QUERIES.md for semantics and the supported scope.
+Verification covered 304 backend tests with preksha_test, frontend typechecking, a temporary production build, and read-only checks of aggregation and monthly spending, income and savings against four seeded profiles. Sarvam was mocked. Adithya owns live testing of monthly-spending-series and the new catalogue. Review missing-bucket and comparable-period rules together before implementing trend calculations or comparison metrics. Anomalies and Explore remain deferred.
+
+## Conversation response codes and undated payment-method reports
+An unquoted date parameter failed extraction twice before planning. Complete undated catalogue questions now discard incidental date defaults, and matching grouping/total pills use predefined actions with the originating scope. Unresolved date conflicts lead to localized clarification without executing a financial lookup. HTTP 200 outcomes include answered, clarification, no_data and unsupported. Invalid upstream output, unavailability and timeouts retain distinct 502/503/504 errors. README records the contract.
+306 backend tests passed on preksha_test. Frontend typecheck passed. Verified typed and clicked payment-method queries for four local profiles with mocked extraction and narration. Adithya owns the live Sarvam check. No paid calls were made.
+
+## Structured conversation prompts
+Adithya's section helpers are now the project convention in AGENTS.md. Restored date clarification text for every supported locale, moved follow-up instructions out of the service, separated monthly series from ranking, clarified boolean fields and isolated repair instructions by stage. Backend import succeeded and 311 tests passed against preksha_test with mocked Sarvam. Adithya owns the remaining live inference check.
+
+## Live analyst evals
+Expanded to 21 conversations and 30 turns. Added model-stage grading for preset pills and enforced a cross-turn call limit. Live sarvam-105b used 86 of 100 approved calls. 12/30 turns passed. See backend/evals/STRUCTURED_PROMPTS.md for every failure. Raw local report is backend/evals/structured-prompts.local.json. Verified rollback and 314 offline tests. No inference changes made. Next, jointly review period versus grouping failures and mistaken scope inheritance before changing prompts or running another paid suite.
+
+## Task-specific Sarvam settings
+The gateway now uses separate reasoning and completion budgets for extraction, planning, narration and conversational replies. Repairs retain the task. Eval reports capture settings and per-turn tasks. 318 offline tests passed. The approved live comparison used 86/100 calls on preksha_test. See backend/evals/STRUCTURED_PROMPTS.md. The planner still confuses date ranges with grouping. Adithya and Codex to review that contract before further changes.
+
+## Focused reporting fix and hackathon scope
+Only the planner selects a grouping. Extraction handles language and period. The date tool, query compiler, UI and narration path are unchanged. Grouped filters require quoted or literal evidence or prior scope. A second unsupported filter plan requests clarification. Offline verification passed 343 tests on preksha_test.
+The live fixture reference date was 1 April 2026. First pass used 18/30 calls and passed 3/6 cases including last-month categories (INR 21,830), monthly and quarterly series. After adding filter checks and language repair, the approved repeat of only the failures used 8/12 calls. UPI categories passed (INR 6,930). English clarification used the right language without a query but missed the extractor flag. Two groupings returned monthly totals instead of clarifying. Narration can label a month as a category. Reports in backend/evals/grouping.local.json and grouping-repair.local.json. The complete revised suite was not run live.
+Pause reporting work here. Adithya and Codex to agree on the first historical spending replay using the existing cash_flow.simulate function, including eligible purchases, refunds and opening balance.
+
+## Full live eval after grouping changes
+The current 31-turn suite passed 16/31 using 90/100 calls with the isolated fixture. Local report in backend/evals/grouping-full.local.json. Regrading task-settings.local.json with the current grader gave 13/30 on shared turns versus 16/30 now. Seven gained and four lost. Plan failures fell from 14 to 10, execution failures from 9 to 8 and answer failures from 16 to 13. Structured errors rose from 2 to 3. Single run only.
+Last-month category and March UPI category totals passed. The new two-grouping case missed clarification. Payment-method grouping incorrectly restricted to UPI using the generic phrase "payment method" as evidence. Single-day cabs returned March spending and Malayalam total spending returned groceries. Adithya and Codex to review these correctness risks before relying on affected reports. No runtime changes.
+
+Ask Preksha hides the confidence badge and evidence score with showConfidence in AnswerDetails.tsx. Verification steps and assumptions remain visible. Frontend typecheck passed. Next milestone remains historical replay design together.

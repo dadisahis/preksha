@@ -37,7 +37,7 @@ Sidebar sections:
 | Route | Screen | Live API data | Preview / local UI |
 | --- | --- | --- | --- |
 | `/` | **Home** | User name, available balance, prior-month income/expenses/net cash flow, upcoming obligations, and recent account transactions table | Centered eye hero composer, starter prompts, `Foresight by Preksha` highlights, and `Something to think about` card |
-| `/ask` | **Ask Preksha** | Live `POST /api/users/{id}/conversation-turns` chat with Sarvam planning, `resolve_date_range` + `spending_summary` tool results, computed totals, and localized narration; scrollable chat history | Voice input button (backend Saaras adapter verified via smoke script, browser mic UI pending); chat history stays in browser memory |
+| `/ask` | **Ask Preksha** | Live `POST /api/users/{id}/conversation-turns` chat with Sarvam planning, date resolution and shared query results, computed totals, and localized narration; scrollable chat history | Voice input button (backend Saaras adapter verified via smoke script, browser mic UI pending); chat history stays in browser memory |
 | `/explore` | **Explore** | Reads active user name, balance, and monthly expenditure from `FinancialDataProvider` | Interactive Look Ahead (salaried career break), Irregular Income timeline (delayed client payment `20th` vs. `27th` toggle), and Look Back (historical food-delivery slider) simulation curves |
 | `/profile` | **Profile** | User contact details, country, ordered language preferences, accounts, and latest dated balance snapshots | Persona switcher, local language selection, and AI/privacy disclosure |
 
@@ -65,7 +65,7 @@ Sidebar sections:
 - **Direct conversational replies:** Handles greetings, capability questions, and general financial concepts without querying the database.
 - **Clarification & honest scoping:** Requests missing parameters instead of guessing or fabricating numbers.
 - **Language handling:** `Auto` mode matches the user's latest message language and script (falling back to recent context and profile preference). Explicit selection covers **English**, **Hinglish** (romanized Hindi), and **10 Indian languages** supported by the selected Sarvam models.
-- **Server-enforced date & math correctness:** Sarvam never computes dates or money. Python resolves dates (`resolve_date_range`), executes the database aggregate (`spending_summary`), and fills numeric placeholders into the narration template with validation and localized fallback templates.
+- **Server-enforced date & math correctness:** Sarvam never computes dates or money. Python resolves dates (`resolve_date_range`), compiles and runs scoped SQLAlchemy queries, and fills numeric placeholders into the narration template with validation and localized fallback templates.
 - **Bounded reliability:** Malformed or invalid planner output gets at most one repair attempt before failing cleanly without executing financial tools.
 
 ### Supported Languages
@@ -290,7 +290,18 @@ The request contains text, language, script_style, reference_date, optional acco
 
 Sarvam produces a validated spending action or clarification. Python resolves last_month and this_month, then executes exactly one registered spending_summary tool. That tool delegates to the existing spending service in a short database session. A second model call produces a localized explanation template. Financial placeholders are filled from computed values, with a fixed allowlist and literal-number checks. Each stage uses a distinct structured-output schema name.
 
-The response contains status, answer, language, narration_status and an optional spending result with totals and supporting records. If interpretation requires clarification, no financial tool executes. If narration fails validation or the provider is unavailable at that stage, computed totals remain available and the UI displays a fallback notice. Interpretation/provider errors produce an explicit HTTP error.
+The conversation endpoint returns HTTP 200 for valid turns. Inspect the JSON `status` field.
+
+| Status | Meaning |
+| --- | --- |
+| `answered` | The response contains a direct answer or computed results. |
+| `clarification` | The user needs to resolve ambiguity. No new financial lookup ran. |
+| `no_data` | The query succeeded without matching records. This does not establish zero spending. |
+| `unsupported` | The requested operation is outside the current capability set. |
+
+Predefined grouping and total pills use a validated catalogue action and retain the originating filters. If no period is supplied, a fresh financial lookup defaults to year to date. Conflicting ungrounded dates receive one repair attempt, then a clarification. Narration failures preserve computed results using fallback text.
+
+Invalid requests use 422 and missing users or accounts use 404. Invalid upstream responses after recovery use 502, unavailable or rate-limited providers use 503 and timeouts use 504.
 
 The UI starts with empty per-person conversations, supports loading/errors, prevents duplicate sends and aborts requests on profile changes, New or unmount. Conversation history remains in browser memory. The right panel shows a spending summary rather than a projection for this path. Dates and amounts are sourced from the response.
 
@@ -392,9 +403,11 @@ Verification passed with 233 backend tests, frontend TypeScript and an isolated 
 
 ## KPI cards and visualizations
 
+See the [generated visualization catalogue](docs/VISUALIZATIONS.md) for supported keys and parameters. For example, ask for spending by category, then ask to show it as a pie chart or a donut. Display-only turns use the previous result ID to reuse the same breakdown.
+
 Financial responses now include execution with typed context, metrics and datasets, plus an ordered components selection. Money is integer paise, percentages are finite decimal strings, dates are ISO strings and counts/durations are integers. Unavailable metrics carry null and a reason. Execution records whether results are observed, projected or hypothetical.
 
-Python chooses the primary spending visuals from the plan and the computed result. Category and payment channel comparisons default to a total KPI and bar chart. Chronological monthly trends default to a line chart. Single points can use a table, and empty results omit assets. The narrator can supply localized labels for matching components. Invalid references or a failed narration cannot remove a primary visual. The frontend uses the same component registry in chat and Assets.
+Python chooses the primary spending visuals from the plan and the computed result. Category and payment channel comparisons default to a single bar chart. Chronological monthly trends default to a line chart. Single points can use a table, and empty results omit assets. The narrator can supply localized labels for matching components. Invalid references or a failed narration cannot remove a primary visual. The frontend uses the same component registry in chat and Assets.
 
 For grouped reports, the narrator receives the measure, dimension, placeholder names and component references. Python inserts the computed total and, when applicable, the leading group and its value. Ties omit the leader and negative groups suppress percentage shares. A rejected template falls back to a summary of the same verified facts.
 
@@ -403,3 +416,9 @@ The registry supports KPI cards, daily cash flow, baseline/scenario comparison, 
 Spending summaries and financial reports are connected to the new envelope in conversation. Pure simulation, overview and commitments adapters reuse the existing calculation/domain results. Simulation and commitments visualizations have been browser-tested with calculated engine results. Connecting those results to new conversational simulation/overview tools is a subsequent increment.
 
 Verification included 250 backend tests, frontend TypeScript and an isolated production build. A live Sarvam check covered category planning and narration. Browser checks with a simulated narration timeout verified the category chart and exact amounts in chat and Assets, including the mobile chat layout.
+
+## Current local financial dataset
+
+The development database contains Ravi Kumar, Meera Nair, Asha Patil and Harpreet Kaur from `preksha_dataset/preksha_finances.json`. The file covers 27 December 2025 through 26 December 2026, with 90 days of future planned flows. The source folder is excluded by the current `.gitignore`.
+
+To replace the local development data again from the repository root, run `uv run --directory backend python -m scripts.seed_data --file ../preksha_dataset/preksha_finances.json --replace`. Replacement deletes existing users and their related records in one transaction. It refuses a database other than local `preksha`. Run `python preksha_dataset/validate_dataset.py` before importing a regenerated file.

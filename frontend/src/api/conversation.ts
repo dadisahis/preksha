@@ -1,3 +1,5 @@
+import type { BreakdownView, ComponentType, ShareParams } from './visualization.generated';
+
 export interface SpendingResult {
   user_id: string;
   category: string | null;
@@ -28,6 +30,7 @@ export interface FinancialMetric {
   tone: 'neutral' | 'positive' | 'warning';
 }
 export interface FinancialDataset {
+  granularity?: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
   kind: 'cash_flow' | 'comparison' | 'commitments' | 'breakdown';
   label: string;
   unit: 'INR_paise' | 'count';
@@ -37,7 +40,8 @@ export interface FinancialDataset {
   rows: { label: string; value: number }[];
 }
 export interface FinancialComponent {
-  type: 'kpi_card' | 'cash_flow' | 'scenario_comparison' | 'commitments_timeline' | 'table' | 'bar' | 'line';
+  type: ComponentType;
+  params?: ShareParams | null;
   metric_ref: string | null;
   dataset_ref: string | null;
   label: string | null;
@@ -48,24 +52,42 @@ export interface ExecutionResult {
   metrics: Record<string, FinancialMetric>;
   datasets: Record<string, FinancialDataset>;
 }
+export interface FollowUp {
+  key: string;
+  label: string;
+  question: string;
+}
 export interface ConversationResponse {
+  follow_ups?: FollowUp[];
+  confidence?: {
+    score: number;
+    level: 'high' | 'moderate' | 'low' | 'insufficient';
+    reasons: string[];
+  } | null;
+  verification?: {
+    steps: { key: string; label: string; detail: string; status: 'completed' | 'limited' }[];
+    assumptions: string[];
+  } | null;
   execution?: ExecutionResult | null;
   components?: FinancialComponent[];
   scope?: MonthlyScope | null;
   report?: { spec: { dimension: string; measure: string }; rows: { label: string; value: number }[];
     total: number; unit: 'INR_paise' | 'count'; first_record: string | null; last_record: string | null } | null;
   monthly?: { rows: { month: string; net_paise: number; purchases: number }[] } | null;
-  presentation?: { type: 'table' | 'bar' | 'line'; dataset: 'months' | 'evidence' | 'report';
+  presentation?: { type: BreakdownView; dataset: 'months' | 'evidence' | 'report';
     x_key: 'month' | 'occurred_on' | 'label'; y_key: 'net_paise' | 'amount_paise' | 'value'; unit: 'INR_paise' | 'count' } | null;
   id: string;
-  status: 'answered' | 'clarification';
+  status: 'answered' | 'clarification' | 'unsupported' | 'no_data';
   answer: string;
   reference_date: string;
   language: string;
+  script_style?: 'native' | 'romanized';
   narration_status: 'generated' | 'fallback';
   spending: SpendingResult | null;
 }
 export interface ConversationRequest {
+  follow_up_key?: string;
+  previous_result_id?: string;
   previous_scope?: MonthlyScope | null;
   text: string;
   reference_date?: string;
