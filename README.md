@@ -33,18 +33,77 @@ ledger entries are never changed.
 Ask about spending, income, cash flow, categories, account balances and past
 financial decisions by text or voice.
 
-Example questions:
+Ask Preksha can provide **totals, breakdowns, trends, comparisons, explanations,
+cash-flow analysis and what-if results**.
+
+Examples of total and category questions:
 
 ```text
 How much did I spend on food delivery last month?
 Show my spending by category as a pie chart.
-Did I spend more on groceries or dining out last month?
-Could I handle a ten-day salary delay?
-What happened on the days with the lowest balance?
+What were my total purchases last quarter?
+How much did I spend on fuel this year?
+Show my refunds and net spending for March.
 ```
 
-Ask Preksha returns computed figures, the relevant date scope and assumptions.
-It can also refine an answer in a follow-up conversation.
+Examples of trend and period questions:
+
+```text
+How did my monthly spending change over the last six months?
+Is my income becoming more or less steady?
+Which month had the highest spending?
+Show the trend in groceries for the last year.
+Compare this month with the previous month.
+```
+
+Examples of comparison questions:
+
+```text
+Did I spend more on groceries or dining out last month?
+Which category took the largest share of my spending?
+How did my income compare with expenses in April?
+Compare fuel spending with food delivery spending.
+Which account had the highest spending?
+```
+
+Examples of cash-flow and balance questions:
+
+```text
+Could I handle a ten-day salary delay?
+What happened on the days with the lowest balance?
+Which obligations are coming up?
+Show my recorded cash flow for this month.
+Were there any funding gaps in the last quarter?
+How much cash remained after my largest payments?
+```
+
+Examples of what-if and decision questions:
+
+```text
+What if I spent 20 percent less on food delivery?
+What if a client payment arrived ten days late?
+What if I postponed a nonessential purchase?
+What if I increased my spending limit for groceries?
+How could a spending reduction affect my cash balance?
+```
+
+Ask Preksha can return KPI cards, pie and donut charts, bar and table breakdowns,
+monthly or daily line charts, recorded-versus-hypothetical comparisons and
+funding-gap timelines. Answers include the relevant date scope, assumptions and
+calculated evidence.
+
+| Account breakdown | Monthly trend |
+| --- | --- |
+| ![Ask Preksha account spending](readme-assets/ask-account-breakdown.png) | ![Ask Preksha monthly trend](readme-assets/ask-monthly-trend.png) |
+| The answer compares net spending by account and exposes chart and table views. | The answer plots net spending across months and keeps follow-up questions nearby. |
+
+| Verified trend analysis | Conversational follow-up |
+| --- | --- |
+| ![Ask Preksha trend with evidence](readme-assets/ask-trend-and-checks.png) | ![Ask Preksha follow-up conversation](readme-assets/ask-conversational-followup.png) |
+| Food-delivery analysis shows the report period, matching history, filters and assumptions. | Follow-up questions refine category, period or what-if assumptions without starting over. |
+
+Ask Preksha can refine an answer in a follow-up conversation without changing
+the user's original ledger.
 
 ### Explore and Look Back
 
@@ -72,10 +131,10 @@ The calculation engine computes the same result for Explore, direct questions an
 scenario follow-ups. Sarvam can interpret or explain the scenario, but it does not
 invent financial results.
 
-| Explore scenarios | Look Back workspace |
+| Explore scenario workspace | Home dashboard |
 | --- | --- |
-| ![Explore scenarios](readme-assets/explore-scenarios.png) | ![Look Back workspace](readme-assets/look-back-workspace.png) |
-| Personalized Look Back and Look Ahead cards from a small recommendation set. | Historical comparison, daily replay, funding gaps, monthly reductions and contextual Ask Preksha. |
+| ![Look Back dining-out scenario](readme-assets/look-back-dining-out.png) | ![Preksha Home dashboard](readme-assets/home-dashboard.png) |
+| Editable category, reduction, period and replay account with recorded-versus-hypothetical results. | Recorded balances and cash flow, plus scenario and question cards for continuing the conversation. |
 
 Look Ahead future projections are visible in the product roadmap but are not yet
 the main working scenario.
@@ -171,23 +230,6 @@ language. The app shell and some chart labels remain partly in English.
 | Tamil | Telugu |
 | --- | --- |
 | ![Tamil answer](readme-assets/ta.png) | ![Telugu answer](readme-assets/te.png) |
-
-## Visualizations
-
-Answers can include:
-
-- Spending and income KPI cards
-- Category and payment-channel breakdowns
-- Pie, donut and bar charts
-- Monthly and daily line charts
-- Recorded-versus-hypothetical comparisons
-- Funding-gap timelines
-- Monthly reduction tables
-- Verified evidence and assumptions
-
-![Ask Preksha category chart](readme-assets/donut.png)
-
-![Ask Preksha evidence](readme-assets/checks.png)
 
 ## Financial safeguards
 
