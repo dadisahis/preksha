@@ -4,7 +4,7 @@
 
 [Watch the V1 demo (MP4, 2 min 8 sec)](docs/preksha-demo.mp4) · [Read the timed script](docs/demo-script.md) · [Browse the language gallery](#language-gallery) · [Run locally](#local-setup)
 
-[![Preksha V1 · Financial foresight, in your language](docs/preksha-cover.png)](docs/preksha-demo.mp4)
+[![Preksha V1 · Financial foresight, in your language](readme-assets/preksha-cover.png)](docs/preksha-demo.mp4)
 
 ## Four financial questions behind the numbers
 
@@ -12,16 +12,16 @@ The V1 video follows four fictional users through 2026. It pairs app answers in 
 
 | User and question | What the records show |
 | --- | --- |
-| **Ravi Kumar** · Delivery worker, Delhi NCR · [How much of my earnings went to fuel?](docs/screenshots/tour/fuel.png) | ₹75,399 went to fuel. That’s 24% of spending and 22% of gig income. [September’s deficit](docs/screenshots/tour/ravi-analysis.png) had another driver, a ₹22,500 medical payment. |
-| **Meera Nair** · Salaried professional, Bengaluru · [Was March typical?](docs/screenshots/tour/ml.png) | A ₹42,600 laptop pushed spending to ₹94,877. [Without that purchase](docs/screenshots/tour/meera-analysis.png), March was ₹1,810 below the January–November median. |
-| **Asha Patil** · Kirana owner, Pune · [Why did record sales leave so little cash?](docs/screenshots/tour/asha.png) | Inventory accounted for 79% of recorded spending. [October’s ₹19,223 deficit became a ₹23,081 surplus in November](docs/screenshots/tour/stock-analysis.png) as stock purchases fell ₹41,948. |
-| **Harpreet Kaur** · Home baker, Ludhiana · [Was my most expensive month a bad one?](docs/screenshots/tour/harpreet.png) | November brought ₹90,550 in sales against ₹58,482 spent. [Her ₹32,068 surplus](docs/screenshots/tour/bakery-analysis.png) was the largest of the eleven complete months. It includes household expenses. |
+| **Ravi Kumar** · Delivery worker, Delhi NCR · [How much of my earnings went to fuel?](readme-assets/fuel.png) | ₹75,399 went to fuel. That’s 24% of spending and 22% of gig income. [September’s deficit](readme-assets/ravi-analysis.png) had another driver, a ₹22,500 medical payment. |
+| **Meera Nair** · Salaried professional, Bengaluru · [Was March typical?](readme-assets/ml.png) | A ₹42,600 laptop pushed spending to ₹94,877. [Without that purchase](readme-assets/meera-analysis.png), March was ₹1,810 below the January–November median. |
+| **Asha Patil** · Kirana owner, Pune · [Why did record sales leave so little cash?](readme-assets/asha.png) | Inventory accounted for 79% of recorded spending. [October’s ₹19,223 deficit became a ₹23,081 surplus in November](readme-assets/stock-analysis.png) as stock purchases fell ₹41,948. |
+| **Harpreet Kaur** · Home baker, Ludhiana · [Was my most expensive month a bad one?](readme-assets/harpreet.png) | November brought ₹90,550 in sales against ₹58,482 spent. [Her ₹32,068 surplus](readme-assets/bakery-analysis.png) was the largest of the eleven complete months. It includes household expenses. |
 
 **Available now**: historical spending-reduction experiments in Explore, with personalized suggestions, editable assumptions, daily balance replay and a synchronized Ask Preksha panel. Future projections remain in development.
 
 **Planned** · Replay spending decisions and test future cash flow against delayed income or changed expenses.
 
-![Ravi's Home dashboard showing available balance, income, expenditure, cash flow and commitments](docs/screenshots/tour/home.png)
+![Ravi's Home dashboard showing available balance, income, expenditure, cash flow and commitments](readme-assets/home.png)
 
 ## Four people, four questions
 
@@ -29,12 +29,12 @@ The December 2026 walkthrough uses fictional Indian financial histories. All fou
 
 | Person | Question | What the records show |
 | --- | --- | --- |
-| Ravi Kumar · delivery worker in Delhi NCR | [इस साल मैंने पेट्रोल पर कितना खर्च किया?](docs/screenshots/tour/fuel.png) | Fuel cost ₹75,399, about 24% of his ₹3,13,556 in recorded spending. |
-| Meera Nair · salaried software professional in Bengaluru | [മാസം തിരിച്ചുള്ള ചെലവ് കാണിക്കൂ](docs/screenshots/tour/ml.png) | March was her highest spending month at ₹94,877. |
-| Asha Patil · kirana store owner in Pune | [पेमेंट पद्धतीनुसार खर्च दाखवा](docs/screenshots/tour/mr.png) | NEFT accounted for ₹13,65,719, or 71.3% of her spending. |
-| Harpreet Kaur · home bakery owner in Ludhiana | [ਕੁੱਲ ਖਰਚਾ ਦਿਖਾਓ](docs/screenshots/tour/pa.png) | ₹4,67,291 of purchases less ₹1,250 of refunds left ₹4,66,041 in net spending. |
+| Ravi Kumar · delivery worker in Delhi NCR | [इस साल मैंने पेट्रोल पर कितना खर्च किया?](readme-assets/fuel.png) | Fuel cost ₹75,399, about 24% of his ₹3,13,556 in recorded spending. |
+| Meera Nair · salaried software professional in Bengaluru | [മാസം തിരിച്ചുള്ള ചെലവ് കാണിക്കൂ](readme-assets/ml.png) | March was her highest spending month at ₹94,877. |
+| Asha Patil · kirana store owner in Pune | [पेमेंट पद्धतीनुसार खर्च दाखवा](readme-assets/mr.png) | NEFT accounted for ₹13,65,719, or 71.3% of her spending. |
+| Harpreet Kaur · home bakery owner in Ludhiana | [ਕੁੱਲ ਖਰਚਾ ਦਿਖਾਓ](readme-assets/pa.png) | ₹4,67,291 of purchases less ₹1,250 of refunds left ₹4,66,041 in net spending. |
 
-![Ravi's Home dashboard showing balance, income, spending and cash flow](docs/screenshots/tour/home.png)
+![Ravi's Home dashboard showing balance, income, spending and cash flow](readme-assets/home.png)
 
 ### Reading the dashboard
 
@@ -42,60 +42,76 @@ On 27 December, Ravi had **₹16,662 available** across bank and cash accounts. 
 
 ## Language gallery
 
-Ask Preksha offers English, ten Indian languages and Hinglish (Hindi in Latin script). [Auto](docs/screenshots/tour/languages.png) tries to match the latest message. Choose a language in the sidebar to set a preference. The app shell and some chart labels remain in English.
+Ask Preksha offers English, ten Indian languages and Hinglish (Hindi in Latin script). [Auto](readme-assets/languages.png) tries to match the latest message. Choose a language in the sidebar to set a preference. The app shell and some chart labels remain in English.
 
 Select a screenshot to inspect the full question, reply and figures. These examples use the 2026 ledger through 27 December. The date scope shown in each answer determines which entries it includes.
 
 | **English** · `en-IN` | **Hindi** · `hi-IN` |
 | --- | --- |
 | Show my spending by category as a pie chart | कुल खर्च दिखाओ |
-| [![English answer for Ravi](docs/screenshots/tour/en.png)](docs/screenshots/tour/en.png) | [![Hindi answer for Ravi](docs/screenshots/tour/hi.png)](docs/screenshots/tour/hi.png) |
+| [![English answer for Ravi](readme-assets/en.png)](readme-assets/en.png) | [![Hindi answer for Ravi](readme-assets/hi.png)](readme-assets/hi.png) |
 
 | **Hinglish** · `hi-IN` | **Bengali** · `bn-IN` |
 | --- | --- |
 | Kul kharcha dikhao | বিভাগ অনুযায়ী খরচ দেখাও |
-| [![Hinglish answer for Ravi](docs/screenshots/tour/hinglish.png)](docs/screenshots/tour/hinglish.png) | [![Bengali answer for Asha](docs/screenshots/tour/bn.png)](docs/screenshots/tour/bn.png) |
+| [![Hinglish answer for Ravi](readme-assets/hinglish.png)](readme-assets/hinglish.png) | [![Bengali answer for Asha](readme-assets/bn.png)](readme-assets/bn.png) |
 
 | **Gujarati** · `gu-IN` | **Kannada** · `kn-IN` |
 | --- | --- |
 | માસિક ખર્ચ બતાવો | ಒಟ್ಟು ವೆಚ್ಚ ತೋರಿಸಿ |
-| [![Gujarati answer for Harpreet](docs/screenshots/tour/gu.png)](docs/screenshots/tour/gu.png) | [![Kannada answer for Meera](docs/screenshots/tour/kn.png)](docs/screenshots/tour/kn.png) |
+| [![Gujarati answer for Harpreet](readme-assets/gu.png)](readme-assets/gu.png) | [![Kannada answer for Meera](readme-assets/kn.png)](readme-assets/kn.png) |
 
 | **Malayalam** · `ml-IN` | **Marathi** · `mr-IN` |
 | --- | --- |
 | മാസം തിരിച്ചുള്ള ചെലവ് കാണിക്കൂ | पेमेंट पद्धतीनुसार खर्च दाखवा |
-| [![Malayalam answer for Meera](docs/screenshots/tour/ml.png)](docs/screenshots/tour/ml.png) | [![Marathi answer for Asha](docs/screenshots/tour/mr.png)](docs/screenshots/tour/mr.png) |
+| [![Malayalam answer for Meera](readme-assets/ml.png)](readme-assets/ml.png) | [![Marathi answer for Asha](readme-assets/mr.png)](readme-assets/mr.png) |
 
 | **Odia** · `od-IN` | **Punjabi** · `pa-IN` |
 | --- | --- |
 | ଦେୟ ପଦ୍ଧତି ଅନୁସାରେ ଖର୍ଚ୍ଚ ଦେଖାନ୍ତୁ | ਕੁੱਲ ਖਰਚਾ ਦਿਖਾਓ |
-| [![Odia answer for Ravi](docs/screenshots/tour/od.png)](docs/screenshots/tour/od.png) | [![Punjabi answer for Harpreet](docs/screenshots/tour/pa.png)](docs/screenshots/tour/pa.png) |
+| [![Odia answer for Ravi](readme-assets/od.png)](readme-assets/od.png) | [![Punjabi answer for Harpreet](readme-assets/pa.png)](readme-assets/pa.png) |
 
 | **Tamil** · `ta-IN` | **Telugu** · `te-IN` |
 | --- | --- |
 | வகை வாரியாக செலவைக் காட்டு | చెల్లింపు పద్ధతి ప్రకారం ఖర్చు చూపించు |
-| [![Tamil answer for Meera](docs/screenshots/tour/ta.png)](docs/screenshots/tour/ta.png) | [![Telugu answer for Asha](docs/screenshots/tour/te.png)](docs/screenshots/tour/te.png) |
+| [![Tamil answer for Meera](readme-assets/ta.png)](readme-assets/ta.png) | [![Telugu answer for Asha](readme-assets/te.png)](readme-assets/te.png) |
 
 ## From a question to a chart
 
-Open [Ask Preksha](docs/screenshots/tour/welcome.png) and ask “Show my spending by category as a pie chart”. Use the chart controls to compare shares or inspect exact amounts. **Assets** keeps results together within the conversation. **What Preksha checked** shows the scope, checks and assumptions.
+Open [Ask Preksha](readme-assets/welcome.png) and ask “Show my spending by category as a pie chart”. Use the chart controls to compare shares or inspect exact amounts. **Assets** keeps results together within the conversation. **What Preksha checked** shows the scope, checks and assumptions.
 
 | Donut · spending shares | Table · amounts by category |
 | --- | --- |
-| ![Ravi's donut chart](docs/screenshots/tour/donut.png) | ![Ravi's category table](docs/screenshots/tour/table.png) |
+| ![Ravi's donut chart](readme-assets/donut.png) | ![Ravi's category table](readme-assets/table.png) |
 | **Assets · reopen a result** | **Evidence · check a total** |
-| ![Assets panel beside the answer](docs/screenshots/tour/assets.png) | ![Hindi KPI with verification steps expanded](docs/screenshots/tour/checks.png) |
+| ![Assets panel beside the answer](readme-assets/assets.png) | ![Hindi KPI with verification steps expanded](readme-assets/checks.png) |
 
-[See Harpreet’s profile and language preferences](docs/screenshots/tour/profile.png)
+[See Harpreet’s profile and language preferences](readme-assets/profile.png)
 
 **Capture notes.** The walkthrough combines browser footage and screenshots using saved Sarvam answers and built-in reports with fallback wording. The English voice-over is synthetic. Screens show text input. Free-form questions can still produce an incorrect filter, date or label. Check the displayed scope before relying on a total.
 
 ## What works today
 
-- **Home** reads balances, prior-month income, spending, cash flow, upcoming obligations and recent transactions from PostgreSQL.
-- **Ask Preksha** accepts text or a recording of up to 25 seconds. Saaras transcribes audio for review. Sarvam 105B extracts language and date information and narrates results. GLM-5.3 Flash on Sarvam Token Factory plans the query. Python resolves dates, checks tool arguments and calculates figures in integer paise. See the [query guide](docs/FINANCIAL_QUERIES.md) and [visualization catalogue](docs/VISUALIZATIONS.md).
-- **Profile** switches the active person and shows accounts and language preferences. Recent conversations stay in browser memory.
-- Explore now supports a [context-aware Look Back workspace](docs/LOOK_BACK.md) with a percentage reduction, editable periods and account selection, plus optional daily cash replay. The standalone [daily simulation engine](backend/app/services/cash_flow.py) compares scenarios and tracks funding gaps. Ask Preksha can now run historical percentage reductions and refine them conversationally through the shared Look Back tool. Future projections and strategy discovery still need integration.
+- **Home** reads recorded balances, monthly income, spending, cash flow, upcoming obligations and recent transactions from PostgreSQL.
+- **Ask Preksha** accepts text or a recording of up to 25 seconds. Saaras v4 transcribes voice for review. Sarvam 105B handles language and period interpretation, direct replies and narration. GLM-5.3 Flash through Sarvam Token Factory V2 plans structured queries and repairs. Python resolves dates, validates tool arguments and calculates every financial value in integer paise. See the [query guide](docs/FINANCIAL_QUERIES.md) and [visualization catalogue](docs/VISUALIZATIONS.md).
+- **Explore** provides evidence-led historical spending experiments. The [context-aware Look Back workspace](docs/LOOK_BACK.md) edits expense categories, percentage reductions, inclusive periods and accounts, with optional daily balance replay and funding-gap analysis.
+- **Explore recommendations** ground a small set of Look Back proposals in the active user's recent eligible spending. GLM-5.3 Flash through Sarvam Token Factory proposes categories and editable percentages; the server supplies the recorded totals and account scope and the deterministic Look Back engine performs the comparison.
+- **Transaction Management** searches and filters ledger activity across accounts, exposes category and custom-tag editing, paginates transactions, and shares the same transaction table with Home.
+- **Statement imports** accept PDF bank statements up to 20 MB. Sarvam Document AI extracts draft transaction rows in a queued background job. Users review dates, amounts, kinds, categories, descriptions and tags, check possible duplicates, select an existing account and approve only ready rows.
+- **Profile** switches the active fictional person and shows accounts and language preferences. Recent conversations stay in browser memory.
+- Future Look Ahead projections, saved scenarios and the wider strategy-discovery agent remain planned rather than assumed as implemented.
+
+### Latest screens
+
+| Transaction Management | Statement import review |
+| --- | --- |
+| ![Transaction Management screen](readme-assets/transactions-management.png) | ![Statement import review screen](readme-assets/statement-review.png) |
+| Account cards, server-side search and filters, transaction counts and paginated rows. | PDF extraction status, institution/account matching, duplicate checks and editable draft rows. |
+
+| Explore scenarios | Look Back workspace |
+| --- | --- |
+| ![Explore scenarios screen](readme-assets/explore-scenarios.png) | ![Look Back workspace screen](readme-assets/look-back-workspace.png) |
+| Personalized Look Back and Look Ahead cards from a small recommendation set. | Executed historical comparison, daily replay, funding gaps, monthly reductions and contextual Ask Preksha. |
 
 Preksha is a Save More Money hackathon project built with FastAPI, async SQLAlchemy, Alembic, PostgreSQL, React, TypeScript, Rsbuild, MUI and Redux Toolkit.
 
@@ -192,10 +208,15 @@ Start FastAPI from backend with uv run uvicorn main:app --reload --loop db:event
 | Voice transcription | Saaras v4 | Connected |
 | Language and period extraction, direct replies and narration | Sarvam 105B | Connected |
 | Planning and planner repairs | GLM-5.3 Flash via Sarvam Token Factory V2 | Connected |
+| PDF statement extraction | Sarvam Document AI | Adapter connected; live end-to-end review pending |
 | Date resolution, scoped queries and financial calculations | Python and PostgreSQL | Connected |
 | Spoken answers | Bulbul v3 | Backend adapter only |
 
 FastAPI sends the planning stage to GLM, including straightforward typed financial questions. Supported preset pills can skip planning. The app has no separate complexity classifier. See the [planner benchmark](backend/evals/PLANNER_COMPARISON.md).
+
+**Sarvam Token Factory usage.** Planning and recommendation actions use GLM-5.3 Flash through Sarvam Token Factory V2. The provider receives scoped category and account context, while recorded totals, dates and account ownership remain application-owned. Preksha validates every proposed action before the deterministic Look Back or reporting service can run.
+
+**Sarvam Document AI usage.** Statement upload creates a user-scoped import job and a queued background extraction task. The PDF is submitted with the import ID as an idempotency key; the stored PDF bytes are deleted after provider acceptance. Document AI responses are normalized into draft rows with date, amount, kind, category, description, confidence and source-page fields. A process restart can resume polling. Preksha's review and approval flow remains separate from the financial calculation engine.
 
 To override the planner, set `SARVAM_PLANNER_MODEL` in backend/.env and restart the backend. An absent setting uses `glm5.3-flash`. An explicitly empty `SARVAM_PLANNER_MODEL=` restores the original Sarvam 105B V1 planner.
 
@@ -452,16 +473,16 @@ Docker Compose takes its password from backend/.env when started with the --env-
 
 Manual scenario controls and the Ask Preksha side panel share the latest executed scenario. Edit assumptions by form or conversation, compare spending and daily balances, and inspect funding gaps and calculation evidence. Revision checks protect newer results from late responses. The chat answer includes editable assumptions, comparison cards and Open Simulation. Scenarios remain temporary.
 
-[Explore screenshot](docs/screenshots/tour/explore-context.png) ? [Look Back chat screenshot](docs/screenshots/tour/look-back-chat.png)
+[Explore screenshot](readme-assets/explore-context.png) ? [Look Back chat screenshot](readme-assets/look-back-chat.png)
 
 ## Personalized Explore entry point
 
 Open Explore to see a small set of proposed experiments grounded in the active user's last six completed months. GLM Flash through Sarvam Token Factory chooses among supported categories and proposes an editable percentage; the server supplies recorded totals and account scope. Try this scenario executes the existing deterministic Look Back engine. You can also describe an experiment by text or reviewed Saaras transcription.
 
-![Personalized Explore suggestions](docs/screenshots/tour/explore-landing.png)
+![Personalized Explore suggestions](readme-assets/explore-landing.png)
 
 The workspace keeps the recorded/hypothetical comparison visible. AI can choose supporting KPI cards and charts from the shared visualization registry, referencing only Python-calculated metrics and datasets. Assumptions, account details and changed purchases remain available. The assistant supports follow-up edits, scenario explanations, expand/collapse and optional Bulbul playback.
 
-![Explore comparison and contextual assistant](docs/screenshots/tour/explore-personalized.png)
+![Explore comparison and contextual assistant](readme-assets/explore-personalized.png)
 
 Supported experiments currently reduce food delivery, dining out or discretionary spending. Suggestions are proposals, not previously validated savings or an optimization result. Accounts without eligible category history get an empty state. Provider outages use labeled data-based suggestions and calculated views. Look Ahead, one-off purchase transformations and persisted saved scenarios are still pending.
