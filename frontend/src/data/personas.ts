@@ -33,7 +33,7 @@ export interface PersonaProfile {
   runwayNote: string;
   upcomingTotal: number;
   upcomingObligations: Obligation[];
-  promptSuggestions: string[];
+  questionIdeas: { kind: 'Trend' | 'Compare' | 'Understand' | 'What if'; text: string }[];
   email: string;
   phone: string;
   languageOrder: LanguageCode[];
@@ -43,22 +43,58 @@ const profiles = {
   ravi: {
     name: 'Ravi Kumar', role: 'Gig delivery worker', city: 'Delhi NCR',
     email: 'ravi.kumar@example.com', languageOrder: ['HI', 'EN'],
-    promptSuggestions: ['What were my fuel expenses last month?', 'Which month had the highest spending?', 'Show my spending by category'],
+    questionIdeas: [
+      { kind: 'Trend', text: 'How has my fuel spending changed over the last few months?' },
+      { kind: 'Compare', text: 'How did my delivery income compare across recent months?' },
+      { kind: 'Understand', text: 'Which expenses take the largest share of my income?' },
+      { kind: 'What if', text: 'What if a delivery payment arrived ten days late?' },
+      { kind: 'Trend', text: 'Are my monthly earnings becoming more or less steady?' },
+      { kind: 'Compare', text: 'Did I spend more on fuel or food last month?' },
+      { kind: 'Understand', text: 'Which days had the tightest cash balance?' },
+      { kind: 'What if', text: 'What if I reduced nonessential spending by 15%?' },
+    ],
   },
   meera: {
     name: 'Meera Nair', role: 'Salaried software professional', city: 'Bengaluru',
     email: 'meera.nair@example.com', languageOrder: ['ML', 'EN', 'KN'],
-    promptSuggestions: ['How much did I spend on food delivery?', 'Show my spending by month', 'Show my spending by category'],
+    questionIdeas: [
+      { kind: 'Trend', text: 'How has my food delivery spending changed month to month?' },
+      { kind: 'Compare', text: 'How did dining out compare with groceries last month?' },
+      { kind: 'Understand', text: 'Which categories account for most of my spending?' },
+      { kind: 'What if', text: 'What if I spent 20% less on food delivery?' },
+      { kind: 'Trend', text: 'Is my monthly spending rising or falling?' },
+      { kind: 'Compare', text: 'How did this month’s spending compare with last month?' },
+      { kind: 'Understand', text: 'How much of my income remained after expenses last month?' },
+      { kind: 'What if', text: 'Could I handle a ten-day salary delay?' },
+    ],
   },
   asha: {
     name: 'Asha Patil', role: 'Kirana store owner', city: 'Pune',
     email: 'asha.patil@example.com', languageOrder: ['MR', 'HI', 'EN'],
-    promptSuggestions: ['Show my spending by category', 'Which month had the highest expenses?', 'How much did I spend on groceries?'],
+    questionIdeas: [
+      { kind: 'Trend', text: 'How have my monthly receipts changed recently?' },
+      { kind: 'Compare', text: 'How did income compare with expenses last month?' },
+      { kind: 'Understand', text: 'Which costs took the largest share of my spending?' },
+      { kind: 'What if', text: 'What if a customer payment arrived two weeks late?' },
+      { kind: 'Trend', text: 'Which months had the most uneven cash flow?' },
+      { kind: 'Compare', text: 'Was my grocery spending higher than the month before?' },
+      { kind: 'Understand', text: 'When did my balance fall lowest last month?' },
+      { kind: 'What if', text: 'What if I postponed a nonessential purchase?' },
+    ],
   },
   harpreet: {
     name: 'Harpreet Kaur', role: 'Home bakery owner', city: 'Ludhiana',
     email: 'harpreet.kaur@example.com', languageOrder: ['PA', 'HI', 'EN'],
-    promptSuggestions: ['Show my spending by month', 'How much did I spend on groceries?', 'Show my spending by category'],
+    questionIdeas: [
+      { kind: 'Trend', text: 'How have my monthly customer receipts changed?' },
+      { kind: 'Compare', text: 'How did income compare with household costs last month?' },
+      { kind: 'Understand', text: 'Which expenses use most of my cash each month?' },
+      { kind: 'What if', text: 'What if a customer payment arrived a week late?' },
+      { kind: 'Trend', text: 'Is my spending steadier than my income?' },
+      { kind: 'Compare', text: 'Did I spend more on groceries or other essentials?' },
+      { kind: 'Understand', text: 'When are my largest payments usually due?' },
+      { kind: 'What if', text: 'What if I set aside more cash before school fees?' },
+    ],
   },
 } as const;
 
@@ -74,7 +110,7 @@ export const PERSONAS: Record<PersonaId, PersonaProfile> = Object.fromEntries(
       monthlySurplus: 0, savingsRateLabel: '', runwayMonths: '',
       runwayNote: '', upcomingTotal: 0, upcomingObligations: [], phone: 'Not provided',
       languageOrder: [...profile.languageOrder],
-      promptSuggestions: [...profile.promptSuggestions],
+      questionIdeas: [...profile.questionIdeas],
     }];
   }),
 ) as unknown as Record<PersonaId, PersonaProfile>;

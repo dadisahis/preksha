@@ -1,4 +1,5 @@
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
+import type { ReactNode } from 'react';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import ArrowOutwardRounded from '@mui/icons-material/ArrowOutwardRounded';
 import type { ConversationResponse } from '@/api/conversation';
@@ -6,9 +7,9 @@ import type { AccountData } from '@/api/financial';
 import { LookBackResults, AssumptionChips, categoryLabels } from '@/components/LookBackResults';
 import { prekshaColors as c } from '@/theme';
 
-export function LookBackAnswer({ response, accounts, onOpen, onQuestion, disabled = false }: {
+export function LookBackAnswer({ response, accounts, onOpen, onQuestion, speechAction, disabled = false }: {
   response: ConversationResponse; accounts: AccountData[]; onOpen: () => void;
-  onQuestion: (question: string) => void; disabled?: boolean;
+  onQuestion: (question: string) => void; speechAction?: ReactNode; disabled?: boolean;
 }) {
   const result = response.look_back!;
   const gaps = result.replay?.scenario.gaps;
@@ -26,9 +27,11 @@ export function LookBackAnswer({ response, accounts, onOpen, onQuestion, disable
       <AssumptionChips result={result} accounts={accounts} />
     </Box>
     <Box sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 3, bgcolor: 'rgba(255,255,255,.94)', border: '1px solid', borderColor: c.lavenderBorder }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} mb={1}>
         <Typography sx={{ fontSize: 11 }}><AutoAwesomeRounded sx={{ fontSize: 13, color: c.dustyMauve, verticalAlign: 'middle', mr: .6 }} />Preksha · Look Back comparison</Typography>
-        <Chip size="small" label={gaps ? gaps.length ? gaps.length + ' funding gaps' : 'No funding gaps' : 'Expense comparison'} sx={{ bgcolor: gaps && !gaps.length ? c.sageTint : '#F1EFE7', fontSize: 9, height: 21 }} />
+        <Stack direction="row" gap={.5} alignItems="center">{speechAction}
+          <Chip size="small" label={gaps ? gaps.length ? gaps.length + ' funding gaps' : 'No funding gaps' : 'Expense comparison'} sx={{ bgcolor: gaps && !gaps.length ? c.sageTint : '#F1EFE7', fontSize: 9, height: 21 }} />
+        </Stack>
       </Stack>
       <Typography sx={{ fontSize: 12, lineHeight: 1.75, mb: 1.5, whiteSpace: 'pre-wrap' }}>{response.answer}</Typography>
       <LookBackResults result={result} accounts={accounts} layout="chat" presentation={response.simulation?.presentation} />

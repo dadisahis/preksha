@@ -19,6 +19,7 @@ export interface AccountData {
   kind: string;
   institution_name: string | null;
   currency_code: string;
+  account_suffix: string | null;
   latest_balance: BalanceData | null;
 }
 export interface ScheduledData {

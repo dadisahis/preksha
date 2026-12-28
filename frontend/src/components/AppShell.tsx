@@ -22,6 +22,7 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
@@ -47,6 +48,7 @@ const NAV_ITEMS = [
   { label: 'Home', path: '/', icon: HomeRoundedIcon },
   { label: 'Ask Preksha', path: '/ask', icon: AutoAwesomeRoundedIcon, sparkle: true },
   { label: 'Explore', path: '/explore', icon: ExploreOutlinedIcon },
+  { label: 'Transactions', path: '/transactions', icon: ReceiptLongRoundedIcon },
   { label: 'Profile', path: '/profile', icon: PersonRoundedIcon },
 ];
 
@@ -58,6 +60,7 @@ export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const isAsk = location.pathname === '/ask';
   const isExplore = location.pathname === '/explore';
+  const isTransactions = location.pathname.startsWith('/transactions');
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -210,7 +213,7 @@ export function AppShell({ children }: AppShellProps) {
         </Stack>
       )}
 
-      {/* Primary Navigation (no Transactions route) */}
+      {/* Primary Navigation */}
       <Stack spacing={0.5} sx={{ width: isCollapsed ? 'auto' : '100%' }}>
         {NAV_ITEMS.map((item) => {
           const active = isActivePath(item.path);
@@ -632,10 +635,10 @@ export function AppShell({ children }: AppShellProps) {
             display: isAsk || isExplore ? 'flex' : undefined,
             flexDirection: isAsk || isExplore ? 'column' : undefined,
             width: '100%',
-            maxWidth: isAsk || isExplore ? '100%' : { xs: '100%', md: '80%' },
+            maxWidth: isAsk || isExplore || isTransactions ? '100%' : { xs: '100%', md: '80%' },
             mx: 'auto',
-            px: isAsk || isExplore ? 0 : 2,
-            py: isAsk || isExplore ? 0 : { xs: 2, md: 3.5 },
+            px: isAsk || isExplore || isTransactions ? 0 : 2,
+            py: isAsk || isExplore || isTransactions ? 0 : { xs: 2, md: 3.5 },
           }}
         >
           {showWorkspaceLoader ? <WorkspaceLoader /> : children}

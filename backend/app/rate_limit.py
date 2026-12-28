@@ -72,6 +72,8 @@ class DemoRateLimitMiddleware(BaseHTTPMiddleware):
             bucket, limits, paid = 'speech', (Limit(3, 60), Limit(15, 3600)), True
         elif path.endswith('/explore/recommendations'):
             bucket, limits, paid = 'recommendations', (Limit(4, 60), Limit(24, 3600)), True
+        elif path.endswith('/statement-imports'):
+            bucket, limits, paid = 'statement_imports', (Limit(3, 60), Limit(15, 3600)), True
         elif path.endswith('/presentation'):
             bucket, limits, paid = 'presentation', (Limit(6, 60), Limit(36, 3600)), True
         elif path.endswith('/look-back/scenarios'):

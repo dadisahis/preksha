@@ -29,6 +29,28 @@ class SpendingCategory(StrEnum):
     VEHICLE_MAINTENANCE = "vehicle_maintenance"
 
 
+class IncomeCategory(StrEnum):
+    SALARY = "salary"
+    CLIENT_PAYMENT = "client_payment"
+    BUSINESS_INCOME = "business_income"
+    OTHER_INCOME = "other_income"
+
+
+SPENDING_CATEGORY_VALUES = frozenset(item.value for item in SpendingCategory)
+INCOME_CATEGORY_VALUES = frozenset(item.value for item in IncomeCategory)
+TRANSACTION_CATEGORIES = SPENDING_CATEGORY_VALUES | INCOME_CATEGORY_VALUES
+
+
+def category_matches_kind(category: str | None, kind: str | None) -> bool:
+    if category is None:
+        return True
+    if kind == "expense":
+        return category in SPENDING_CATEGORY_VALUES
+    if kind == "income":
+        return category in INCOME_CATEGORY_VALUES
+    return False
+
+
 class SpendingGroup(StrEnum):
     FOOD = "food"
     TRANSPORT = "transport"

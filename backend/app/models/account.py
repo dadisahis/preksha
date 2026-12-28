@@ -19,6 +19,7 @@ class Account(Entity, Base):
     kind: Mapped[str]
     institution_name: Mapped[str | None]
     currency_code: Mapped[str] = mapped_column(String(3), server_default="INR")
+    account_suffix: Mapped[str | None] = mapped_column(String(4))
 
 
 

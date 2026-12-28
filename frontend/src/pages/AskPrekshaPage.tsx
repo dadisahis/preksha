@@ -5,6 +5,7 @@ import { WelcomeTitle } from '@/components/WelcomeTitle';
 import { ConversationAssetCards } from '@/components/ConversationAssetCards';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
+import { SpokenReply } from '@/components/SpokenReply';
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
 import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import { BrandMark } from '@/components/PrekshaMark';
@@ -231,6 +232,7 @@ export function AskPrekshaPage() {
           border: message.sender === 'preksha' && !message.response?.look_back ? '1px solid' : 'none', borderColor: 'divider',
         }}>
           {message.response?.look_back ? <LookBackAnswer response={message.response} accounts={data.accounts}
+            speechAction={<SpokenReply user={data.user.id} text={message.text} language={message.response.language} />}
             disabled={pending || voiceBusy}
             onQuestion={question => void handleSend({ question, index })}
             onOpen={() => {
@@ -238,7 +240,8 @@ export function AskPrekshaPage() {
               if (!artifact) return;
               dispatch(openedScenario({ artifact, persona: personaId, threadId: activeThreadId, response: message.response }));
               navigate('/explore?scenario=' + encodeURIComponent(artifact.id));
-            }} /> : <>          {message.sender === 'preksha' && <AnswerHeading response={message.response} />}
+            }} /> : <>          {message.sender === 'preksha' && <AnswerHeading response={message.response}
+              action={message.response && <SpokenReply user={data.user.id} text={message.text} language={message.response.language} />} />}
           <Typography variant="body2" sx={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
             '& strong': { fontWeight: 600 } }}>
             {message.response?.execution ? <FinancialText text={message.text} /> : message.text}

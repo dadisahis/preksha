@@ -446,3 +446,95 @@ No tests, typecheck, build or live API checks were run. Adithya and Codex should
 ## Default demo profile - 28 December 2026
 
 Changed the frontend's initial selected persona from Ravi to Meera in `frontend/src/store/appSlice.ts`. Other profile switching and per-persona conversation state are unchanged. No tests or build were run.
+
+## Transaction management and queued statement review - 28 December 2026
+
+Added a Transactions route with account cards, server-side search, kind/category/account/tag/date filters, pagination, and category/custom-tag editing for existing ledger rows. Recorded date, amount and account are immutable through this API. The upload route accepts a PDF under 20 MB, creates a user-scoped Preksha import job, and returns its ID. A background worker submits queued bytes to Sarvam Document AI with that ID as an idempotency key, deletes the stored PDF bytes after provider acceptance, polls the provider job, and saves normalized draft rows and extraction confidence/source page. Jobs resume after a process restart. Sarvam calls and review rows are separate from the financial calculation engine.
+
+The review route shows the detected institution/suffix, asks for an existing INR bank/card account when no unique match is found, checks possible duplicates against that account, and lets the user correct draft fields, categories and tags. Approval inserts only selected ready rows into that account's ledger in one database transaction; duplicate rows are skipped. The original PDF is not retained after provider submission. Added tables for tags, assignments, import jobs and draft rows plus an optional account suffix in migration `c7a4b2e90d11`. No direct bank connection was added.
+
+Verification: Python compileall and git diff --check passed. Frontend typecheck has only the existing missing declaration errors for several MUI icon modules in untouched components; no errors were reported in the new transaction pages. No tests, database migration, browser check, or paid Sarvam call was run. Next: apply the migration to the intended development database, check one upload/review/approval journey with a fictional PDF and inspect actual Sarvam response shape and account matching. Adithya and Codex should review the UI together before extending transaction import behavior.
+
+## Transaction import review follow-up - 28 December 2026
+
+Reused one duplicate rule for review and approval: same account, date, signed amount and kind; match references when both records have one, otherwise compare the trimmed description. This keeps the preview and final insert aligned when an existing entry lacks a bank reference. It remains a heuristic, so identical same-day purchases without references can still need manual review.
+
+Observed account balance snapshots remain untouched when historic ledger rows are imported, since those bank-reported balances may already include the statement activity. Transaction account cards now label each balance with its snapshot date, and the review screen states this rule before approval. No automatic balance reconstruction or backfill was added.
+
+Confirmed backend/.neon selects the Neon dev branch and the database was at Alembic revision `21f03c4e7b0b`. Applied migration `c7a4b2e90d11`; `alembic current` now reports `c7a4b2e90d11 (head)`. Python compileall and git diff --check passed. No test suite, browser journey or paid Sarvam extraction was run. A fictional statement upload and actual provider-result inspection remain unverified.
+
+## Transactions visual alignment - 28 December 2026
+
+Aligned the main Transactions view with Adithya's supplied reference: the route uses the available content width, account cards show distinct icon tones and compact balance placement, the visible filters use search/kind/tag pills, and transaction rows use merchant icons plus small account and tag badges. Category and date filters remain available under More filters. Shared `TransactionControls.tsx` owns category labels, icon circles, account/tag pills and compact selectors; the import review page reuses those controls. No transaction API or import behavior changed in this visual increment.
+
+Static diff checks passed. Frontend typecheck still fails only on pre-existing missing declaration files for MUI icons in untouched components; no new transaction component errors appeared. No tests or browser review were run. Adithya and Codex should visually review desktop and mobile Transactions screens against the reference.
+
+## Transactions reference corrections - 28 December 2026
+
+After Adithya's visual feedback, set explicit Commissioner control/card text and Fira Code account amounts, replaced account icons with distinct all/savings/current/credit shapes, and removed the icon from Merchant & Category rows. The initial query now uses the backend's current `as_of` month from its first day through `as_of`; the active month is shown beside Filters. The page requests 20 rows, renders no more than 20, and paginates beyond that. Other filters remain user-editable. No backend behavior changed. `git diff --check` passed; frontend typecheck continues to show only existing missing MUI icon declarations in unrelated files. No tests or browser review were run.
+
+## Transactions filter refinement - 28 December 2026
+
+Reduced the managed Transactions page size from 20 to 10. Search, kind, tags, category and date filters are now always visible. Category, tag and date controls sit alongside the All tags pill and have icons; the kind pills share the same sand color while selection stays black. The extra tag dropdown reaches tags beyond the first six displayed pills. No API behavior changed. Static diff checks passed; typecheck still reports only the existing unrelated MUI icon declaration errors. No tests or browser review were run.
+
+## Compact transaction selectors - 28 December 2026
+
+At Adithya's request, All tags is now the only tag selector and reset control; its adjacent quick tag pills remain shortcuts. Removed the redundant More tags dropdown. Shared TransactionSelector now uses a small Commissioner-styled popover list instead of the default MUI Select menu, affecting category and account selection in both transaction screens. Date filters use a matching compact pill input. Static diff checks passed; typecheck still reports only the pre-existing unrelated MUI icon declaration errors. No tests or browser review were run.
+
+## Transactions loading state - 28 December 2026
+
+Replaced the Transactions route's plain centered spinner with a page-shaped skeleton matching the shared ivory/lavender loading components: header, account cards, filters and transaction rows. Statement review also uses a matching skeleton while financial context or the import job loads. In-flight extraction keeps its distinct job status card. `git diff --check` passed; typecheck still reports only the pre-existing unrelated MUI icon declaration errors. No tests or browser review were run.
+
+## Transactions loader correction - 28 December 2026
+
+Adithya requested the same centered Preksha loader as the landing workspace. Transactions and statement review now reuse `WorkspaceLoader` with route-specific labels for financial context and import-job loading. Removed the transaction-specific skeleton components added in the preceding increment. The in-flight extraction job status remains a separate status card. No tests or browser review were run; typecheck still reports only pre-existing unrelated MUI icon declaration errors.
+
+## Home landing cleanup - 28 December 2026
+
+Preserved the Home hero, KPI cards, lavender prompt card and upcoming-obligations card. Removed the overlapping “Something to think about” card, leaving the remaining prompts as keyboard/pointer-accessible buttons. The greeting follows India local time. Available balance now says it is a recorded balance as of the overview date; missing balance remains “Unavailable.” When no transaction history exists, the prompt card and recent section offer a statement-upload path instead of implying a detected pattern.
+
+Extracted `TransactionTable.tsx` from Transactions and reused it on Home. FinancialDataProvider now fetches five latest managed transactions through `GET /managed-transactions`, providing category, tags and account references; the older ten-row read endpoint is no longer used by Home. Home’s View all link passes a date range spanning its oldest visible row through the overview date, and Transactions accepts that range while retaining its current-month default for ordinary navigation. No AI call was added. `git diff --check` passed. Frontend typecheck still reports only pre-existing missing MUI icon declarations in untouched components. No tests or browser review were run; Adithya and Codex should review the rendered desktop/mobile Home page and the View all handoff.
+
+## Home Explore suggestions and recent table styling - 28 December 2026
+
+After financial data loads, `FinancialDataProvider` requests Explore recommendations once for the active user, overview date and selected language. It uses the existing shared five-minute in-flight/success cache, so opening Explore shortly afterward reuses the same result without another paid recommendation call. Home shows up to three returned scenario titles and rationales; each opens Explore for review and execution. Starter questions appear while suggestions load, when the request fails or is rate limited, or when no supported suggestion is returned. If there is no transaction history, Home keeps the statement-upload message and skips the recommendation request. Renamed the card accordingly without changing its lavender design.
+
+The shared transaction table has a Home surface option: a soft lavender column header inside a bordered inset. Transactions retains its sand header. `git diff --check` passed. Frontend typecheck still fails only on the previously known missing MUI icon declarations in untouched components; no new errors were reported. No tests, browser review or live paid calls were run. Adithya and Codex should review Home and Explore navigation, including rate-limited fallback and the recent-table appearance, in a running app.
+
+## Home question ideas and loader - 29 December 2026
+
+Home now keeps generated Explore scenarios in the left supporting card and uses the right card for “Questions to explore,” replacing the static upcoming-obligations card. Each demo persona has eight sample questions spanning trends, comparisons, explanations and what-if situations. Four are visible at a time; “More ideas” switches sets locally. Selecting one places the question in the Ask Preksha draft and opens that route. These are persona-specific prompts, not claims that a pattern was detected. The three prompt links beneath Home's main input were removed. When recommendations are pending or absent, the scenario card shows a neutral Explore entry point instead of duplicating sample questions.
+
+Home now uses the shared centered `WorkspaceLoader` for subsequent financial-data loads; AppShell already used it on first app load. The unused Home skeleton and its Home-only pieces were removed from `LoadingStates.tsx`. `git diff --check` passed. Typecheck still reports only the known missing MUI icon declarations in untouched components; no new errors were reported. No tests, browser review or live AI calls were run. Next: review the rendered Home layout, question rotation, Ask draft handoff and loading state with Adithya.
+
+## Home question card visual alignment - 29 December 2026
+
+Aligned “Questions to explore” with the adjacent Scenarios card: equal-width columns, the same ivory/lavender gradient and border, matching header spacing, a question icon, and white question rows with the same inset icon circle, padding and radius as scenario rows. The question text is primary and its type is the secondary caption. “More ideas” now follows the adjacent text-link treatment. Question rotation and Ask draft behavior did not change. `git diff --check` passed; typecheck still reports only the previously known missing MUI icon declarations. No tests or browser review were run. Adithya and Codex should review desktop/mobile alignment in the running Home page.
+
+## Home card spacing and transaction heading - 29 December 2026
+
+“More ideas” now uses the same caption typography as “Explore decisions” instead of inheriting MUI Button weight. Questions now places its subtitle and rows in the same spaced stack as Scenarios, making the header-to-content gap equal. Recent account transactions now uses the same lavender gradient card, 24 px content inset, heading icon, header gap and caption-style View all action. Its shared transaction table remains inside a bordered inset. Both Home and Transactions use the same `TransactionTable`; table body text inherits the app's Commissioner font, while card headings use Plus Jakarta Sans. The table uses smaller type, which can make it look different despite the common font. `git diff --check` passed. Typecheck still reports only the known missing MUI icon declarations in other components. No tests or browser review were run; Adithya and Codex should inspect the three Home cards together.
+
+## Shared transaction table typography - 29 December 2026
+
+Increased the shared table's header and date text to 12 px, merchant and amount text to 13 px, and detail captions and account/tag pills to 11.5 px. Widened the table's minimum width slightly so the larger text has room; narrow screens retain horizontal scrolling. Home and Transactions both receive the change through `TransactionTable.tsx`. Font families remain Commissioner for table content and Plus Jakarta Sans for Home card headings. `git diff --check` passed; typecheck still reports only the known unrelated MUI icon declaration errors. No tests or browser review were run. Next: inspect table readability and horizontal overflow with Adithya.
+
+## English statement extraction default - 29 December 2026
+
+Removed the Statement language selector and its app-language initialization from the PDF upload page. The frontend upload helper no longer sends a language query parameter, so the existing backend default of `en-IN` is stored on new import jobs and passed to Sarvam Document AI. “Upload another” now opens the clean upload route. Existing jobs retain their recorded language; no schema or provider adapter changed. `git diff --check` passed. Frontend typecheck still reports only the known MUI icon declaration errors in other components. No tests, browser review or live Sarvam call were run. Next: visually inspect upload and review, then verify a fictional English PDF when paid provider testing is approved.
+
+## Ask Preksha spoken replies - 29 December 2026
+
+Ask Preksha now reuses Explore's `SpokenReply` control for saved Sarvam answers. Normal answers show Listen beside the Preksha heading; Look Back answers show it in the comparison card heading. Clicking Listen sends that answer text and its returned response language to the existing user-scoped Bulbul speech endpoint; Stop cancels or pauses playback. No audio request occurs until the user clicks. The shared control remains disabled for answers over 1,000 characters because the speech endpoint contract limits text to 1,000 characters. `git diff --check` passed. Typecheck still reports only the known missing MUI icon declarations, including those already imported by `SpokenReply`; no new errors were reported. No tests, browser review or paid speech call were run. Next: review both Ask answer layouts and manually verify playback after approving a live provider call.
+
+## Statement review pagination and approval placement - 29 December 2026
+
+The statement review table now displays 10 rows per page with page controls and a visible row range. This is UI-only pagination over the rows already returned by the import API; row edits and selections still operate on the full job, and the selected count states that it spans all pages. Moved the short “Approve & add” action from the crowded table footer into “Add approved rows to an existing account,” next to the chosen account. The account, selection and page are cleared when a different import job opens, preventing a prior job's choice from carrying into approval. The footer keeps only the bank balance note and pagination. `git diff --check` passed; typecheck still reports only the known missing MUI icon declarations. No tests, browser review or live extraction were run. Next: review a multi-page fictional statement, select rows across pages and inspect the responsive approval layout with Adithya.
+
+## Statement approval control sizing - 29 December 2026
+
+After reviewing Adithya's screenshot, changed the account section into a text column and a compact controls column. The account selector is above the “Approve & add” button; the button uses a 28 px minimum height, 11 px text and reduced horizontal padding instead of the global large contained-button dimensions. The account-match explanation stays under the section title. The selector and button stack on narrow screens. No approval logic changed. `git diff --check` passed; typecheck still reports only the known missing MUI icon declarations. No tests or browser review were run. Next: confirm the rendered alignment against the screenshot.
+
+## Statement row actions - 29 December 2026
+
+Clarified the review table's action column by splitting it into “Edit” and “Add.” Edit is now a small pencil icon with a tooltip and accessible row label. The checkbox remains available only for ready, nonduplicate rows; its “Add” heading, tooltip and accessible label explain that it controls inclusion in “Approve & add.” Selection behavior and approval payload are unchanged. `git diff --check` passed. Typecheck still reports only the previously known missing MUI icon declarations in other files. No tests or browser review were run. Next: review these columns and their responsive width with Adithya.

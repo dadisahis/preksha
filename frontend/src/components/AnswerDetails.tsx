@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -18,7 +19,7 @@ const levels = {
   insufficient: ['Insufficient data', colors.warmGrey, colors.warmIvory],
 };
 
-export function AnswerHeading({ response }: { response?: ConversationResponse }) {
+export function AnswerHeading({ response, action }: { response?: ConversationResponse; action?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const confidence = showConfidence ? response?.confidence : undefined;
@@ -42,6 +43,7 @@ export function AnswerHeading({ response }: { response?: ConversationResponse })
         <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'currentColor' }} />
         {badge[0]}{confidence.level !== 'insufficient' && ' · ' + confidence.score + '/4'}
       </Button>}
+      {action && <Box sx={{ ml: 'auto' }}>{action}</Box>}
     </Stack>
     {verification && <Collapse in={open} id={id}>
       <Stack spacing={1.2} sx={{ bgcolor: colors.canvasTint, borderRadius: 2.5, p: 1.5, mb: 1.5 }}>

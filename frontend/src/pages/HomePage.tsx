@@ -6,26 +6,21 @@ import {
   Button,
   Card,
   CardContent,
-  Divider,
   IconButton,
   InputBase,
   Stack,
   Typography,
 } from '@mui/material';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import MicNoneRoundedIcon from '@mui/icons-material/MicNoneRounded';
-import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined';
-import BeachAccessOutlinedIcon from '@mui/icons-material/BeachAccessOutlined';
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import { FinancialDataStatus, RecentTransactions } from '@/components/FinancialDataPanels';
-import { HomePageSkeleton } from '@/components/LoadingStates';
+import { WorkspaceLoader } from '@/components/LoadingStates';
 import { HeroDoodles, PrekshaEyeIllustration } from '@/components/PrekshaMark';
 import { useFinancialData } from '@/context/FinancialData';
 import { PERSONAS } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { setDraft } from '@/store/conversationSlice';
-import { setExploreMode } from '@/store/simulationSlice';
 import { prekshaColors } from '@/theme';
 import { formatINR, formatINRSigned } from '@/utils/format';
 
@@ -35,10 +30,13 @@ export function HomePage() {
   const personaId = useAppSelector((s) => s.app.personaId);
   const language = useAppSelector((s) => s.app.language);
   const languageMode = useAppSelector((s) => s.app.languageMode ?? 'auto');
-  const { data, loading, error } = useFinancialData();
+  const { data, recommendations, loading, error } = useFinancialData();
   const persona = data?.persona ?? PERSONAS[personaId];
   const firstName = persona.name.split(' ')[0];
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const [question, setQuestion] = useState('');
+  const [questionPage, setQuestionPage] = useState(0);
 
   const handleAsk = (text?: string) => {
     const query = (text ?? question).trim();
@@ -48,7 +46,7 @@ export function HomePage() {
     navigate('/ask');
   };
 
-  if (loading) return <HomePageSkeleton />;
+  if (loading) return <WorkspaceLoader title="Opening your overview" subtitle="Bringing your financial picture together..." />;
   if (error || !data) return <FinancialDataStatus />;
 
   const balanceUnavailable = data.overview.available_balance_paise === null;
@@ -58,11 +56,8 @@ export function HomePage() {
       : null;
   const langLabel = languageMode === 'auto' ? 'your language' : LANGUAGE_OPTIONS.find((option) => option.code === language)?.label ?? 'English';
 
-  const foresightItems = [
-    { icon: RestaurantOutlinedIcon, text: persona.promptSuggestions[0] },
-    { icon: CalendarTodayOutlinedIcon, text: persona.promptSuggestions[1] },
-    { icon: SavingsOutlinedIcon, text: persona.promptSuggestions[2] },
-  ];
+  const suggestedScenarios = recommendations?.items.slice(0, 3) ?? [];
+  const visibleQuestions = persona.questionIdeas.slice(questionPage * 4, questionPage * 4 + 4);
 
 
   return (
@@ -91,7 +86,7 @@ export function HomePage() {
               letterSpacing: '-0.025em',
             }}
           >
-            Good morning, {firstName}.
+            {greeting}, {firstName}.
           </Typography>
 
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
@@ -163,48 +158,6 @@ export function HomePage() {
             </Button>
           </Box>
 
-          {/* Subtle Underlined Starter Links */}
-          <Stack
-            direction="row"
-            justifyContent="center"
-            alignItems="center"
-            flexWrap="wrap"
-            gap={1.5}
-            sx={{ mt: 2 }}
-          >
-            {persona.promptSuggestions.map((prompt, idx) => (
-              <Stack key={prompt} direction="row" alignItems="center" spacing={1.5}>
-                {idx > 0 && (
-                  <Typography variant="caption" sx={{ color: prekshaColors.mutedGrey }}>
-                    ·
-                  </Typography>
-                )}
-                <Typography
-                  component="button"
-                  type="button"
-                  variant="caption"
-                  onClick={() => handleAsk(prompt)}
-                  sx={{
-                    background: 'none',
-                    border: 'none',
-                    p: 0,
-                    cursor: 'pointer',
-                    color: prekshaColors.warmGrey,
-                    textDecoration: 'underline',
-                    textUnderlineOffset: '3px',
-                    textDecorationColor: prekshaColors.sandBorder,
-                    fontFamily: 'inherit',
-                    '&:hover': {
-                      color: prekshaColors.inkBlack,
-                      textDecorationColor: prekshaColors.inkBlack,
-                    },
-                  }}
-                >
-                  {prompt}
-                </Typography>
-              </Stack>
-            ))}
-          </Stack>
         </Box>
       </Box>
 
@@ -245,7 +198,7 @@ export function HomePage() {
             </Typography>
             <Typography variant="caption" sx={{ display: 'block', mt: 0.75 }}>
               {data.overview.balance_data_complete
-                ? 'Latest reconciled balance'
+                ? `Recorded balance as of ${data.overview.as_of}`
                 : 'Partial account balance coverage'}
             </Typography>
           </CardContent>
@@ -328,21 +281,21 @@ export function HomePage() {
         </Card>
       </Box>
 
-      {/* 3-Column Bottom Bento Row */}
+      {/* Supporting cards */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1.15fr)' },
+          gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
           gap: 2.5,
         }}
       >
-        {/* 1. Foresight by Preksha */}
+        {/* Explore suggestions reuse the initial recommendation request. */}
         <Card sx={{ background: 'linear-gradient(180deg, #F6F0F8 0%, #FFFFFF 100%)', borderColor: prekshaColors.lavenderBorder }}>
           <CardContent sx={{ p: 3 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
               <Stack direction="row" alignItems="center" spacing={0.85}>
                 <AutoAwesomeOutlinedIcon sx={{ fontSize: 18, color: prekshaColors.dustyMauve }} />
-                <Typography variant="h4">Foresight by Preksha</Typography>
+                <Typography variant="h4">Scenarios to explore</Typography>
               </Stack>
               <Typography
                 component={Link}
@@ -358,12 +311,14 @@ export function HomePage() {
               </Typography>
             </Stack>
 
-            <Stack spacing={1.25}>
-              {foresightItems.map((item) => {
-                const Icon = item.icon;
-                return (
+            {suggestedScenarios.length ? <Stack spacing={1.25}>
+              <Typography variant="caption">Based on your recorded spending</Typography>
+              {suggestedScenarios.map((item) => (
                   <Stack
-                    key={item.text}
+                    key={item.key}
+                    component="button"
+                    type="button"
+                    onClick={() => navigate('/explore')}
                     direction="row"
                     alignItems="center"
                     spacing={1.5}
@@ -373,6 +328,12 @@ export function HomePage() {
                       borderRadius: 3.5,
                       px: 2,
                       py: 1.5,
+                      width: '100%',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      '&:hover': { borderColor: prekshaColors.dustyMauve },
+                      '&:focus-visible': { outline: `2px solid ${prekshaColors.dustyMauve}`, outlineOffset: 2 },
                     }}
                   >
                     <Box
@@ -387,129 +348,76 @@ export function HomePage() {
                         flexShrink: 0,
                       }}
                     >
-                      <Icon sx={{ fontSize: 17, color: prekshaColors.inkBlack }} />
+                      <AutoAwesomeOutlinedIcon sx={{ fontSize: 17, color: prekshaColors.inkBlack }} />
                     </Box>
-                    <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>
-                      {item.text}
-                    </Typography>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>{item.title}</Typography>
+                      <Typography variant="caption" sx={{ display: 'block', mt: .35 }}>{item.rationale}</Typography>
+                    </Box>
                   </Stack>
-                );
-              })}
-            </Stack>
-          </CardContent>
-        </Card>
-
-        {/* 2. Something to think about */}
-        <Card sx={{ bgcolor: prekshaColors.surfaceLow, display: 'flex', flexDirection: 'column' }}>
-          <CardContent
-            sx={{
-              p: 3,
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              gap: 2.5,
-            }}
-          >
-            <Box>
-              <Stack direction="row" alignItems="center" spacing={0.85} mb={1.5}>
-                <AutoAwesomeOutlinedIcon sx={{ fontSize: 18, color: prekshaColors.dustyMauve }} />
-                <Typography variant="h4">Something to think about</Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
-                Your recorded transactions and upcoming commitments can help you explore a decision.
-                Ask Preksha a question about your own financial history.
-
-              </Typography>
-            </Box>
-
-            <Button
-              variant="outlined"
-              fullWidth
-              onClick={() => {
-                navigate('/ask');
-              }}
-              sx={{ py: 1 }}
-            >
-              Ask Preksha
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* 3. Upcoming Obligations (Live API Data) */}
-        <Card sx={{ display: 'flex', flexDirection: 'column' }}>
-          <CardContent
-            sx={{
-              p: 3,
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <Stack direction="row" justifyContent="space-between" alignItems="baseline" mb={2}>
-              <Typography variant="h4">Upcoming obligations</Typography>
-              <Typography className="mono" sx={{ fontSize: '0.88rem', fontWeight: 500 }}>
-                {formatINR(persona.upcomingTotal)}
-              </Typography>
-            </Stack>
-
-            <Stack spacing={0} sx={{ flex: 1 }}>
-              {persona.upcomingObligations.slice(0, 4).map((item, idx, arr) => (
-                <Box key={item.id}>
-                  <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    sx={{ py: 1.35 }}
-                  >
-                    <Typography variant="body2" sx={{ pr: 1.5, minWidth: 0 }} noWrap>
-                      <Box component="span" sx={{ fontWeight: 500 }}>
-                        {item.title}
-                      </Box>
-                      <Box component="span" sx={{ color: prekshaColors.mutedGrey, ml: 0.75, fontSize: '0.78rem' }}>
-                        · {item.dayLabel} {item.monthLabel}
-                      </Box>
-                    </Typography>
-                    <Typography
-                      className="mono"
-                      sx={{
-                        fontSize: '0.82rem',
-                        fontWeight: 500,
-                        flexShrink: 0,
-                        color: item.isAnticipated
-                          ? prekshaColors.sagePositive
-                          : prekshaColors.inkBlack,
-                      }}
-                    >
-                      {item.amount > 0 ? formatINRSigned(item.amount) : formatINR(Math.abs(item.amount))}
-                    </Typography>
-                  </Stack>
-                  {idx < arr.length - 1 && <Divider />}
-                </Box>
               ))}
-              {persona.upcomingObligations.length === 0 && (
-                <Typography variant="caption" sx={{ py: 2 }}>
-                  No scheduled obligations in the next 30 days.
-                </Typography>
-              )}
-            </Stack>
+            </Stack> : <Stack spacing={1.3}>
+              <Typography variant="body2" color="text.secondary">{data.transactions.length ? 'Scenario suggestions will appear here when available. You can also create your own experiment in Explore.' : 'Add a statement to explore scenarios based on your own history.'}</Typography>
+              <Button component={Link} to={data.transactions.length ? '/explore' : '/transactions/upload'} variant="outlined" sx={{ alignSelf: 'flex-start' }}>
+                {data.transactions.length ? 'Open Explore' : 'Upload a statement'}
+              </Button>
+            </Stack>}
+          </CardContent>
+        </Card>
 
-            <Button
-              variant="contained"
-              fullWidth
-              onClick={() => {
-                dispatch(setExploreMode('look-ahead'));
-                navigate('/explore');
-              }}
-              sx={{ mt: 2.5, py: 1.05 }}
-            >
-              Simulate an upcoming expense
-            </Button>
+        {/* Persona-specific question ideas lead into Ask Preksha. */}
+        <Card sx={{ background: 'linear-gradient(180deg, #F6F0F8 0%, #FFFFFF 100%)', borderColor: prekshaColors.lavenderBorder }}>
+          <CardContent sx={{ p: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+              <Stack direction="row" alignItems="center" spacing={0.85}>
+                <HelpOutlineRoundedIcon sx={{ fontSize: 18, color: prekshaColors.dustyMauve }} />
+                <Typography variant="h4">Questions to explore</Typography>
+              </Stack>
+              <Typography component="button" type="button" variant="caption" onClick={() => setQuestionPage((page) => (page + 1) % 2)} sx={{ p: 0, border: 0, bgcolor: 'transparent', color: prekshaColors.inkBlack, textDecoration: 'underline', textUnderlineOffset: '3px', whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit', '&:focus-visible': { outline: `2px solid ${prekshaColors.dustyMauve}`, outlineOffset: 2 } }}>
+                More ideas
+              </Typography>
+            </Stack>
+            <Stack spacing={1.25}>
+              <Typography variant="caption">Ideas for {firstName} to ask Preksha</Typography>
+              {visibleQuestions.map((item) => (
+                <Stack
+                  key={item.text}
+                  component="button"
+                  type="button"
+                  onClick={() => handleAsk(item.text)}
+                  direction="row"
+                  alignItems="center"
+                  spacing={1.5}
+                  sx={{
+                    width: '100%',
+                    textAlign: 'left',
+                    bgcolor: prekshaColors.pureWhite,
+                    border: '1px solid',
+                    borderColor: prekshaColors.sandBorder,
+                    borderRadius: 3.5,
+                    px: 2,
+                    py: 1.5,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    '&:hover': { borderColor: prekshaColors.dustyMauve },
+                    '&:focus-visible': { outline: '2px solid', outlineColor: prekshaColors.dustyMauve, outlineOffset: 2 },
+                  }}
+                >
+                  <Box sx={{ width: 34, height: 34, borderRadius: 9999, bgcolor: prekshaColors.softLavender, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <HelpOutlineRoundedIcon sx={{ fontSize: 17, color: prekshaColors.inkBlack }} />
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ fontSize: '0.84rem' }}>{item.text}</Typography>
+                    <Typography variant="caption" sx={{ display: 'block', mt: .35 }}>{item.kind}</Typography>
+                  </Box>
+                </Stack>
+              ))}
+            </Stack>
           </CardContent>
         </Card>
       </Box>
 
-      {/* Live Account Transactions from GET /users/{id}/transactions */}
+      {/* Recent transactions share the Transactions table presentation. */}
       <RecentTransactions />
     </Stack>
   );

@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,6 +15,7 @@ from app.rate_limit import DemoRateLimitMiddleware
 from app.services.conversation import ConversationService
 from app.services.explore import ExploreRecommendations
 from app.services.scenario_presentation import ScenarioPresentationService
+from app.services.statement_imports import StatementImportService
 from app.providers.sarvam import SarvamGateway
 from app.tools.look_back import LookBackTool
 from app.tools.report import ReportTool
@@ -47,7 +49,18 @@ async def lifespan(app: FastAPI):
                 app.state.sarvam, app.state.tool_registry, app.state.session_factory,
                 presentation_service=ScenarioPresentationService(app.state.sarvam))
             app.state.explore_recommendations = ExploreRecommendations(app.state.session_factory, app.state.sarvam)
-            yield
+            app.state.statement_imports = StatementImportService(
+                app.state.session_factory, app.state.sarvam.client.doc_ai if app.state.sarvam else None,
+            )
+            worker = await app.state.statement_imports.start_worker()
+            try:
+                yield
+            finally:
+                worker.cancel()
+                try:
+                    await worker
+                except asyncio.CancelledError:
+                    pass
     finally:
         await engine.dispose()
 

@@ -34,6 +34,7 @@ class AccountRead(ReadModel):
     kind: str
     institution_name: str | None
     currency_code: str
+    account_suffix: str | None = None
     latest_balance: BalanceRead | None = None
 
 

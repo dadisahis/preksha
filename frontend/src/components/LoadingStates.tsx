@@ -39,64 +39,11 @@ export function ExploreRecommendationSkeletons() {
   </Box>;
 }
 
-export function MetricCardSkeleton() {
-  return <Box aria-hidden="true" sx={{ ...cardSx, p: 1.7, minHeight: 100 }}>
-    <Line width="56%" height={10} />
-    <Skeleton aria-hidden="true" animation="wave" variant="text" width="68%" height={34} sx={{ ...skeletonSx, mt: .6 }} />
-    <Line width="42%" height={9} />
-  </Box>;
-}
-
-export function ChartWidgetSkeleton({ height = 190 }: { height?: number }) {
-  return <Box aria-hidden="true" sx={{ ...cardSx, p: 2, minHeight: height }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-      <Line width="42%" height={12} /> <Line width={52} height={11} />
-    </Stack>
-    <Stack direction="row" alignItems="flex-end" justifyContent="space-between" spacing={1} sx={{ height: height - 88, pt: 1 }}>
-      {[42, 58, 34, 70, 50, 82, 61].map((value, index) => <Skeleton key={index} animation="wave" variant="rounded" width="11%" height={`${value}%`} sx={{ ...skeletonSx, borderRadius: '12px 12px 4px 4px' }} />)}
-    </Stack>
-    <Stack direction="row" justifyContent="space-between" mt={1.5}>{Array.from({ length: 6 }, (_, i) => <Line key={i} width={27} height={8} />)}</Stack>
-  </Box>;
-}
-
-export function InsightCardSkeleton() {
-  return <Box aria-hidden="true" sx={{ ...cardSx, p: 2, minHeight: 124 }}>
-    <Stack direction="row" alignItems="center" spacing={1} mb={1.4}>
-      <Skeleton animation="wave" variant="circular" width={28} height={28} sx={skeletonSx} />
-      <Line width="46%" height={11} />
-    </Stack>
-    <Stack spacing={.9}><Line width="90%" /><Line width="100%" /><Line width="67%" /></Stack>
-    <Line width="100%" height={25} />
-  </Box>;
-}
-
 export function TransactionRowSkeleton() {
   return <Stack aria-hidden="true" direction="row" spacing={1.3} alignItems="center" sx={{ py: 1.1 }}>
     <Skeleton animation="wave" variant="circular" width={30} height={30} sx={skeletonSx} />
     <Box sx={{ flex: 1 }}><Line width="42%" /><Line width="27%" height={8} /></Box>
     <Line width={56} height={12} />
-  </Stack>;
-}
-
-export function TransactionRowsSkeleton({ rows = 4 }: { rows?: number }) {
-  return <Box aria-hidden="true" sx={{ ...cardSx, p: 2 }}>
-    <Line width={160} height={14} />
-    <Stack divider={<Box sx={{ borderBottom: `1px solid ${c.sandBorder}` }} />} mt={1}>
-      {Array.from({ length: rows }, (_, index) => <TransactionRowSkeleton key={index} />)}
-    </Stack>
-  </Box>;
-}
-
-export function HomePageSkeleton() {
-  return <Stack role="status" aria-label="Loading home overview" spacing={2.2} sx={{ width: '100%', maxWidth: 1180, mx: 'auto' }}>
-    <Box><Line width={170} height={25} /><Line width={280} height={11} /></Box>
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4,1fr)' }, gap: 1.4 }}>
-      {Array.from({ length: 4 }, (_, index) => <MetricCardSkeleton key={index} />)}
-    </Box>
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.35fr 1fr' }, gap: 2 }}>
-      <ChartWidgetSkeleton height={250} /><InsightCardSkeleton />
-    </Box>
-    <TransactionRowsSkeleton rows={3} />
   </Stack>;
 }
 

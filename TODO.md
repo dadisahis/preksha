@@ -427,3 +427,57 @@ These are backlog candidates outside the current Look Back increment.
 - [x] Keep component cancellation separate from the shared request so StrictMode replay does not send a duplicate.
 - [x] Show Retry-After guidance for HTTP 429 while preserving custom scenarios.
 - [ ] Verify Explore recommendations in a running frontend/backend and inspect request count.
+
+## Transaction management and statement imports
+
+- [x] Add a transaction management page with search, account/kind/category/tag/date filters and pagination.
+- [x] Add custom tags and category/tag edits for existing transactions while preserving recorded facts.
+- [x] Add a queued PDF import job with Sarvam extraction, short-lived PDF storage and provider polling.
+- [x] Review draft rows, correct fields and tags, check duplicates, and approve selected rows into an existing account.
+- [x] Add the schema migration and document the flow in HANDOVER.md.
+- [x] Apply the migration to the Neon dev database and verify Alembic head.
+- [x] Align duplicate preview and approval rules; label observed balance snapshot dates and preserve their values on import.
+- [ ] Review a fictional PDF end to end with Sarvam, including the actual extraction response shape.
+- [ ] Review the new UI with Adithya; verify bank matching, duplicate handling and the actual provider result shape.
+- [x] Align Transactions page cards, filter pills, row icons and badges with the supplied visual reference.
+- [x] Share transaction selectors, category labels, account badges and tag pills with statement review.
+- [ ] Review desktop and mobile Transactions rendering with Adithya against the screenshot.
+- [x] Use current month as the default transaction date range and cap each page at 20 rows.
+- [x] Correct account icon variants and font usage; remove merchant-row icons.
+- [x] Use 10 transaction rows per page and keep all filters visible with icon-led controls.
+- [x] Make All tags the single tag selector and replace bulky MUI selects with compact shared popovers.
+- [x] Reuse the centered landing `WorkspaceLoader` for Transactions and statement review loading.
+
+## Home landing cleanup
+
+- [x] Combine overlapping prompt cards while preserving the landing visual design.
+- [x] Share the Transactions row/table presentation with Home's five recent transactions.
+- [x] Link View all to a date range containing the Home rows, with the ordinary current-month default intact.
+- [x] Show meaningful no-history and unavailable-balance states without an extra AI call.
+- [ ] Review Home desktop/mobile rendering, keyboard prompt access and View all navigation with Adithya.
+- [x] Prefetch Explore recommendations after financial data loads and reuse the existing request cache on Explore.
+- [x] Show generated scenarios on Home when available, with a neutral Explore entry point while unavailable.
+- [x] Align Home's recent transaction header and table inset with the landing palette.
+- [ ] Review Home recommendation fallback, Explore handoff and recent-table styling with Adithya.
+- [x] Replace Upcoming obligations with a separate persona-specific Questions to explore card.
+- [x] Offer trend, comparison, informative and what-if samples with a local More ideas control.
+- [x] Remove prompt links beneath the Home input and use the centered workspace loader instead of the Home skeleton.
+- [ ] Review the Home questions, Ask draft handoff and loading state with Adithya.
+- [x] Match Questions and Scenarios card widths, gradient, icons and row alignment.
+- [ ] Review the paired Home cards on desktop and mobile with Adithya.
+- [x] Match More ideas typography and question-card vertical spacing to Scenarios.
+- [x] Give Recent transactions the same heading, action, gradient and inset rhythm as the Home cards.
+- [ ] Review all three Home cards together, including transaction table typography, with Adithya.
+- [x] Increase shared transaction table text and pill sizes for Home and Transactions.
+- [ ] Review table readability and narrow-screen scrolling with Adithya.
+- [x] Remove the statement-language selector and use the backend's English extraction default.
+- [ ] Review the simplified upload page and verify an English PDF extraction when a live provider call is approved.
+- [x] Reuse Explore's Listen/Stop control on normal and Look Back answers in Ask Preksha.
+- [ ] Review Ask audio controls and verify live Bulbul playback after approval; answers over 1,000 characters remain disabled.
+- [x] Paginate statement review rows in the UI at 10 per page while preserving selection across pages.
+- [x] Move Approve & add beside account selection and clear review state when the import job changes.
+- [ ] Review multi-page selection, responsive approval layout and actual extraction rows with Adithya.
+- [x] Place a compact Approve & add button below the account selector in statement review.
+- [ ] Check the revised approval card alignment against Adithya's screenshot.
+- [x] Replace statement row Edit text with a pencil icon and label the selection column Add.
+- [ ] Review statement row actions and checkbox clarity with Adithya.

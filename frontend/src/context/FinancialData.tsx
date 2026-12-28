@@ -3,8 +3,10 @@ import { PERSONAS, type LanguageCode, type PersonaId, type PersonaProfile } from
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppSelector } from '@/store';
 import {
-  getData, type AccountData, type OverviewData, type TransactionData, type UserData,
+  getData, type AccountData, type OverviewData, type UserData,
 } from '@/api/financial';
+import { getManagedTransactions, type ManagedTransaction } from '@/api/transactions';
+import { getRecommendations, type ExploreRecommendations } from '@/api/lookBack';
 
 const EMAILS: Record<PersonaId, string> = {
   ravi: 'ravi.kumar@example.com',
@@ -17,7 +19,7 @@ interface FinancialData {
   user: UserData;
   overview: OverviewData;
   accounts: AccountData[];
-  transactions: TransactionData[];
+  transactions: ManagedTransaction[];
   persona: PersonaProfile;
 }
 interface LoadState {
@@ -27,6 +29,7 @@ interface LoadState {
 }
 interface ContextValue {
   data: FinancialData | null;
+  recommendations: ExploreRecommendations | null;
   error: string | null;
   loading: boolean;
   reload: () => void;
@@ -73,8 +76,10 @@ function toPersona(id: PersonaId, user: UserData, overview: OverviewData): Perso
 
 export function FinancialDataProvider({ children }: { children: ReactNode }) {
   const personaId = useAppSelector((state) => state.app.personaId);
+  const language = useAppSelector((state) => state.app.language);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
+  const [recommendationState, setRecommendationState] = useState<{ key: string; data: ExploreRecommendations } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setState(null);
@@ -85,13 +90,14 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
         if (!user) throw new Error('No financial records are available for ' + PERSONAS[personaId].name + '.');
         const base = '/users/' + user.id;
         const overview = await getData<OverviewData>(base + '/overview', controller.signal);
-        const [accounts, transactions] = await Promise.all([
+        const recentQuery = new URLSearchParams({ end_date: overview.as_of, limit: '5', offset: '0' });
+        const [accounts, recent] = await Promise.all([
           getData<AccountData[]>(base + '/accounts?as_of=' + overview.as_of, controller.signal),
-          getData<TransactionData[]>(base + '/transactions?as_of=' + overview.as_of + '&limit=10', controller.signal),
+          getManagedTransactions(user.id, recentQuery, controller.signal),
         ]);
         if (!controller.signal.aborted) setState({
           personaId, error: null, data: {
-            user, overview, accounts, transactions, persona: toPersona(personaId, user, overview),
+            user, overview, accounts, transactions: recent.items, persona: toPersona(personaId, user, overview),
           },
         });
       } catch (error) {
@@ -105,9 +111,25 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [personaId, revision]);
   const current = state?.personaId === personaId ? state : null;
+  const userId = current?.data?.user.id;
+  const asOf = current?.data?.overview.as_of;
+  const hasTransactions = Boolean(current?.data?.transactions.length);
+  const locale = LANGUAGE_OPTIONS.find((option) => option.code === language)?.locale ?? LANGUAGE_OPTIONS[0].locale;
+  const recommendationKey = userId && asOf ? JSON.stringify([userId, asOf, locale]) : null;
+  useEffect(() => {
+    if (!userId || !asOf || !hasTransactions || !recommendationKey) return;
+    const controller = new AbortController();
+    void getRecommendations(userId, asOf, locale, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setRecommendationState({ key: recommendationKey, data: result });
+    }).catch(() => {
+      // Home keeps its starter questions when suggestions are unavailable.
+    });
+    return () => controller.abort();
+  }, [userId, asOf, locale, hasTransactions, recommendationKey]);
   return (
     <FinancialContext.Provider value={{
       data: current?.data ?? null, error: current?.error ?? null,
+      recommendations: recommendationState?.key === recommendationKey ? recommendationState.data : null,
       loading: current === null, reload: () => setRevision((value) => value + 1),
     }}>
       {children}
