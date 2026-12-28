@@ -422,3 +422,9 @@ The existing Ask Preksha request loader is unchanged so its final design can be 
 ## Transparent workspace and simulation loaders - 28 December 2026
 
 Removed the white card surface from `WorkspaceLoader`, allowing the global ivory/lavender page gradient to show through. The loader accepts a title and subtitle and is reused when Explore fetches an opened simulation, with scenario-specific copy. No tests or build were run for this visual update.
+
+## Ask Preksha staged response loader - 28 December 2026
+
+Replaced the single-line pending indicator with a compact ivory/lavender response card in `frontend/src/components/LoadingStates.tsx`. `AskPrekshaPage` mounts it only under its existing local `pending` flag around `sendConversationTurn`; request handling, error display and draft restoration are unchanged. Four Preksha-specific guide stages advance gently without marking previous stages complete or claiming that API operations have finished. The card states that stages are illustrative because live progress is unavailable. Reduced-motion preference disables timed transitions and the pulse animation. The accessible status announces that a response is being prepared and that the stages are not live progress. Its minimum height reserves space in the existing message column.
+
+No tests, typecheck, build or browser review were run, as requested. Adithya and Codex should review the rendered chat loader and reduced-motion behavior before moving to another increment. Explore's WorkspaceLoader and other page skeletons are unchanged.

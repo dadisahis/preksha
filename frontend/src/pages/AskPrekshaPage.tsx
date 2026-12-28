@@ -11,7 +11,7 @@ import { BrandMark } from '@/components/PrekshaMark';
 import { VoiceInput } from '@/components/VoiceInput';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, Chip, CircularProgress, InputBase, IconButton, Tooltip,
+  Alert, Box, Button, Chip, InputBase, IconButton, Tooltip,
   Stack, Typography,
 } from '@mui/material';
 import { AnswerHeading, FollowUpPills } from '@/components/AnswerDetails';
@@ -22,6 +22,7 @@ import WidgetsOutlinedIcon from '@mui/icons-material/WidgetsOutlined';
 import { sendConversationTurn } from '@/api/conversation';
 import { FinancialDataStatus } from '@/components/FinancialDataPanels';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
+import { ChatResponseLoader } from '@/components/LoadingStates';
 import { useFinancialData } from '@/context/FinancialData';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -264,9 +265,7 @@ export function AskPrekshaPage() {
           items={message.response.follow_ups} disabled={pending || voiceBusy}
           onSend={item => void handleSend({ key: item.key, question: item.question, index })} />}
         </Box>)}
-        {pending && <Stack direction="row" spacing={1} alignItems="center">
-          <CircularProgress size={16} /><Typography variant="body2">Working on your question...</Typography>
-        </Stack>}
+        {pending && <ChatResponseLoader />}
         <div ref={messagesEndRef} />
         </Stack>
       </Box>}

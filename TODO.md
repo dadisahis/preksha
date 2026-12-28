@@ -412,3 +412,10 @@ These are backlog candidates outside the current Look Back increment.
 - [x] Apply limits before request bodies reach provider routes.
 - [ ] Keep one Render backend instance while limits are process-local, or add shared storage before horizontal scaling.
 - [ ] Configure production thresholds after observing demo traffic and provider usage.
+
+## Ask Preksha response loader
+
+- [x] Show a compact staged response guide only while the Ask Preksha request is pending.
+- [x] Keep the stages illustrative because the conversation API does not report live progress.
+- [x] Respect reduced motion and expose an accessible response status.
+- [ ] Adithya and Codex review the loader in the running chat, including a slow response and reduced-motion mode.

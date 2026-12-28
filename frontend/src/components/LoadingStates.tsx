@@ -1,4 +1,9 @@
-import { Box, CircularProgress, Skeleton, Stack, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Box, CircularProgress, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import { BrandMark } from '@/components/PrekshaMark';
 import { prekshaColors as c } from '@/theme';
 
@@ -140,5 +145,62 @@ export function WorkspaceLoader({
       <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{title}</Typography>
       <Typography sx={{ color: 'text.secondary', fontSize: 11, mt: .5 }}>{subtitle}</Typography>
     </Box>
+  </Box>;
+}
+
+const responseStages = [
+  { label: 'Checking your question', Icon: FactCheckOutlinedIcon },
+  { label: 'Looking at relevant financial history', Icon: ManageSearchOutlinedIcon },
+  { label: 'Calculating the result', Icon: CalculateOutlinedIcon },
+  { label: 'Preparing your answer', Icon: AutoAwesomeOutlinedIcon },
+];
+
+export function ChatResponseLoader() {
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true });
+  const [activeStage, setActiveStage] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveStage(stage => Math.min(stage + 1, responseStages.length - 1));
+    }, 1450);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion]);
+
+  return <Box role="status" aria-live="polite"
+    aria-label="Preparing your response. These stages are a guide and do not report live progress."
+    sx={{
+      width: '100%', minHeight: 132, px: 2, py: 1.7, borderRadius: 3,
+      bgcolor: 'rgba(255,255,255,0.84)', border: '1px solid', borderColor: c.lavenderBorder,
+      backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,.94), rgba(241,234,244,.72))',
+    }}>
+    <Stack spacing={1} aria-hidden="true">
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ minHeight: 24 }}>
+        <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: c.dustyMauve,
+          ...(reduceMotion ? {} : { animation: 'preksha-loader-pulse 1.6s ease-in-out infinite',
+            '@keyframes preksha-loader-pulse': { '0%, 100%': { opacity: .45, transform: 'scale(.82)' }, '50%': { opacity: 1, transform: 'scale(1)' } } }) }} />
+        <Typography sx={{ fontSize: 12, fontWeight: 600, color: c.inkBlack }}>
+          Working on your question
+        </Typography>
+      </Stack>
+      <Stack spacing={0.35}>
+        {responseStages.map(({ label, Icon }, index) => {
+          const active = !reduceMotion && index === activeStage;
+          return <Stack key={label} direction="row" alignItems="center" spacing={0.8} sx={{
+            minHeight: 19, color: active ? c.inkBlack : c.mutedGrey,
+            opacity: reduceMotion ? 0.72 : active ? 1 : 0.6,
+            transition: reduceMotion ? 'none' : 'opacity 350ms ease, color 350ms ease',
+          }}>
+            <Icon sx={{ fontSize: 14, color: active ? c.dustyMauve : 'inherit' }} />
+            <Typography sx={{ fontSize: 10.5, lineHeight: 1.3, fontWeight: active ? 600 : 400 }}>
+              {label}
+            </Typography>
+          </Stack>;
+        })}
+      </Stack>
+      <Typography sx={{ fontSize: 9.5, color: c.mutedGrey, pt: 0.15 }}>
+        Stages are a guide; live progress isn’t available.
+      </Typography>
+    </Stack>
   </Box>;
 }
