@@ -1,3 +1,4 @@
+import { apiFetch } from "./api";
 export interface UserData {
   id: string;
   display_name: string;
@@ -57,7 +58,7 @@ export interface OverviewData {
 }
 
 export async function getData<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch('/api' + path, { signal });
+  const response = await apiFetch('/api' + path, { signal });
   if (!response.ok) throw new Error('Unable to load financial data (HTTP ' + response.status + ').');
   return response.json() as Promise<T>;
 }

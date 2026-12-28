@@ -7,6 +7,7 @@ from dotenv import dotenv_values
 from fastapi import FastAPI
 from sarvamai import AsyncSarvamAI
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import router
 from app.services.conversation import ConversationService
@@ -28,7 +29,7 @@ async def lifespan(app: FastAPI):
     app.state.tool_registry = ToolRegistry([LookBackTool(app.state.session_factory), RenderVisualizationTool(), ReportTool(app.state.session_factory), SpendingBreakdownTool(app.state.session_factory), ResolveDateRangeTool(), SpendingSummaryTool(app.state.session_factory)])
     try:
         async with httpx.AsyncClient(timeout=45) as http_client:
-            local = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
+            local = dotenv_values(Path(__file__).parent.resolve() / ".env")
             key = os.getenv("SARVAM_API_KEY") or local.get("SARVAM_API_KEY")
             app.state.sarvam = None
             if key:
@@ -47,6 +48,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Preksha", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(router)
 
 

@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def database_url() -> URL:
-    local = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
+    local = dotenv_values(Path(__file__).resolve().parent / ".env")
+    print(Path(__file__).resolve())
     password = os.environ.get("POSTGRES_PASSWORD") or local.get("POSTGRES_PASSWORD")
     if not password:
         raise RuntimeError("Set POSTGRES_PASSWORD in the environment or project .env")
