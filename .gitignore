@@ -14,3 +14,4 @@ stitch*
 # Local live-evaluation traces
 backend/evals/*.local.json
 preksha_dataset*
+docs/

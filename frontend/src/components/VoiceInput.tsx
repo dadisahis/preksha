@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CircularProgress, IconButton, Tooltip } from '@mui/material';
 import StopRoundedIcon from '@mui/icons-material/StopRounded';
 import MicRoundedIcon from '@mui/icons-material/MicRounded';
+import { apiFetch } from '@/api/api';
 
 interface Props {
   disabled: boolean;
@@ -72,7 +73,7 @@ export function VoiceInput({ disabled, language, scriptStyle, onTranscript, onBu
         try {
           const blob = new Blob(chunks, { type: mime });
           const query = new URLSearchParams({ language, script_style: scriptStyle });
-          const response = await fetch('/api/transcriptions?' + query, {
+          const response = await apiFetch('/api/transcriptions?' + query, {
             method: 'POST', headers: { 'Content-Type': mime }, body: blob, signal: controller.signal,
           });
           const data = await response.json();

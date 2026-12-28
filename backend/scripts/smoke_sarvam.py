@@ -20,7 +20,7 @@ class DelayIntent(BaseModel):
 
 
 async def main(*, chat_only: bool = False):
-    local = dotenv_values(Path(__file__).resolve().parents[2] / ".env")
+    local = dotenv_values(Path(__file__).resolve().parents[1] / ".env")
     key = os.getenv("SARVAM_API_KEY") or local.get("SARVAM_API_KEY")
     if not key:
         raise RuntimeError("Set SARVAM_API_KEY before running the live smoke test")

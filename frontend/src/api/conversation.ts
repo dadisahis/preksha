@@ -1,4 +1,5 @@
 import type { BreakdownView, ComponentType, ShareParams } from './visualization.generated';
+import { apiFetch } from './api';
 
 export interface SpendingResult {
   user_id: string;
@@ -99,7 +100,7 @@ export interface ConversationRequest {
 export async function sendConversationTurn(
   userId: string, body: ConversationRequest, signal: AbortSignal,
 ): Promise<ConversationResponse> {
-  const response = await fetch('/api/users/' + userId + '/conversation-turns', {
+  const response = await apiFetch('/api/users/' + userId + '/conversation-turns', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body), signal,
   });
