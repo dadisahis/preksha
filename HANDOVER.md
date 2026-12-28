@@ -401,3 +401,24 @@ The MVP fixture is small and only supplies one user. There is also a separate sp
 Added DemoRateLimitMiddleware before API routing. Provider-triggering POST routes are throttled by client address: chat 6/min and 40/hour; Saaras transcription and Bulbul speech 3/min and 15/hour each; Explore recommendations 4/min and 24/hour; KPI presentation 6/min and 36/hour. All paid AI endpoint requests share a process-local rolling 24-hour cap of 120. Scenario execution is capped at 12/min and 100/hour. Rejections return 429, Retry-After and code rate_limited before the route reads audio/request bodies.
 
 Limits are intentionally in memory and apply per backend process. Render should use one backend instance for the demo; horizontal scaling requires a shared limiter store. Address identity depends on trusted proxy forwarding configuration, so verify request.client.host behind Render before treating per-user fairness as guaranteed. Thresholds are configurable in DemoRateLimiter defaults, not yet environment-configurable. No new tests were run per session instruction; only git diff --check was run. Adithya should review thresholds and Render proxy behavior before deployment.
+
+
+## Conversational follow-up and Auto language fixes - 28 December 2026
+
+Financial report answers now return a reusable report scope containing the measure, grouping, ordering and active filters alongside the date range. A follow-up with a new explicit period can inherit that scope and replace only its dates, including when the planner labels a concise month follow-up as a monthly spending breakdown. The planner instructions state this behavior. This keeps the short "How much in Feb?" follow-up on the same measure/filter path as the preceding March question instead of defaulting to year-to-date.
+
+In Auto language mode, when the language extractor omits its language on a Latin-script first turn, the service now treats the message as English rather than using the profile's preferred language. Explicit language selection and model-detected language remain respected. This fallback is intentionally modest; romanized Hindi depends on the extractor identifying Hindi/Hinglish.
+
+Added mocked regression cases for both issues. One backend pytest pass (with `PREKSHA_DB=preksha_test`) reported 377 passed and 9 failed. The failures included legacy monthly-summary follow-up expectations, which prompted a final adjustment to keep that path on the summary tool, plus HTTP failures; the PostgreSQL conversation integration trace shows the shared rate limiter returning 429 where the test expects 200. The suite was not rerun after that adjustment. The combined command stopped at the backend failure, so frontend tests/typecheck/build did not run. No live paid AI calls were made. No schema or database migration changed. A consolidated verification pass remains outstanding.
+
+
+## Loading states - 28 December 2026
+
+Added reusable warm ivory and lavender loading components in `frontend/src/components/LoadingStates.tsx`. Explore recommendations now show card skeletons in place of the centered spinner. Home, Profile and Explore use page-shaped skeleton layouts while financial context refreshes, including KPI/chart and transaction-row placeholders. The first workspace load shows a centered Preksha loader. Route changes show a short mauve top progress bar.
+
+The existing Ask Preksha request loader is unchanged so its final design can be chosen separately; no streaming-specific loader was added. Static diff checks are clean. No tests or builds were run in this increment.
+
+
+## Transparent workspace and simulation loaders - 28 December 2026
+
+Removed the white card surface from `WorkspaceLoader`, allowing the global ivory/lavender page gradient to show through. The loader accepts a title and subtitle and is reused when Explore fetches an opened simulation, with scenario-specific copy. No tests or build were run for this visual update.

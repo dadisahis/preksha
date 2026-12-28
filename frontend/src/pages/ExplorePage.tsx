@@ -5,6 +5,7 @@ import {
   IconButton, InputBase, MenuItem, Slider, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import { ExploreLanding } from '@/components/ExploreLanding';
+import { ExplorePageSkeleton, WorkspaceLoader } from '@/components/LoadingStates';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
 import { SpokenReply } from '@/components/SpokenReply';
 import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded';
@@ -70,7 +71,7 @@ export function ExplorePage() {
     });
     return () => abort.abort();
   }, [data?.user.id, id, custom, persona, dispatch]);
-  if (loading) return <Typography sx={{ p: 3 }}>Loading financial context…</Typography>;
+  if (loading) return <ExplorePageSkeleton />;
   if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
   if (!id && !custom) return <ExploreLanding key={data.user.id} user={data.user.id} name={data.user.display_name}
     accountCount={data.accounts.filter(a => ['bank','cash','credit_card'].includes(a.kind) && a.currency_code === 'INR').length}
@@ -83,7 +84,7 @@ export function ExplorePage() {
     navigate('/explore', { replace: true });
   }}>Start a new comparison</Button></Stack>;
   if (opening || !workspace || workspace.persona !== persona || (id && workspace.artifact?.id !== id))
-    return <Typography sx={{ p: 3 }}>Opening your simulation…</Typography>;
+    return <WorkspaceLoader title="Opening simulation" subtitle="Loading your saved scenario..." />;
   return <ExploreWorkspace key={data.user.id} user={data.user.id} name={data.user.display_name}
     accounts={data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR')}
     asOf={data.overview.as_of} workspace={workspace} />;

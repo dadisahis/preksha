@@ -464,6 +464,11 @@ class ConversationService:
                 # These complete catalogue questions contain no time constraint.
                 turn = turn.model_copy(update={"date_mention": None, "requires_date_clarification": False})
                 return turn, turn.response_locale(request), None
+            if turn.language is None and request.language_mode == "auto":
+                # Do not use a non-English preferred language as a guess for an English
+                # first turn when the extractor omits its language field.
+                if any("A" <= char <= "Z" or "a" <= char <= "z" for char in request.text):
+                    turn = turn.model_copy(update={"language": "en-IN", "script_style": "native"})
             return turn, turn.response_locale(request), turn.date_query(request.text)
 
         def unresolved_date(turn):
@@ -523,6 +528,30 @@ class ConversationService:
                         decision.action = "financial_report"
                         decision.measure, decision.dimension = prior.measure, prior.dimension
                         decision.ordering, decision.category = prior.ordering, prior.category
+                        decision.operation = None
+                # A terse new-period follow-up changes only its explicit dates. The prior
+                # report's measure/grouping/filters are server-owned scope, not model guesses.
+                previous_scope = request.previous_scope
+                if (previous_scope and previous_scope.operation in ("financial_report", "monthly_totals")
+                        and requested_dates and decision.action in ("financial_report", "spending_summary", "spending_breakdown")
+                        and decision.measure in (None, "net_spending")
+                        and decision.dimension in (None, "total")
+                        and decision.category is None and decision.payment_channel is None
+                        and decision.account_kind is None
+                        and (decision.action != "spending_breakdown" or decision.operation == "monthly_totals")):
+                    if previous_scope.operation == "monthly_totals":
+                        # Spending-summary results use this legacy scope and should stay
+                        # on the simple summary tool; carry its category and new dates.
+                        decision.action = "spending_summary"
+                        decision.category = previous_scope.category
+                    else:
+                        decision.action = "financial_report"
+                        decision.measure = previous_scope.measure or "net_spending"
+                        decision.dimension = previous_scope.dimension or "total"
+                        decision.ordering = previous_scope.ordering or "value_desc"
+                        decision.category = previous_scope.category
+                        decision.payment_channel = previous_scope.payment_channel
+                        decision.account_kind = previous_scope.account_kind
                         decision.operation = None
                 if decision.action == "spending_breakdown" and decision.operation == "monthly_totals":
                     if decision.dimension not in (None, "total", "month"):
@@ -692,7 +721,10 @@ class ConversationService:
                 answer += " " + view_message(rendered.fallback, response_language, script_style)
             return financial_answer(id=uuid4(), status="answered", answer=answer, report=result, execution=execution, components=components,
                 reference_date=request.reference_date, **reply_context, narration_status=status,
-                scope=MonthlyScope(operation="monthly_totals", category=args["category"], start_date=start, end_date=end),
+                scope=MonthlyScope(operation="financial_report", category=args["category"],
+                    measure=args["measure"], dimension=args["dimension"], ordering=args["ordering"],
+                    payment_channel=args["payment_channel"], account_kind=args["account_kind"],
+                    start_date=start, end_date=end),
                 presentation=Presentation(type=display, dataset="report", x_key="label",
                                           y_key="value", unit=result.unit) if display else None)
         if plan.action == "spending_breakdown":

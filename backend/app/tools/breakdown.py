@@ -5,13 +5,20 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, model_validator
 from app.categories import SpendingCategory, SpendingGroup
-from app.services.financial_query import FinancialQueryService, ReportRequest
+from app.services.financial_query import (
+    AccountKind, Dimension, Measure, Ordering, PaymentChannel, FinancialQueryService, ReportRequest,
+)
 
 
 class MonthlyScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    operation: Literal["list_months", "monthly_totals", "highest_month"]
+    operation: Literal["list_months", "monthly_totals", "highest_month", "financial_report"]
     category: SpendingCategory | SpendingGroup | None = None
+    measure: Measure | None = None
+    dimension: Dimension | None = None
+    ordering: Ordering | None = None
+    payment_channel: PaymentChannel | None = None
+    account_kind: AccountKind | None = None
     start_date: date | None = None
     end_date: date | None = None
 

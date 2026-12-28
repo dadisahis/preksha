@@ -1,6 +1,7 @@
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useFinancialData } from '@/context/FinancialData';
 import { FinancialDataStatus, FinancialAccounts } from '@/components/FinancialDataPanels';
+import { ProfilePageSkeleton } from '@/components/LoadingStates';
 import {
   Avatar,
   Box,
@@ -30,7 +31,8 @@ export function ProfilePage() {
   const { data, loading, error } = useFinancialData();
   const persona = data?.persona ?? PERSONAS[personaId];
 
-  if (loading || error || !data) return <FinancialDataStatus />;
+  if (loading) return <ProfilePageSkeleton />;
+  if (error || !data) return <FinancialDataStatus />;
 
   return (
     <Stack spacing={3}>

@@ -646,6 +646,19 @@ async def test_missing_or_ungrounded_period_is_repaired_before_query(bad):
 
 
 @pytest.mark.asyncio
+async def test_first_english_turn_in_auto_uses_english_when_profile_prefers_hindi():
+    application, _, _ = service([
+        {"plan": {"action": "clarify", "clarification_question": "Which month?"},
+         "language": None},
+    ])
+    result = await application.answer(UUID(int=1), ConversationRequest(
+        text="How much did I spend?", language_mode="auto", language="hi-IN"))
+    assert result.status == "clarification"
+    assert result.language == "en-IN"
+    assert result.answer == "Which month?"
+
+
+@pytest.mark.asyncio
 async def test_english_correction_in_auto_is_isolated_from_hindi_profile_and_history():
     text = "I askked for a month"
     hindi = "\u0915\u094c\u0928 \u0938\u093e \u092e\u0939\u0940\u0928\u093e?"
@@ -690,6 +703,24 @@ async def test_response_language_priority(mode, language, style, detected, expli
         text="?" if detected is None else "Answer in English" if explicit else "What about fees?",
         language_mode=mode, language=language, script_style=style))
     assert (response.language, response.script_style) == expected
+
+
+@pytest.mark.asyncio
+async def test_new_period_follow_up_keeps_previous_report_scope():
+    application, tool, _ = service([
+        {"plan": {"action": "spending_summary", "date_mention": "Feb", "period": "month",
+                  "month": 2, "year": 2026}, "language": "en-IN"},
+        TimeoutError(),
+    ])
+    result = await application.answer(UUID(int=1), ConversationRequest(
+        text="How much in Feb?", reference_date="2026-12-28",
+        previous_scope={"operation": "monthly_totals", "category": "groceries",
+                        "start_date": "2026-03-01", "end_date": "2026-03-31"}))
+    args, _ = tool.calls[0]
+    assert args.category == "groceries"
+    assert args.start_date == date(2026, 2, 1) and args.end_date == date(2026, 2, 28)
+    assert result.scope.operation == "monthly_totals"
+    assert result.scope.start_date == date(2026, 2, 1)
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, IconButton, InputBase, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, IconButton, InputBase, Stack, Typography } from '@mui/material';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
@@ -14,6 +14,7 @@ import { sendConversationTurn } from '@/api/conversation';
 import { addMessage, resetConversation } from '@/store/conversationSlice';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { prekshaColors as c } from '@/theme';
+import { ExploreRecommendationSkeletons } from '@/components/LoadingStates';
 
 export function ExploreLanding({ user, name, accountCount, asOf }: {
   user: string; name: string; accountCount: number; asOf: string;
@@ -109,7 +110,7 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
       {filter === 'future' ? <Box sx={{ bgcolor: 'rgba(255,255,255,.82)', borderRadius: 4, p: 4, textAlign: 'center' }}>
         <Typography variant="h4">Look Ahead is coming next</Typography><Typography variant="body2" color="text.secondary" mt={1}>
           Future cash-flow scenarios will use this workspace as those tools become available. Try a historical experiment for now.</Typography>
-      </Box> : pending ? <Stack alignItems="center" spacing={1.5} py={4}><CircularProgress size={22} /><Typography sx={{ fontSize: 12 }}>Finding experiments in your recent spending…</Typography></Stack> :
+      </Box> : pending ? <ExploreRecommendationSkeletons /> :
         <><Stack direction="row" justifyContent="space-between" mb={1.5} gap={1}><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>
           {data?.source === 'model' ? 'Suggested by Preksha from your recorded spending' : data?.source === 'fallback' ? 'Data-based suggestions · AI suggestions are temporarily unavailable' : 'Your recent history'}
         </Typography>{data && <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{shortDate(data.start_date)} – {shortDate(data.end_date)}</Typography>}</Stack>

@@ -1,5 +1,23 @@
 # Preksha todo
 
+## Loading states
+
+- [x] Add warm ivory/lavender skeleton cards for Explore scenarios, metrics, chart widgets, insight cards and transaction rows.
+- [x] Replace Explore recommendation spinner with scenario card skeletons.
+- [x] Add Home, Profile and Explore page loading skeleton layouts.
+- [x] Add the branded initial workspace loader and route transition progress bar.
+- [x] Keep workspace loading transparent over the page gradient and reuse it while opening a saved simulation.
+- [ ] Choose and implement the final Ask Preksha chat thinking loader after reviewing options; no streaming API is used.
+
+## Current: report follow-ups and Auto response language
+
+- [x] Preserve report measure, grouping and filters when a follow-up supplies only a new period.
+- [x] Return report scope metadata to the frontend for the next turn.
+- [x] In Auto mode, default an unrecognized Latin-script first message to English rather than the profile preference.
+- [x] Add mocked regression cases for both behaviors.
+- [ ] Rerun the consolidated backend, PostgreSQL integration and frontend verification pass after the final scope-path adjustment.
+- [ ] Decide whether any live AI evals are needed; these require a bounded paid-call approval.
+
 ## Conversational personality and language
 
 - [x] Centralize model prompts and personality in backend/app/prompts.py.

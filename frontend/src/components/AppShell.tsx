@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Avatar,
@@ -9,6 +9,7 @@ import {
   Drawer,
   IconButton,
   ListItemIcon,
+  LinearProgress,
   Menu,
   MenuItem,
   Stack,
@@ -29,6 +30,7 @@ import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { BrandMark } from '@/components/PrekshaMark';
+import { WorkspaceLoader } from '@/components/LoadingStates';
 import { useFinancialData } from '@/context/FinancialData';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { PERSONAS, PERSONA_IDS, type PersonaId } from '@/data/personas';
@@ -67,7 +69,7 @@ export function AppShell({ children }: AppShellProps) {
   const threads = useAppSelector((s) => s.conversation.threadsByPersona[personaId]);
   const activeThreadId = useAppSelector((s) => s.conversation.activeThreadIdByPersona[personaId]);
 
-  const { data } = useFinancialData();
+  const { data, loading } = useFinancialData();
   const recentScenario = useAppSelector(s => data ? s.explore.scenarios[data.user.id]?.artifact : null);
   const persona = data?.persona ?? PERSONAS[personaId];
   const shortName = persona.name.split(' ')[0];
@@ -106,6 +108,22 @@ export function AppShell({ children }: AppShellProps) {
     setMobileOpen(false);
     navigate('/ask');
   };
+
+  const [initialLoadSettled, setInitialLoadSettled] = useState(false);
+  useEffect(() => {
+    if (!loading) setInitialLoadSettled(true);
+  }, [loading]);
+  const showWorkspaceLoader = loading && !initialLoadSettled;
+
+  const previousPath = useRef(location.pathname);
+  const [routePending, setRoutePending] = useState(false);
+  useEffect(() => {
+    if (previousPath.current === location.pathname) return;
+    previousPath.current = location.pathname;
+    setRoutePending(true);
+    const timer = window.setTimeout(() => setRoutePending(false), 520);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname]);
 
   const sidebarContent = (
     <Box
@@ -534,6 +552,17 @@ export function AppShell({ children }: AppShellProps) {
         overflow: { xs: 'visible', md: 'hidden' },
       }}
     >
+      {routePending && <LinearProgress
+        aria-label="Loading page"
+        sx={{
+          position: 'fixed', top: 0,
+          left: { xs: 0, md: isCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH },
+          width: { xs: '100%', md: isCollapsed ? `calc(100% - ${SIDEBAR_COLLAPSED_WIDTH}px)` : `calc(100% - ${SIDEBAR_WIDTH}px)` },
+          height: 3, zIndex: 1400, bgcolor: 'rgba(181,143,183,.18)',
+          '& .MuiLinearProgress-bar': { bgcolor: prekshaColors.dustyMauve },
+        }}
+      />}
+
       {/* Desktop Collapsible Sidebar (open by default) */}
       {!isMobile && (
         <Box
@@ -609,7 +638,7 @@ export function AppShell({ children }: AppShellProps) {
             py: isAsk || isExplore ? 0 : { xs: 2, md: 3.5 },
           }}
         >
-          {children}
+          {showWorkspaceLoader ? <WorkspaceLoader /> : children}
         </Box>
 
         {!isMobile && !isAsk && !isExplore && (

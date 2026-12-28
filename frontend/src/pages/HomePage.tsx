@@ -19,6 +19,7 @@ import BeachAccessOutlinedIcon from '@mui/icons-material/BeachAccessOutlined';
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import { FinancialDataStatus, RecentTransactions } from '@/components/FinancialDataPanels';
+import { HomePageSkeleton } from '@/components/LoadingStates';
 import { HeroDoodles, PrekshaEyeIllustration } from '@/components/PrekshaMark';
 import { useFinancialData } from '@/context/FinancialData';
 import { PERSONAS } from '@/data/personas';
@@ -47,7 +48,8 @@ export function HomePage() {
     navigate('/ask');
   };
 
-  if (loading || error || !data) return <FinancialDataStatus />;
+  if (loading) return <HomePageSkeleton />;
+  if (error || !data) return <FinancialDataStatus />;
 
   const balanceUnavailable = data.overview.available_balance_paise === null;
   const savingsPct =

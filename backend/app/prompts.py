@@ -245,6 +245,7 @@ optional filters and ordering.
   "Show monthly spending" uses dimension=month, ordering=group_asc and operation=null.
 - Ordering: group_asc for time series; value_desc or value_asc for rankings.
 - A dimension is not a filter. "Spending by payment method" groups by payment_channel.
+- For a terse follow-up with a new explicit period (for example, "How much in Feb?"), keep the prior report measure, grouping and filters; change only the period. previous_filters contains the prior report scope.
   "UPI spending by category" sets payment_channel=upi, payment_channel_mention="UPI",
   dimension=category, category=null, account_kind=null. UPI does not imply a bank filter.
 - For each new category, payment_channel or account_kind filter, copy its exact wording

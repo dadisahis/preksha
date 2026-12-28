@@ -17,8 +17,13 @@ export interface SpendingResult {
   evidence_truncated: boolean;
 }
 export interface MonthlyScope {
-  operation: 'list_months' | 'monthly_totals' | 'highest_month';
+  operation: 'list_months' | 'monthly_totals' | 'highest_month' | 'financial_report';
   category: string | null;
+  measure?: string | null;
+  dimension?: string | null;
+  ordering?: string | null;
+  payment_channel?: string | null;
+  account_kind?: string | null;
   start_date: string | null;
   end_date: string | null;
 }
