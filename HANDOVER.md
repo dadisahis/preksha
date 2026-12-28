@@ -428,3 +428,21 @@ Removed the white card surface from `WorkspaceLoader`, allowing the global ivory
 Replaced the single-line pending indicator with a compact ivory/lavender response card in `frontend/src/components/LoadingStates.tsx`. `AskPrekshaPage` mounts it only under its existing local `pending` flag around `sendConversationTurn`; request handling, error display and draft restoration are unchanged. Four Preksha-specific guide stages advance gently without marking previous stages complete or claiming that API operations have finished. The card states that stages are illustrative because live progress is unavailable. Reduced-motion preference disables timed transitions and the pulse animation. The accessible status announces that a response is being prepared and that the stages are not live progress. Its minimum height reserves space in the existing message column.
 
 No tests, typecheck, build or browser review were run, as requested. Adithya and Codex should review the rendered chat loader and reduced-motion behavior before moving to another increment. Explore's WorkspaceLoader and other page skeletons are unchanged.
+
+## Ask Preksha thinking indicator adjustment - 28 December 2026
+
+At Adithya's request, replaced the misleading staged sequence with a compact thinking indicator. While the existing local conversation request is pending, a soft Preksha-mark halo and three dots animate beside rotating non-progress phrases. Auto mode uses English; selected mode uses the selected language, including romanized Hinglish. The phrases do not claim that a specific backend operation ran or completed. Reduced-motion preference leaves the phrase static and disables all loader motion. Accessible status text is localized and stable while visual phrases rotate. No request/API behavior changed.
+
+No tests, typecheck, build or browser review were run. Ports 3000 and 8000 were unavailable during review. Adithya and Codex should inspect the updated indicator in a running chat, especially selected-language rendering and reduced-motion behavior.
+
+## Explore recommendation rate-limit correction
+
+Explore's recommendations effect can be replayed by React StrictMode. Cleanup aborted only the component's fetch waiter, while the request could already have reached the backend rate-limit middleware. The backend checks the per-address and daily counters before its own five-minute cache, so duplicate requests consumed slots even when inference was coalesced or cached.
+
+The frontend now shares in-flight recommendation requests and caches successful results for five minutes by user, reference date and language. Component aborts no longer cancel the shared request; failures clear the entry for a later retry. HTTP 429 responses display the backend Retry-After delay and preserve the custom-scenario path. Rate-limit thresholds and the shared daily cap were not changed.
+
+No tests, typecheck, build or live API checks were run. Adithya and Codex should confirm one Explore landing loads suggestions without duplicate requests and verify the 429 message after the backend is available.
+
+## Default demo profile - 28 December 2026
+
+Changed the frontend's initial selected persona from Ravi to Meera in `frontend/src/store/appSlice.ts`. Other profile switching and per-persona conversation state are unchanged. No tests or build were run.

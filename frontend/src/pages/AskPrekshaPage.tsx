@@ -265,7 +265,7 @@ export function AskPrekshaPage() {
           items={message.response.follow_ups} disabled={pending || voiceBusy}
           onSend={item => void handleSend({ key: item.key, question: item.question, index })} />}
         </Box>)}
-        {pending && <ChatResponseLoader />}
+        {pending && <ChatResponseLoader language={languageMode === 'auto' ? 'EN' : language} />}
         <div ref={messagesEndRef} />
         </Stack>
       </Box>}

@@ -415,7 +415,15 @@ These are backlog candidates outside the current Look Back increment.
 
 ## Ask Preksha response loader
 
-- [x] Show a compact staged response guide only while the Ask Preksha request is pending.
-- [x] Keep the stages illustrative because the conversation API does not report live progress.
+- [x] Show a compact animated thinking indicator only while the Ask Preksha request is pending.
+- [x] Rotate illustrative phrases without implying live backend progress.
+- [x] Use English in Auto mode and the selected language, including romanized Hinglish, otherwise.
 - [x] Respect reduced motion and expose an accessible response status.
-- [ ] Adithya and Codex review the loader in the running chat, including a slow response and reduced-motion mode.
+- [ ] Adithya and Codex review the localized thinking indicator in the running chat, including several phrase changes and reduced-motion mode.
+
+## Explore recommendation request deduplication
+
+- [x] Coalesce same-user/date/language recommendation requests and cache successes for five minutes in the browser.
+- [x] Keep component cancellation separate from the shared request so StrictMode replay does not send a duplicate.
+- [x] Show Retry-After guidance for HTTP 429 while preserving custom scenarios.
+- [ ] Verify Explore recommendations in a running frontend/backend and inspect request count.

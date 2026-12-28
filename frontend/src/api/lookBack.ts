@@ -94,15 +94,63 @@ export interface ExploreRecommendations {
   source: 'model' | 'fallback' | 'no_data';
   items: ScenarioRecommendation[];
 }
-export async function getRecommendations(user: string, reference: string, language: string, signal: AbortSignal): Promise<ExploreRecommendations> {
-  const response = await apiFetch('/api/users/' + user + '/explore/recommendations', {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reference_date: reference, language }),
+interface RecommendationRequest {
+  promise: Promise<ExploreRecommendations>;
+  expiresAt: number | null;
+}
+const recommendationRequests = new Map<string, RecommendationRequest>();
+const recommendationCacheMs = 5 * 60 * 1000;
+
+function waitForRecommendation(promise: Promise<ExploreRecommendations>, signal: AbortSignal) {
+  if (signal.aborted) return Promise.reject(new DOMException('Request aborted', 'AbortError'));
+  return new Promise<ExploreRecommendations>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Request aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      result => { signal.removeEventListener('abort', onAbort); resolve(result); },
+      error => { signal.removeEventListener('abort', onAbort); reject(error); },
+    );
   });
-  if (!response.ok) throw new Error('Unable to prepare scenario suggestions. You can still create a custom scenario.');
-  const result = await response.json() as ExploreRecommendations;
-  if (result.user_id !== user) throw new Error('Scenario suggestions do not match the active profile.');
-  return result;
+}
+
+export function getRecommendations(user: string, reference: string, language: string, signal: AbortSignal): Promise<ExploreRecommendations> {
+  const key = JSON.stringify([user, reference, language]);
+  let entry = recommendationRequests.get(key);
+  if (entry && entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+    recommendationRequests.delete(key);
+    entry = undefined;
+  }
+  if (!entry) {
+    let request!: RecommendationRequest;
+    const promise = (async () => {
+      const response = await apiFetch('/api/users/' + user + '/explore/recommendations', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference_date: reference, language }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        if (response.status === 429) {
+          const retryAfter = Number(response.headers.get('Retry-After'));
+          const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? ` Try again in about ${retryAfter} seconds.` : '';
+          throw new Error(`Scenario suggestions are temporarily rate limited.${wait} You can still create a custom scenario.`);
+        }
+        throw new Error(typeof payload?.detail === 'string'
+          ? payload.detail
+          : 'Unable to prepare scenario suggestions. You can still create a custom scenario.');
+      }
+      const result = await response.json() as ExploreRecommendations;
+      if (result.user_id !== user) throw new Error('Scenario suggestions do not match the active profile.');
+      request.expiresAt = Date.now() + recommendationCacheMs;
+      return result;
+    })().catch(error => {
+      if (recommendationRequests.get(key) === request) recommendationRequests.delete(key);
+      throw error;
+    });
+    request = { promise, expiresAt: null };
+    entry = request;
+    recommendationRequests.set(key, entry);
+  }
+  return waitForRecommendation(entry.promise, signal);
 }
 export async function selectPresentation(user: string, artifact: SimulationArtifact, signal: AbortSignal): Promise<SimulationArtifact> {
   const response = await apiFetch('/api/users/' + user + '/look-back/scenarios/' + artifact.id + '/presentation', {

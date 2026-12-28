@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, CircularProgress, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
-import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
-import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
-import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import { BrandMark } from '@/components/PrekshaMark';
+import type { LanguageCode } from '@/data/languages';
 import { prekshaColors as c } from '@/theme';
 
 const cardSx = {
@@ -148,59 +145,68 @@ export function WorkspaceLoader({
   </Box>;
 }
 
-const responseStages = [
-  { label: 'Checking your question', Icon: FactCheckOutlinedIcon },
-  { label: 'Looking at relevant financial history', Icon: ManageSearchOutlinedIcon },
-  { label: 'Calculating the result', Icon: CalculateOutlinedIcon },
-  { label: 'Preparing your answer', Icon: AutoAwesomeOutlinedIcon },
-];
+const thinkingPhrases: Record<LanguageCode, [string, string, string]> = {
+  EN: ['Thinking through your question…', 'Taking a closer look…', 'Putting my thoughts together…'],
+  HI: ['आपके सवाल पर सोच रही हूँ…', 'थोड़ा और ध्यान से देख रही हूँ…', 'जवाब को व्यवस्थित कर रही हूँ…'],
+  HINGLISH: ['Aapke sawaal par soch rahi hoon…', 'Thoda aur dhyaan se dekh rahi hoon…', 'Jawab ko taiyaar kar rahi hoon…'],
+  BN: ['আপনার প্রশ্নটি ভেবে দেখছি…', 'আরেকটু মনোযোগ দিয়ে দেখছি…', 'উত্তরটি গুছিয়ে নিচ্ছি…'],
+  GU: ['તમારા સવાલ વિશે વિચારી રહી છું…', 'થોડું વધુ ધ્યાનથી જોઈ રહી છું…', 'જવાબ તૈયાર કરી રહી છું…'],
+  KN: ['ನಿಮ್ಮ ಪ್ರಶ್ನೆಯ ಬಗ್ಗೆ ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ…', 'ಇನ್ನಷ್ಟು ಗಮನದಿಂದ ನೋಡುತ್ತಿದ್ದೇನೆ…', 'ಉತ್ತರವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇನೆ…'],
+  ML: ['നിങ്ങളുടെ ചോദ്യം ആലോചിക്കുന്നു…', 'കുറച്ചുകൂടി ശ്രദ്ധിച്ച് നോക്കുന്നു…', 'ഉത്തരം തയ്യാറാക്കുന്നു…'],
+  MR: ['तुमच्या प्रश्नाचा विचार करतेय…', 'थोडं अधिक लक्ष देऊन पाहतेय…', 'उत्तर तयार करतेय…'],
+  OD: ['ଆପଣଙ୍କ ପ୍ରଶ୍ନ ବିଷୟରେ ଭାବୁଛି…', 'ଆଉଥରେ ଧ୍ୟାନ ଦେଇ ଦେଖୁଛି…', 'ଉତ୍ତର ପ୍ରସ୍ତୁତ କରୁଛି…'],
+  PA: ['ਤੁਹਾਡੇ ਸਵਾਲ ਬਾਰੇ ਸੋਚ ਰਹੀ ਹਾਂ…', 'ਥੋੜ੍ਹਾ ਹੋਰ ਧਿਆਨ ਨਾਲ ਦੇਖ ਰਹੀ ਹਾਂ…', 'ਜਵਾਬ ਤਿਆਰ ਕਰ ਰਹੀ ਹਾਂ…'],
+  TA: ['உங்கள் கேள்வியை யோசித்துப் பார்க்கிறேன்…', 'இன்னும் கவனமாகப் பார்க்கிறேன்…', 'பதிலைத் தயாரிக்கிறேன்…'],
+  TE: ['మీ ప్రశ్న గురించి ఆలోచిస్తున్నాను…', 'మరింత శ్రద్ధగా చూస్తున్నాను…', 'సమాధానాన్ని సిద్ధం చేస్తున్నాను…'],
+};
 
-export function ChatResponseLoader() {
+export function ChatResponseLoader({ language = 'EN' }: { language?: LanguageCode }) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true });
-  const [activeStage, setActiveStage] = useState(0);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const phrases = thinkingPhrases[language];
+  const currentPhrase = phrases[phraseIndex % phrases.length];
 
   useEffect(() => {
     if (reduceMotion) return;
     const timer = window.setInterval(() => {
-      setActiveStage(stage => Math.min(stage + 1, responseStages.length - 1));
-    }, 1450);
+      setPhraseIndex(index => (index + 1) % phrases.length);
+    }, 2200);
     return () => window.clearInterval(timer);
-  }, [reduceMotion]);
+  }, [phrases.length, reduceMotion]);
 
-  return <Box role="status" aria-live="polite"
-    aria-label="Preparing your response. These stages are a guide and do not report live progress."
+  useEffect(() => setPhraseIndex(0), [language]);
+
+  return <Box role="status" aria-live="polite" aria-atomic="true" aria-label={phrases[0]}
+    lang={language === 'HINGLISH' ? 'en-IN' : ({ EN: 'en-IN', HI: 'hi-IN', BN: 'bn-IN', GU: 'gu-IN', KN: 'kn-IN', ML: 'ml-IN', MR: 'mr-IN', OD: 'or-IN', PA: 'pa-IN', TA: 'ta-IN', TE: 'te-IN' } as const)[language]}
     sx={{
-      width: '100%', minHeight: 132, px: 2, py: 1.7, borderRadius: 3,
-      bgcolor: 'rgba(255,255,255,0.84)', border: '1px solid', borderColor: c.lavenderBorder,
-      backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,.94), rgba(241,234,244,.72))',
+      width: '100%', maxWidth: 390, minHeight: 62, px: 1.5, py: 1.1, borderRadius: 3,
+      display: 'flex', alignItems: 'center', gap: 1.4,
+      bgcolor: 'rgba(255,255,255,0.88)', border: '1px solid', borderColor: c.lavenderBorder,
+      backgroundImage: 'linear-gradient(120deg, rgba(255,255,255,.96), rgba(241,234,244,.78))',
     }}>
-    <Stack spacing={1} aria-hidden="true">
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ minHeight: 24 }}>
-        <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: c.dustyMauve,
-          ...(reduceMotion ? {} : { animation: 'preksha-loader-pulse 1.6s ease-in-out infinite',
-            '@keyframes preksha-loader-pulse': { '0%, 100%': { opacity: .45, transform: 'scale(.82)' }, '50%': { opacity: 1, transform: 'scale(1)' } } }) }} />
-        <Typography sx={{ fontSize: 12, fontWeight: 600, color: c.inkBlack }}>
-          Working on your question
-        </Typography>
-      </Stack>
-      <Stack spacing={0.35}>
-        {responseStages.map(({ label, Icon }, index) => {
-          const active = !reduceMotion && index === activeStage;
-          return <Stack key={label} direction="row" alignItems="center" spacing={0.8} sx={{
-            minHeight: 19, color: active ? c.inkBlack : c.mutedGrey,
-            opacity: reduceMotion ? 0.72 : active ? 1 : 0.6,
-            transition: reduceMotion ? 'none' : 'opacity 350ms ease, color 350ms ease',
-          }}>
-            <Icon sx={{ fontSize: 14, color: active ? c.dustyMauve : 'inherit' }} />
-            <Typography sx={{ fontSize: 10.5, lineHeight: 1.3, fontWeight: active ? 600 : 400 }}>
-              {label}
-            </Typography>
-          </Stack>;
-        })}
-      </Stack>
-      <Typography sx={{ fontSize: 9.5, color: c.mutedGrey, pt: 0.15 }}>
-        Stages are a guide; live progress isn’t available.
+    <Box aria-hidden="true" sx={{ position: 'relative', width: 34, height: 34, flexShrink: 0,
+      display: 'grid', placeItems: 'center',
+      '&::before': { content: '""', position: 'absolute', inset: -3, borderRadius: '50%',
+        border: `1px solid ${c.lavenderBorder}`, ...(reduceMotion ? {} : {
+          animation: 'thinkingHalo 2.1s ease-in-out infinite',
+          '@keyframes thinkingHalo': { '0%, 100%': { opacity: .45, transform: 'scale(.88)' }, '50%': { opacity: 1, transform: 'scale(1.13)' } },
+        }) },
+    }}>
+      <BrandMark />
+    </Box>
+    <Box aria-hidden="true" sx={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+      <Typography key={phraseIndex} lang={language === 'HINGLISH' ? 'en-IN' : undefined} sx={{
+        fontSize: 12, lineHeight: 1.4, color: c.inkBlack, fontWeight: 500,
+        ...(reduceMotion ? {} : { animation: 'thinkingPhraseIn 320ms ease-out both',
+          '@keyframes thinkingPhraseIn': { from: { opacity: 0, transform: 'translateY(4px)' }, to: { opacity: 1, transform: 'translateY(0)' } } }),
+      }}>
+        {currentPhrase}
       </Typography>
+    </Box>
+    <Stack aria-hidden="true" direction="row" spacing={0.45} sx={{ alignItems: 'center', mr: 0.3 }}>
+      {[0, 1, 2].map(dot => <Box key={dot} sx={{ width: 4, height: 4, borderRadius: '50%', bgcolor: c.dustyMauve,
+        ...(reduceMotion ? {} : { animation: 'thinkingDot 950ms ease-in-out infinite', animationDelay: `${dot * 150}ms`,
+          '@keyframes thinkingDot': { '0%, 60%, 100%': { transform: 'translateY(0)', opacity: .45 }, '30%': { transform: 'translateY(-3px)', opacity: 1 } } }) }} />)}
     </Stack>
   </Box>;
 }

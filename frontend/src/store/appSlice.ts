@@ -8,7 +8,7 @@ interface AppState {
 }
 
 const initialState: AppState = {
-  personaId: 'ravi',
+  personaId: 'meera',
   language: 'EN',
   languageMode: 'auto',
 };
