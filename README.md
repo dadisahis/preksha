@@ -223,13 +223,9 @@ language. The app shell and some chart labels remain partly in English.
 | --- | --- |
 | ![English answer](readme-assets/en.png) | ![Hindi answer](readme-assets/hi.png) |
 
-| Malayalam | Marathi |
+| Malayalam | Tamil |
 | --- | --- |
-| ![Malayalam answer](readme-assets/ml.png) | ![Marathi answer](readme-assets/mr.png) |
-
-| Tamil | Telugu |
-| --- | --- |
-| ![Tamil answer](readme-assets/ta.png) | ![Telugu answer](readme-assets/te.png) |
+| ![Malayalam answer](readme-assets/ml.png) | ![Tamil answer](readme-assets/ta.png) |
 
 ## Financial safeguards
 
