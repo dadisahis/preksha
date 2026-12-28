@@ -385,3 +385,12 @@ These are backlog candidates outside the current Look Back increment.
 - [x] Seed and read-verify the MVP fixture row counts.
 - [ ] Decide whether to also load spending_finances.json or the richer persona dataset before Render deployment.
 - [ ] Configure Render backend DATABASE_URL and verify the deployed read-only APIs.
+
+## Demo AI credit protection
+
+- [x] Limit chat, Saaras transcription, Bulbul speech, Explore recommendations and KPI selection per client address.
+- [x] Add a shared process-wide daily cap for paid AI requests.
+- [x] Return HTTP 429 with Retry-After and a stable rate_limited code.
+- [x] Apply limits before request bodies reach provider routes.
+- [ ] Keep one Render backend instance while limits are process-local, or add shared storage before horizontal scaling.
+- [ ] Configure production thresholds after observing demo traffic and provider usage.

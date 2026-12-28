@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import router
+from app.rate_limit import DemoRateLimitMiddleware
 from app.services.conversation import ConversationService
 from app.services.explore import ExploreRecommendations
 from app.services.scenario_presentation import ScenarioPresentationService
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Preksha", lifespan=lifespan)
+app.add_middleware(DemoRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
