@@ -387,3 +387,11 @@ TypeScript and production build passed. Browser verification replayed a previous
 ## Side-panel resize correction
 
 Removed the vertical left borders from the Explore Ask Preksha panel and chat Assets panel. Both now share SidePanelResizeHandle: a visible grip centered on the left edge, pointer capture for horizontal dragging and keyboard arrow support. Removed the top-right Assets drag icon; expand and close remain in the header. Expanded widths accommodate manual resizing. Browser checks with recorded data verified centered grips, zero left border, pointer/keyboard resizing and Explore expand/restore. TypeScript and production build passed; no paid calls. Adithya owns visual review.
+
+## Neon development database
+
+Adithya requested a development environment for Render deployment. Created Neon branch dev (branch ID br-super-cell-bsn5jjfd) from the linked project, expiring 4 January 2027 under the configured 7-day branch policy. Neon CLI checkout populated backend/.env with the dev branch URL and pinned backend/.neon to dev. Do not expose environment values. Added backend/.env to backend/.gitignore.
+
+Updated db.database_url() to prefer DATABASE_URL from process environment or backend/.env and normalize PostgreSQL URLs to psycopg. Local Docker configuration remains the fallback. Both Async SQLAlchemy app/seeder use and sync Alembic use this function. Applied all migrations through 21f03c4e7b0b (head). Idempotently seeded backend/data/mvp_finances.json; verified 1 user, 2 accounts, 4 account balances, 6 ledger entries and 8 planned cash flows in Neon dev. The seed script reported 21 fixture rows. No existing rows were replaced.
+
+The MVP fixture is small and only supplies one user. There is also a separate spending_finances.json dataset; the two were not combined. Adithya should confirm which demo dataset belongs in the Render-connected dev DB before seeding more profiles. Render should receive DATABASE_URL from backend/.env (pooled URL is suitable for the async app); keep DATABASE_URL_UNPOOLED for migrations if desired. Current local backend process may still have its old local connection until restarted. Next: deploy the backend with Neon dev DATABASE_URL and verify one read-only API request; do not point deployment at production branch.

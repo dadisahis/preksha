@@ -376,3 +376,12 @@ These are backlog candidates outside the current Look Back increment.
 - [x] Verify desktop/mobile browser behavior without paid calls, TypeScript and production build.
 
 - [x] Replace panel left borders and header drag controls with a centered left-edge resize grip shared by Ask Preksha and Assets.
+
+## Neon development database
+
+- [x] Create and select Neon dev branch for Render development.
+- [x] Make SQLAlchemy/Alembic honor DATABASE_URL with local Docker fallback.
+- [x] Apply migrations to Neon dev through head.
+- [x] Seed and read-verify the MVP fixture row counts.
+- [ ] Decide whether to also load spending_finances.json or the richer persona dataset before Render deployment.
+- [ ] Configure Render backend DATABASE_URL and verify the deployed read-only APIs.
