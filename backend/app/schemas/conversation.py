@@ -319,4 +319,5 @@ class ConversationResponse(BaseModel):
     monthly: Breakdown | None = None
     scope: MonthlyScope | None = None
     presentation: Presentation | None = None
+    visualization_source: Literal["calculated", "model", "fallback"] = "calculated"
     narration_status: Literal["generated", "fallback"] = "generated"

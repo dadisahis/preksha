@@ -311,7 +311,7 @@ The interactive form runs deterministic Python against the ledger. AI integratio
 - [x] Clarify missing assumptions and validate dates, account scope, category and percentage before execution.
 - [x] Narrate computed comparisons with Sarvam 105B in the selected language.
 - [x] Render Look Back comparisons in Ask Preksha and Assets.
-- [ ] Add the scenario-aware Ask Preksha panel and preserve explicit Explore account selection in its requests.
+- [x] Add the scenario-aware Ask Preksha panel and preserve explicit Explore account selection in its requests.
 - [x] Support conversational assumption edits while retaining unchanged parameters.
 - [x] Add mocked orchestration tests and dedicated Look Back eval cases.
 - [x] Run approved live checks of the complete conversational experience.
@@ -342,7 +342,37 @@ These are backlog candidates outside the current Look Back increment.
 - [x] Preserve the originating browser conversation.
 - [x] Add dirty assumptions and Reset behavior.
 - [x] Verify artifact ownership, cache expiration, matching figures and no execution on handoff.
-- [ ] Add a collapsible Ask Preksha panel that explains the active executed scenario.
-- [ ] Introduce shared scenario revisions for manual runs and conversational updates.
-- [ ] Synchronize controls and results after updates, rejecting stale responses.
+- [x] Add a collapsible Ask Preksha panel that explains the active executed scenario.
+- [x] Introduce shared scenario revisions for manual runs and conversational updates.
+- [x] Synchronize controls and results after updates, rejecting stale responses.
 - [ ] Extend the workspace to supported future-simulation types when their tools are ready.
+
+- [x] Match the compact Explore workspace and structured Look Back chat answer to the supplied references.
+- [x] Apply the shared ivory/lavender gradient across all pages.
+- [x] Align API requests and scripts with frontend/.env and backend/.env and correct fixture/generator paths.
+
+## Personalized Explore landing and presentation
+
+- [x] Use scoped recent ledger aggregates to propose supported spending experiments.
+- [x] Add the reference-style landing, filters, text/voice input and Try this scenario.
+- [x] Use the existing conversation path for custom scenario descriptions and clarification.
+- [x] Keep unsupported future scenarios separate with an upcoming state.
+- [x] Show empty history and provider fallback states without inventing opportunities.
+- [x] Select optional KPIs/views from Python-calculated references in the shared visualization registry.
+- [x] Retain required comparison/gap evidence and guard asynchronous metadata by scenario revision.
+- [x] Update contextual assistant icons, black user bubbles, expand/collapse and Bulbul Listen/Stop.
+- [x] Verify four profiles live, deterministic results, caching, mobile layout and regression tests.
+- [ ] Adithya and Codex review suggestions and the updated workspace before choosing the next strategy.
+- [ ] Add further transformation types and evidence-led candidate backtesting in a separate agreed increment.
+
+## Ask Preksha welcome and Assets polish
+
+- [x] Hide the chat header on the empty screen and tighten the welcome spacing.
+- [x] Describe reporting and historical replay in the welcome subtitle.
+- [x] Type/delete the welcome title across English, ten Indian languages and Hinglish, with grapheme-safe animation and reduced-motion support.
+- [x] Replace the Assets text toggle with a circular icon button and tooltip.
+- [x] Show compact result previews in a white, full-height Assets side panel.
+- [x] Add pointer/keyboard resize, expand/restore, close and jump-to-answer behavior.
+- [x] Verify desktop/mobile browser behavior without paid calls, TypeScript and production build.
+
+- [x] Replace panel left borders and header drag controls with a centered left-edge resize grip shared by Ask Preksha and Assets.

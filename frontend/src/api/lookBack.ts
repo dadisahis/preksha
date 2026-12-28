@@ -1,3 +1,4 @@
+import { apiFetch } from './api';
 export interface LookBackRequest {
   category: 'food_delivery' | 'dining_out' | 'discretionary';
   percentage: number;
@@ -30,7 +31,7 @@ export interface LookBackResult {
   notes: string[];
 }
 export async function runLookBack(user: string, body: LookBackRequest, signal: AbortSignal): Promise<LookBackResult> {
-  const response = await fetch('/api/users/' + user + '/look-back', {
+  const response = await apiFetch('/api/users/' + user + '/look-back', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify(body),
   });
   if (!response.ok) {
@@ -47,9 +48,14 @@ export interface SimulationArtifact {
   revision: number;
   reference_date: string;
   result: LookBackResult;
+  presentation?: {
+    execution: import('./conversation').ExecutionResult;
+    components: import('./conversation').FinancialComponent[];
+    source: 'calculated' | 'model' | 'fallback';
+  } | null;
 }
 export async function getSimulation(user: string, id: string, signal: AbortSignal): Promise<SimulationArtifact> {
-  const response = await fetch('/api/users/' + user + '/look-back/scenarios/' + id, { signal });
+  const response = await apiFetch('/api/users/' + user + '/look-back/scenarios/' + id, { signal });
   if (!response.ok) throw new Error(response.status === 410
     ? 'This scenario is no longer available. Return to chat and run it again.'
     : 'Unable to open this scenario.');
@@ -60,7 +66,7 @@ export async function getSimulation(user: string, id: string, signal: AbortSigna
 }
 
 export async function executeScenario(user: string, request: LookBackRequest, signal: AbortSignal, current?: SimulationArtifact | null): Promise<SimulationArtifact> {
-  const response = await fetch('/api/users/' + user + '/look-back/scenarios', {
+  const response = await apiFetch('/api/users/' + user + '/look-back/scenarios', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
     body: JSON.stringify({ request, scenario_id: current?.id ?? null, expected_revision: current?.revision ?? null }),
   });
@@ -68,5 +74,41 @@ export async function executeScenario(user: string, request: LookBackRequest, si
     const body = await response.json().catch(() => null);
     throw new Error(typeof body?.detail === 'string' ? body.detail : 'Unable to execute this scenario.');
   }
+  return response.json() as Promise<SimulationArtifact>;
+}
+
+
+export interface ScenarioRecommendation {
+  key: string;
+  title: string;
+  rationale: string;
+  request: LookBackRequest;
+  observed_net_paise: number;
+  purchase_count: number;
+}
+export interface ExploreRecommendations {
+  user_id: string;
+  reference_date: string;
+  start_date: string;
+  end_date: string;
+  source: 'model' | 'fallback' | 'no_data';
+  items: ScenarioRecommendation[];
+}
+export async function getRecommendations(user: string, reference: string, language: string, signal: AbortSignal): Promise<ExploreRecommendations> {
+  const response = await apiFetch('/api/users/' + user + '/explore/recommendations', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reference_date: reference, language }),
+  });
+  if (!response.ok) throw new Error('Unable to prepare scenario suggestions. You can still create a custom scenario.');
+  const result = await response.json() as ExploreRecommendations;
+  if (result.user_id !== user) throw new Error('Scenario suggestions do not match the active profile.');
+  return result;
+}
+export async function selectPresentation(user: string, artifact: SimulationArtifact, signal: AbortSignal): Promise<SimulationArtifact> {
+  const response = await apiFetch('/api/users/' + user + '/look-back/scenarios/' + artifact.id + '/presentation', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expected_revision: artifact.revision }),
+  });
+  if (!response.ok) throw new Error('Using the calculated view for this result.');
   return response.json() as Promise<SimulationArtifact>;
 }

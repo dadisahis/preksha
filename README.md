@@ -17,7 +17,9 @@ The V1 video follows four fictional users through 2026. It pairs app answers in 
 | **Asha Patil** · Kirana owner, Pune · [Why did record sales leave so little cash?](docs/screenshots/tour/asha.png) | Inventory accounted for 79% of recorded spending. [October’s ₹19,223 deficit became a ₹23,081 surplus in November](docs/screenshots/tour/stock-analysis.png) as stock purchases fell ₹41,948. |
 | **Harpreet Kaur** · Home baker, Ludhiana · [Was my most expensive month a bad one?](docs/screenshots/tour/harpreet.png) | November brought ₹90,550 in sales against ₹58,482 spent. [Her ₹32,068 surplus](docs/screenshots/tour/bakery-analysis.png) was the largest of the eleven complete months. It includes household expenses. |
 
-**In development** · Replay spending decisions and test future cash flow against delayed income or changed expenses.
+**Available now**: historical spending-reduction experiments in Explore, with personalized suggestions, editable assumptions, daily balance replay and a synchronized Ask Preksha panel. Future projections remain in development.
+
+**Planned** · Replay spending decisions and test future cash flow against delayed income or changed expenses.
 
 ![Ravi's Home dashboard showing available balance, income, expenditure, cash flow and commitments](docs/screenshots/tour/home.png)
 
@@ -93,7 +95,7 @@ Open [Ask Preksha](docs/screenshots/tour/welcome.png) and ask “Show my spendin
 - **Home** reads balances, prior-month income, spending, cash flow, upcoming obligations and recent transactions from PostgreSQL.
 - **Ask Preksha** accepts text or a recording of up to 25 seconds. Saaras transcribes audio for review. Sarvam 105B extracts language and date information and narrates results. GLM-5.3 Flash on Sarvam Token Factory plans the query. Python resolves dates, checks tool arguments and calculates figures in integer paise. See the [query guide](docs/FINANCIAL_QUERIES.md) and [visualization catalogue](docs/VISUALIZATIONS.md).
 - **Profile** switches the active person and shows accounts and language preferences. Recent conversations stay in browser memory.
-- Explore now supports [interactive Look Back](docs/LOOK_BACK.md) with a percentage reduction, editable periods and account selection, plus optional daily cash replay. The standalone [daily simulation engine](backend/app/services/cash_flow.py) compares scenarios and tracks funding gaps. Ask Preksha can now run historical percentage reductions and refine them conversationally through the shared Look Back tool. Future projections and strategy discovery still need integration.
+- Explore now supports a [context-aware Look Back workspace](docs/LOOK_BACK.md) with a percentage reduction, editable periods and account selection, plus optional daily cash replay. The standalone [daily simulation engine](backend/app/services/cash_flow.py) compares scenarios and tracks funding gaps. Ask Preksha can now run historical percentage reductions and refine them conversationally through the shared Look Back tool. Future projections and strategy discovery still need integration.
 
 Preksha is a Save More Money hackathon project built with FastAPI, async SQLAlchemy, Alembic, PostgreSQL, React, TypeScript, Rsbuild, MUI and Redux Toolkit.
 
@@ -101,12 +103,12 @@ Preksha is a Save More Money hackathon project built with FastAPI, async SQLAlch
 
 Install Python 3.11+, uv, Node.js with npm and Docker Desktop. Run commands from the repository root unless a directory change is shown.
 
-Create a root .env containing POSTGRES_PASSWORD with a local password of your choice. Keep the existing file if already configured. Git ignores this file. PostgreSQL initializes credentials and databases on the first start of its data volume.
+Create backend/.env containing POSTGRES_PASSWORD with a local password of your choice. Keep the existing file if already configured. Git ignores this file. PostgreSQL initializes credentials and databases on the first start of its data volume.
 
 Start the database.
 
 ```powershell
-docker compose up -d --wait
+docker compose --env-file backend/.env up -d --wait
 ```
 
 Install backend dependencies and apply migrations.
@@ -195,9 +197,9 @@ Start FastAPI from backend with uv run uvicorn main:app --reload --loop db:event
 
 FastAPI sends the planning stage to GLM, including straightforward typed financial questions. Supported preset pills can skip planning. The app has no separate complexity classifier. See the [planner benchmark](backend/evals/PLANNER_COMPARISON.md).
 
-To override the planner, set `SARVAM_PLANNER_MODEL` in the root .env and restart the backend. An absent setting uses `glm5.3-flash`. An explicitly empty `SARVAM_PLANNER_MODEL=` restores the original Sarvam 105B V1 planner.
+To override the planner, set `SARVAM_PLANNER_MODEL` in backend/.env and restart the backend. An absent setting uses `glm5.3-flash`. An explicitly empty `SARVAM_PLANNER_MODEL=` restores the original Sarvam 105B V1 planner.
 
-Set SARVAM_API_KEY in the root .env or process environment. Database and provider clients are created during FastAPI lifespan and closed on shutdown. An absent Sarvam key leaves the gateway unavailable while allowing database-only work.
+Set SARVAM_API_KEY in backend/.env or process environment. Database and provider clients are created during FastAPI lifespan and closed on shutdown. An absent Sarvam key leaves the gateway unavailable while allowing database-only work.
 
 The explicit live check makes paid calls using synthetic content. It extracts a seven-day delay from a Hinglish sentence, generates a short Hindi WAV with Bulbul and uploads it to Saaras. Audio remains in memory. This verifies connectivity and a synthetic round trip. Human microphone recognition and model tool execution still need testing.
 
@@ -435,3 +437,31 @@ Verification included 250 backend tests, frontend TypeScript and an isolated pro
 The development database contains Ravi Kumar, Meera Nair, Asha Patil and Harpreet Kaur from `preksha_dataset/preksha_finances.json`. The file covers 27 December 2025 through 26 December 2026, with 90 days of future planned flows. The source folder is excluded by the current `.gitignore`.
 
 To replace the local development data again from the repository root, run `uv run --directory backend python -m scripts.seed_data --file ../preksha_dataset/preksha_finances.json --replace`. Replacement deletes existing users and their related records in one transaction. It refuses a database other than local `preksha`. Run `python preksha_dataset/validate_dataset.py` before importing a regenerated file.
+
+
+### Environment files
+
+The backend reads backend/.env for database credentials, SARVAM_API_KEY and the optional SARVAM_PLANNER_MODEL. The planner evaluation and smoke scripts read the same file. Process environment variables take precedence.
+
+The frontend reads frontend/.env. Set PUBLIC_API_URL=http://127.0.0.1:8000 for the local backend, or leave it empty to use same-origin /api requests. Financial, audio, chat and Look Back requests use one API helper. Restart the frontend after changing its build-time environment. Never place service keys or database credentials in PUBLIC_ variables.
+
+Docker Compose takes its password from backend/.env when started with the --env-file command above. Existing PostgreSQL volume credentials are retained.
+
+
+### Context-aware Explore
+
+Manual scenario controls and the Ask Preksha side panel share the latest executed scenario. Edit assumptions by form or conversation, compare spending and daily balances, and inspect funding gaps and calculation evidence. Revision checks protect newer results from late responses. The chat answer includes editable assumptions, comparison cards and Open Simulation. Scenarios remain temporary.
+
+[Explore screenshot](docs/screenshots/tour/explore-context.png) ? [Look Back chat screenshot](docs/screenshots/tour/look-back-chat.png)
+
+## Personalized Explore entry point
+
+Open Explore to see a small set of proposed experiments grounded in the active user's last six completed months. GLM Flash through Sarvam Token Factory chooses among supported categories and proposes an editable percentage; the server supplies recorded totals and account scope. Try this scenario executes the existing deterministic Look Back engine. You can also describe an experiment by text or reviewed Saaras transcription.
+
+![Personalized Explore suggestions](docs/screenshots/tour/explore-landing.png)
+
+The workspace keeps the recorded/hypothetical comparison visible. AI can choose supporting KPI cards and charts from the shared visualization registry, referencing only Python-calculated metrics and datasets. Assumptions, account details and changed purchases remain available. The assistant supports follow-up edits, scenario explanations, expand/collapse and optional Bulbul playback.
+
+![Explore comparison and contextual assistant](docs/screenshots/tour/explore-personalized.png)
+
+Supported experiments currently reduce food delivery, dining out or discretionary spending. Suggestions are proposals, not previously validated savings or an optimization result. Accounts without eligible category history get an empty state. Provider outages use labeled data-based suggestions and calculated views. Look Ahead, one-off purchase transformations and persisted saved scenarios are still pending.

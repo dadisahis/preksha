@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from app.models import Account, AccountBalance, Chat, LedgerEntry, Message, PlannedCashFlow, User
 from db import database_url, event_loop
 
-DATASET = Path(__file__).resolve() / "data/mvp_finances.json"
+DATASET = Path(__file__).resolve().parents[1] / "data/mvp_finances.json"
 MODELS = (User, Account, PlannedCashFlow, AccountBalance, LedgerEntry)
 
 

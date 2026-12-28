@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import reducer, {
-  initializeWorkspace, openedScenario, editScenario, startScenarioRequest, finishScenarioRequest, resetScenario,
+  initializeWorkspace, openedScenario, editScenario, startScenarioRequest, finishScenarioRequest, resetScenario, receivedPresentation,
 } from '../src/store/exploreSlice.ts';
 
 const request = { category: 'food_delivery', percentage: 30, start_date: '2026-06-01',
@@ -51,4 +51,15 @@ test('an older revision cannot replace a newer artifact', () => {
   let state = reducer(opened(), openedScenario({ artifact: { ...artifact, revision: 3 }, persona: 'meera', threadId: 'chat' }));
   state = reducer(state, openedScenario({ artifact, persona: 'meera', threadId: 'chat' }));
   assert.equal(state.scenarios.meera.artifact.revision, 3);
+});
+
+test('presentation metadata cannot reset draft changes or replace a newer revision', () => {
+  let state = opened();
+  state = reducer(state, editScenario({ user: 'meera', patch: { percentage: 25 } }));
+  state = reducer(state, receivedPresentation({ ...artifact, presentation: { source: 'model', components: [] } }));
+  assert.equal(state.scenarios.meera.draft.percentage, 25);
+  assert.equal(state.scenarios.meera.dirty, true);
+  assert.equal(state.scenarios.meera.artifact.presentation.source, 'model');
+  state = reducer(state, receivedPresentation({ ...artifact, revision: 0, presentation: { source: 'fallback' } }));
+  assert.equal(state.scenarios.meera.artifact.presentation.source, 'model');
 });

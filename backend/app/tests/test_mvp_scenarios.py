@@ -12,7 +12,7 @@ from app.services.cash_flow import simulate
 
 @pytest.fixture
 def dataset():
-    return json.loads((Path(__file__).resolve().parents[1] / "data/mvp_finances.json").read_text())
+    return json.loads((Path(__file__).resolve().parents[2] / "data/mvp_finances.json").read_text())
 
 
 def march_input(data, *, due_dates):

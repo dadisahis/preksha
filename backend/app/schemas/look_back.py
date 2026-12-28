@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
+from app.schemas.visualization import ExecutionResult, ComponentSelection
 from app.schemas.simulation import Contract, NonnegativePaise, Paise, SimulationResult
 
 
@@ -151,6 +152,12 @@ class LookBackResult(Contract):
 
 
 
+class ScenarioPresentation(Contract):
+    execution: ExecutionResult
+    components: tuple[ComponentSelection, ...]
+    source: Literal["calculated", "model", "fallback"] = "calculated"
+
+
 class SimulationArtifact(Contract):
     """Immutable executed result for restoring an Explore workspace."""
     id: UUID = Field(description="Server result ID used to reopen the temporary scenario.")
@@ -159,6 +166,7 @@ class SimulationArtifact(Contract):
     revision: int = Field(default=1, ge=1, description="Version of this immutable executed snapshot.")
     reference_date: date
     result: LookBackResult
+    presentation: ScenarioPresentation | None = None
 
 
 

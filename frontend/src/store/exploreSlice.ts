@@ -70,8 +70,14 @@ const exploreSlice = createSlice({
       }
       if (response) entry.messages.push({ id: response.id, sender: 'preksha', text: response.answer, response });
     },
+    receivedPresentation(state, action: PayloadAction<SimulationArtifact>) {
+      const incoming = action.payload;
+      const entry = state.scenarios[incoming.user_id];
+      if (entry?.artifact?.id === incoming.id && entry.artifact.revision === incoming.revision)
+        entry.artifact.presentation = incoming.presentation;
+    },
     forgetScenario(state, action: PayloadAction<string>) { delete state.scenarios[action.payload]; },
   },
 });
-export const { openedScenario, forgetScenario, initializeWorkspace, editScenario, resetScenario, startScenarioRequest, finishScenarioRequest } = exploreSlice.actions;
+export const { openedScenario, forgetScenario, initializeWorkspace, editScenario, resetScenario, startScenarioRequest, finishScenarioRequest, receivedPresentation } = exploreSlice.actions;
 export default exploreSlice.reducer;

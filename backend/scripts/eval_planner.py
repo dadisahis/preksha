@@ -122,7 +122,7 @@ def grade(output, request, expected):
 
 
 async def run(args):
-    key = os.getenv("SARVAM_API_KEY") or dotenv_values(ROOT.parent / ".env").get("SARVAM_API_KEY")
+    key = os.getenv("SARVAM_API_KEY") or dotenv_values(ROOT / ".env").get("SARVAM_API_KEY")
     if not key:
         raise SystemExit("Missing Sarvam API key")
     jobs = list(cases())

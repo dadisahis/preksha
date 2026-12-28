@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Box, Button, Chip, CircularProgress, IconButton, InputBase, Stack, Typography } from '@mui/material';
+import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
+import HistoryRounded from '@mui/icons-material/HistoryRounded';
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
+import { useNavigate } from 'react-router-dom';
+import { VoiceInput } from '@/components/VoiceInput';
+import { getRecommendations, executeScenario, type ExploreRecommendations, type ScenarioRecommendation } from '@/api/lookBack';
+import { money, shortDate } from '@/components/LookBackResults';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { openedScenario, forgetScenario } from '@/store/exploreSlice';
+import { sendConversationTurn } from '@/api/conversation';
+import { addMessage, resetConversation } from '@/store/conversationSlice';
+import { LANGUAGE_OPTIONS } from '@/data/languages';
+import { prekshaColors as c } from '@/theme';
+
+export function ExploreLanding({ user, name, accountCount, asOf }: {
+  user: string; name: string; accountCount: number; asOf: string;
+}) {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const persona = useAppSelector(state => state.app.personaId);
+  const mode = useAppSelector(state => state.app.languageMode);
+  const language = useAppSelector(state => state.app.language);
+  const lang = LANGUAGE_OPTIONS.find(option => option.code === language) ?? LANGUAGE_OPTIONS[0];
+  const [data, setData] = useState<ExploreRecommendations | null>(null);
+  const [pending, setPending] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [question, setQuestion] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const execution = useRef<AbortController | null>(null);
+  useEffect(() => () => execution.current?.abort(), []);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    setData(null); setPending(true); setError('');
+    void getRecommendations(user, asOf, lang.locale, abort.signal).then(result => {
+      if (!abort.signal.aborted) setData(result);
+    }).catch((cause: unknown) => {
+      if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to prepare suggestions.');
+    }).finally(() => { if (!abort.signal.aborted) setPending(false); });
+    return () => abort.abort();
+  }, [user, asOf, lang.locale, retry]);
+  async function tryScenario(item: ScenarioRecommendation) {
+    if (busy) return;
+    setBusy(item.key); setError('');
+    try {
+      const controller = new AbortController(); execution.current = controller;
+      const artifact = await executeScenario(user, item.request, controller.signal);
+      if (controller.signal.aborted) return;
+      dispatch(openedScenario({ artifact, persona, threadId: null }));
+      navigate('/explore?scenario=' + artifact.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to open comparison.');
+    } finally { setBusy(''); }
+  }
+  async function submit() {
+    if (!question.trim() || voiceBusy || busy) return;
+    const text = question.trim();
+    const controller = new AbortController(); execution.current = controller;
+    setBusy('question'); setError('');
+    try {
+      const response = await sendConversationTurn(user, {
+        text, reference_date: asOf, language: lang.locale, script_style: lang.scriptStyle,
+        language_mode: mode, history: [],
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      const threadId = crypto.randomUUID();
+      dispatch(resetConversation(persona));
+      dispatch(addMessage({ personaId: persona, message: { id: threadId, sender: 'user', text } }));
+      dispatch(addMessage({ personaId: persona, message: { id: response.id, sender: 'preksha', text: response.answer, response } }));
+      if (response.simulation) {
+        dispatch(openedScenario({ artifact: response.simulation, persona, threadId, response }));
+        navigate('/explore?scenario=' + response.simulation.id);
+      } else navigate('/ask');
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to interpret this scenario.');
+    } finally { if (!controller.signal.aborted) setBusy(''); }
+  }
+  return <Box sx={{ height: '100%', minHeight: 0, overflowY: 'auto', px: { xs: 2, md: 4 }, pb: 3, display: 'flex', flexDirection: 'column' }}>
+    <Stack direction="row" justifyContent="space-between" alignItems="center" pt={2} gap={1}>
+      <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Active persona: <b>{name}</b> · {accountCount} accounts synced</Typography>
+      <Button size="small" startIcon={<TuneRounded sx={{ fontSize: 12 }} />} onClick={() => {
+        dispatch(forgetScenario(user)); navigate('/explore?custom=1');
+      }} sx={{ borderRadius: 9, bgcolor: 'rgba(255,255,255,.9)', px: 1.5, fontSize: 10 }}>Custom scenario</Button>
+    </Stack>
+    <Box sx={{ flex: 1, width: '100%', maxWidth: 860, mx: 'auto', pt: { xs: 5, md: 9 }, pb: 5 }}>
+      <Typography variant="h1" align="center" sx={{ fontSize: { xs: 29, md: 36 }, fontWeight: 700, letterSpacing: '-1.1px' }}>Explore scenarios</Typography>
+      <Typography align="center" sx={{ fontSize: 12, color: 'text.secondary', maxWidth: 570, mx: 'auto', mt: 1 }}>
+        Pick an experiment grounded in your recent financial history, or describe your own.
+      </Typography>
+      <Box component="form" onSubmit={event => { event.preventDefault(); void submit(); }} sx={{
+        maxWidth: 680, mx: 'auto', mt: 3, display: 'flex', alignItems: 'center', bgcolor: 'rgba(255,255,255,.94)',
+        border: '1px solid', borderColor: c.lavenderBorder, borderRadius: 9, p: .7, pl: 2, gap: .5,
+      }}>
+        <InputBase inputProps={{ 'aria-label': 'Describe an Explore scenario', maxLength: 2000 }} value={question} onChange={e => setQuestion(e.target.value)}
+          placeholder="Describe a scenario to test (e.g., What if I cut food delivery by 30%?)" sx={{ flex: 1, fontSize: 11 }} />
+        <VoiceInput disabled={!!busy} language={lang.locale} scriptStyle={lang.scriptStyle} onTranscript={setQuestion} onBusy={setVoiceBusy} onError={value => setError(value ?? '')} />
+        <IconButton type="submit" aria-label="Ask about this scenario" disabled={!question.trim() || voiceBusy || !!busy} sx={{ width: 30, height: 30, bgcolor: c.inkBlack, color: 'white', '&:hover': { bgcolor: '#333' } }}><ArrowUpwardRounded sx={{ fontSize: 15 }} /></IconButton>
+      </Box>
+      <Stack direction="row" justifyContent="center" gap={1} mt={2.5} mb={3}>
+        {[['all', 'All scenarios'], ['past', 'Look Back · Past'], ['future', 'Look Ahead · Future']].map(([key, title]) => <Button key={key} size="small" onClick={() => setFilter(key)}
+          sx={{ fontSize: 10, borderRadius: 9, bgcolor: filter === key ? c.inkBlack : 'rgba(255,255,255,.9)', color: filter === key ? 'white' : 'text.secondary', px: 1.5, '&:hover': { bgcolor: filter === key ? '#333' : c.softLavender } }}>{title}</Button>)}
+      </Stack>
+      {error && <Alert severity="warning" sx={{ mb: 2, fontSize: 12 }} action={<Button size="small" onClick={() => setRetry(v => v + 1)}>Retry</Button>}>{error}</Alert>}
+      {filter === 'future' ? <Box sx={{ bgcolor: 'rgba(255,255,255,.82)', borderRadius: 4, p: 4, textAlign: 'center' }}>
+        <Typography variant="h4">Look Ahead is coming next</Typography><Typography variant="body2" color="text.secondary" mt={1}>
+          Future cash-flow scenarios will use this workspace as those tools become available. Try a historical experiment for now.</Typography>
+      </Box> : pending ? <Stack alignItems="center" spacing={1.5} py={4}><CircularProgress size={22} /><Typography sx={{ fontSize: 12 }}>Finding experiments in your recent spending…</Typography></Stack> :
+        <><Stack direction="row" justifyContent="space-between" mb={1.5} gap={1}><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>
+          {data?.source === 'model' ? 'Suggested by Preksha from your recorded spending' : data?.source === 'fallback' ? 'Data-based suggestions · AI suggestions are temporarily unavailable' : 'Your recent history'}
+        </Typography>{data && <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{shortDate(data.start_date)} – {shortDate(data.end_date)}</Typography>}</Stack>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+          {data?.items.map(item => <Box key={item.key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.sandBorder, bgcolor: 'rgba(255,255,255,.94)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}><Chip size="small" icon={<HistoryRounded sx={{ fontSize: '11px !important' }} />} label="Look Back" sx={{ bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
+              <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{item.request.start_date.slice(0, 7)} – {item.request.end_date.slice(0, 7)}</Typography></Stack>
+            <Typography sx={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.25px', mt: 1.2 }}>{item.title}</Typography>
+            <Typography sx={{ fontSize: 11, lineHeight: 1.6, color: 'text.secondary', mt: .8, mb: 1.2 }}>{item.rationale}</Typography>
+            <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1.5 }}>Recorded net spending {money(item.observed_net_paise)} · {item.purchase_count} purchases</Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mt: 'auto', borderTop: '1px solid', borderColor: c.sandBorder, pt: 1 }}>
+              <Typography sx={{ fontSize: 10 }}>{item.request.percentage}% reduction · {item.request.account_ids.length} accounts</Typography>
+              <Button size="small" variant="contained" disabled={!!busy} onClick={() => void tryScenario(item)} sx={{ borderRadius: 9, fontSize: 9.5, whiteSpace: 'nowrap' }}>
+                {busy === item.key ? 'Preparing…' : 'Try this scenario'}
+              </Button>
+            </Stack>
+          </Box>)}
+        </Box>
+        {!data?.items.length && !error && <Box sx={{ p: 4, bgcolor: 'rgba(255,255,255,.8)', borderRadius: 4, textAlign: 'center' }}><AutoAwesomeRounded sx={{ color: c.dustyMauve }} />
+          <Typography variant="h4" mt={1}>No supported spending experiment found</Typography><Typography variant="body2" color="text.secondary" mt={1}>There may be too little eligible spending in this period. Create a custom scenario to choose a different scope.</Typography></Box>}
+        </>}
+    </Box>
+    <Typography align="center" sx={{ fontSize: 9, color: 'text.secondary' }}>Simulations use recorded account history and preserve original transactions. Suggested percentages are editable assumptions.</Typography>
+  </Box>;
+}

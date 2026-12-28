@@ -621,11 +621,80 @@ data means zero shortfalls. The comparison is retrospective and does not guarant
     )
 
 
-def look_back_fallback(language, script_style, fields):
-    # The existing localized summaries supply a readable verified result on provider failure.
+def look_back_fallback(language, script_style, fields, focus=None):
+    if language == "en-IN":
+        if "peak_month" in fields:
+            return ("The largest expense reduction is in " + fields["peak_month"] + ", at "
+                    + fields["peak_month_reduction"] + ". Across the full period, expenses fall by "
+                    + fields["reduction"] + ". Monthly reductions cover all selected spending accounts.")
+        if "gap_count" in fields:
+            if fields["gap_count"] == "0":
+                return ("The hypothetical daily balances show no end-of-day funding gaps. "
+                        "Peak shortfall is " + fields["peak_shortfall"]
+                        + ". This check covers only the replay account and the selected period.")
+            return ("The hypothetical timeline has " + fields["gap_count"] + " funding gap(s), with "
+                    + fields["deficit_days"] + " days below zero and a peak shortfall of "
+                    + fields["peak_shortfall"] + ". The first begins on " + fields["first_shortfall"]
+                    + ". Recovery: " + fields["recovery"] + ".")
+        answer = ("Under these assumptions, recorded category spending of " + fields["actual"]
+                  + " would become " + fields["hypothetical"] + ", reducing expenses by "
+                  + fields["reduction"] + ".")
+        if "cash_improvement" in fields:
+            answer += (" The replay account would close with " + fields["cash_improvement"]
+                       + " more cash. Purchase reductions on other accounts do not automatically "
+                       + "add to that balance. Recorded transfers and credit-card settlements stay unchanged.")
+        else:
+            answer += " A daily cash replay is unavailable, so this result describes expense reduction only."
+        if focus == "assumptions":
+            answer += (" Refunds keep their recorded amounts and dates. Protected commitments are excluded "
+                       + "from edits, and both timelines use the same opening balance and unchanged events.")
+        return answer
+    if "actual" not in fields:
+        return " | ".join(k.replace("_", " ").capitalize() + ": " + v for k,v in fields.items())
     observed = report_fallback(language, script_style, "net_spending", "total",
                                {"total": fields["actual"]}).format(total=fields["actual"])
     answer = observed + " | Hypothetical: " + fields["hypothetical"] + " | Expense reduction: " + fields["reduction"]
     if "cash_improvement" in fields:
         answer += " | Additional closing cash: " + fields["cash_improvement"]
     return answer
+
+
+
+def recommendation_prompt(context):
+    return _prompt(
+        _section("Role", "You propose a few editable personal-finance experiments grounded in the supplied history."),
+        _section("Task", """
+Select up to three distinct categories from category_evidence. Propose a whole percentage
+between ten and fifty for each. This is a hypothetical spending reduction, not a claim that
+a saving has been backtested or is feasible. The user can edit it before execution.
+Use the requested language for a short rationale grounded in the category evidence.
+Use words only in the rationale, with no digits, amounts, percentages or invented events.
+Evidence contains period totals and purchase counts, not cadence or transaction details.
+Do not claim spending is steady, increasing, monthly, avoidable or nonessential.
+Describe a possible experiment rather than assuming a lifestyle, cause or guaranteed benefit.
+Do not suggest eliminating essential commitments, increasing income, investing or borrowing.
+No purchases, career-break simulations, EMI changes or future scenarios are currently supported.
+Return only the structured selection. Do not repeat identical categories.
+"""),
+        _context("Financial evidence", context),
+    )
+
+
+def scenario_presentation_prompt(context):
+    return _prompt(
+        _section("Task", "Select useful KPI cards and supporting views for this executed financial scenario."),
+        _section("Rules", """
+Use the provided component registry and exact metric_ref or dataset_ref keys.
+Choose up to four additional components that help explain the consequence.
+For each, return type, metric_ref and dataset_ref only. No params or custom labels.
+kpi_card uses metric_ref and dataset_ref=null. bar, line and table use dataset_ref and
+metric_ref=null. A comparison dataset uses scenario_comparison, never line or bar.
+Do not select the core actual, hypothetical, reduction or cash_improvement metrics again.
+Prefer peak_shortfall and deficit_days when funding gaps exist. Avoid redundant zero KPIs.
+Use monthly_reduction for timing insight, changed_purchase_count for scope, and closing balances
+or minimum_balance when liquidity matters. Select only facts with non-null values.
+Never calculate or invent a value. Labels must preserve the meaning of the referenced fact.
+Return components only. This selection changes presentation, never the financial results.
+"""),
+        _context("Available computed results", context),
+    )

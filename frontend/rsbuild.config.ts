@@ -17,8 +17,7 @@ export default defineConfig({
     historyApiFallback: true,
     proxy: {
       '/api': {
-        target:
-          process.env.PUBLIC_API_URL,
+        target: process.env.PUBLIC_API_URL?.trim().replace(/\/+$/, '') || 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
     },

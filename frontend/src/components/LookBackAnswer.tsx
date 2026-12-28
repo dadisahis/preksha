@@ -31,7 +31,7 @@ export function LookBackAnswer({ response, accounts, onOpen, onQuestion, disable
         <Chip size="small" label={gaps ? gaps.length ? gaps.length + ' funding gaps' : 'No funding gaps' : 'Expense comparison'} sx={{ bgcolor: gaps && !gaps.length ? c.sageTint : '#F1EFE7', fontSize: 9, height: 21 }} />
       </Stack>
       <Typography sx={{ fontSize: 12, lineHeight: 1.75, mb: 1.5, whiteSpace: 'pre-wrap' }}>{response.answer}</Typography>
-      <LookBackResults result={result} accounts={accounts} layout="chat" />
+      <LookBackResults result={result} accounts={accounts} layout="chat" presentation={response.simulation?.presentation} />
     </Box>
     <Stack direction="row" useFlexGap flexWrap="wrap" gap={.6}>
       {['Try a 40% reduction.', 'Use the last three months.', 'Compare dining out instead.', 'Show the monthly breakdown.', 'Explain the cash impact.'].map(text => <Button key={text} size="small" disabled={disabled} onClick={() => onQuestion(text)} sx={{ bgcolor: 'rgba(255,255,255,.85)', fontSize: 9.5, px: 1.3, py: .3, borderRadius: 9, border: '1px solid #E4DED8' }}>{text}</Button>)}

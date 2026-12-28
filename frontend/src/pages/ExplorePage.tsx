@@ -4,6 +4,12 @@ import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, FormControlLabel,
   IconButton, InputBase, MenuItem, Slider, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
+import { ExploreLanding } from '@/components/ExploreLanding';
+import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
+import { SpokenReply } from '@/components/SpokenReply';
+import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded';
+import CloseFullscreenRounded from '@mui/icons-material/CloseFullscreenRounded';
+import ViewSidebarRounded from '@mui/icons-material/ViewSidebarRounded';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -14,15 +20,15 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { store } from '@/store';
 import {
   openedScenario, initializeWorkspace, editScenario, resetScenario,
-  startScenarioRequest, finishScenarioRequest, forgetScenario, type Workspace,
+  startScenarioRequest, finishScenarioRequest, forgetScenario, receivedPresentation, type Workspace,
 } from '@/store/exploreSlice';
 import { selectThread } from '@/store/conversationSlice';
-import { getSimulation, executeScenario, type LookBackRequest } from '@/api/lookBack';
+import { getSimulation, executeScenario, selectPresentation, type LookBackRequest } from '@/api/lookBack';
 import { sendConversationTurn } from '@/api/conversation';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { VoiceInput } from '@/components/VoiceInput';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
-import { LookBackResults, categoryLabels, shortDate } from '@/components/LookBackResults';
+import { LookBackResults, categoryLabels, shortDate, money } from '@/components/LookBackResults';
 import { prekshaColors as c } from '@/theme';
 import type { AccountData } from '@/api/financial';
 
@@ -40,17 +46,18 @@ export function ExplorePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const id = params.get('scenario');
+  const custom = params.get('custom') === '1';
   const persona = useAppSelector(state => state.app.personaId);
   const workspace = useAppSelector(state => data ? state.explore.scenarios[data.user.id] : undefined);
   const [opening, setOpening] = useState('');
   const [failure, setFailure] = useState('');
   useEffect(() => {
     setFailure('');
-    if (!data) return;
+    if (!data || (!id && !custom)) { setOpening(''); return; }
     const accounts = data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR');
     dispatch(initializeWorkspace({ user: data.user.id, persona, draft: initial(data.overview.as_of, accounts) }));
     const existing = store.getState().explore.scenarios[data.user.id];
-    const target = id ?? existing?.artifact?.id;
+    const target = id;
     if (!target) { setOpening(''); return; }
     setOpening(data.user.id + target);
     const abort = new AbortController();
@@ -62,9 +69,12 @@ export function ExplorePage() {
       if (!abort.signal.aborted) { setFailure(cause instanceof Error ? cause.message : 'Unable to open scenario.'); setOpening(''); }
     });
     return () => abort.abort();
-  }, [data?.user.id, id, persona, dispatch]);
+  }, [data?.user.id, id, custom, persona, dispatch]);
   if (loading) return <Typography sx={{ p: 3 }}>Loading financial context…</Typography>;
   if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (!id && !custom) return <ExploreLanding key={data.user.id} user={data.user.id} name={data.user.display_name}
+    accountCount={data.accounts.filter(a => ['bank','cash','credit_card'].includes(a.kind) && a.currency_code === 'INR').length}
+    asOf={data.overview.as_of} />;
   if (failure) return <Stack spacing={2} sx={{ p: 3 }}><Alert severity="warning">{failure}</Alert><Button onClick={() => navigate('/ask')}>Return to Ask Preksha</Button><Button onClick={() => {
     const accounts = data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR');
     dispatch(forgetScenario(data.user.id));
@@ -87,6 +97,8 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
   const language = useAppSelector(state => state.app.language);
   const mode = useAppSelector(state => state.app.languageMode);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [panelWide, setPanelWide] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(320);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -98,8 +110,26 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
   const draft = workspace.draft;
   const reference = artifact?.reference_date ?? asOf;
   const lang = LANGUAGE_OPTIONS.find(option => option.code === language) ?? LANGUAGE_OPTIONS[0];
+  const summary = result
+    ? 'Reducing ' + categoryLabels[result.request.category].toLowerCase() + ' by ' + result.request.percentage
+      + '% over ' + shortDate(result.request.start_date) + ' to ' + shortDate(result.request.end_date)
+      + ' would have lowered recorded expenses by ' + money(result.reduction_paise) + '. '
+      + (result.replay ? 'The selected replay account would have closed with '
+        + money(result.replay.ending_balance_difference_paise) + ' more cash. '
+        + (result.replay.scenario.gaps.length ? 'There are still funding gaps to review.' : 'No funding gaps were found in this hypothetical timeline.')
+        : 'This comparison covers expenses only; no account balance was replayed.')
+    : '';
+
   useEffect(() => () => abort.current?.abort(), []);
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [workspace.messages.length]);
+  useEffect(() => {
+    if (!artifact || artifact.presentation?.source === 'model' || artifact.presentation?.source === 'fallback') return;
+    const controller = new AbortController();
+    void selectPresentation(user, artifact, controller.signal).then(updated => {
+      if (!controller.signal.aborted) dispatch(receivedPresentation(updated));
+    }).catch(() => { /* The calculated presentation is always usable. */ });
+    return () => controller.abort();
+  }, [user, artifact?.id, artifact?.revision, dispatch]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [workspace.messages.length]);
   function edit(patch: Partial<LookBackRequest>) {
     abort.current?.abort();
     dispatch(editScenario({ user, patch }));
@@ -140,7 +170,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
     draft.start_date > draft.end_date || draft.end_date > reference;
   const field = { '& .MuiInputBase-root': { bgcolor: '#F7F5EF', borderRadius: 5, fontSize: 11, height: 33 }, '& .MuiInputLabel-root': { fontSize: 11 }, '& fieldset': { borderColor: '#E5E0D8' } };
   const selectedNames = accounts.filter(a => draft.account_ids.includes(a.id)).map(a => a.name);
-  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: panelOpen ? 'minmax(0,1fr) 320px' : 'minmax(0,1fr)' }, height: { lg: '100%' }, minHeight: 0, overflow: { lg: 'hidden' } }}>
+  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: panelOpen ? (panelWide ? 'minmax(0,1fr) min(70%, 760px)' : 'minmax(0,1fr) ' + panelWidth + 'px') : 'minmax(0,1fr)' }, height: { lg: '100%' }, minHeight: 0, overflow: { lg: 'hidden' } }}>
     <Box sx={{ overflowY: { lg: 'auto' }, p: { xs: 2, md: 2.5 }, minWidth: 0, scrollbarWidth: 'thin' }}>
       <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} mb={.6}>
@@ -197,7 +227,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
           }
         }}>Refresh</Button> : undefined}>{workspace.error}</Alert>}
         {workspace.dirty && <Alert severity="info" sx={{ mb: 2, fontSize: 12 }}>Assumptions changed. Run Simulation to update the comparison. The assistant still refers to the last executed result.</Alert>}
-        {result && !workspace.dirty ? <LookBackResults result={result} accounts={accounts} /> :
+        {result && !workspace.dirty ? <LookBackResults result={result} accounts={accounts} presentation={artifact?.presentation} /> :
           <Box sx={{ bgcolor: 'rgba(255,255,255,.7)', border: '1px solid', borderColor: c.sandBorder, borderRadius: 4, p: 4, textAlign: 'center' }}>
             <HistoryRounded sx={{ color: c.dustyMauve, fontSize: 32 }} /><Typography variant="h4" mt={1}>{workspace.dirty ? 'Ready to compare your changes' : 'Explore a different past'}</Typography>
             <Typography variant="body2" color="text.secondary" mt={1}>Choose your assumptions and run a comparison to see spending, daily balances and funding gaps.</Typography>
@@ -207,18 +237,29 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
         }}>Back to originating conversation</Button>}
       </Box>
     </Box>
-    {panelOpen && <Box component="aside" aria-label="Scenario Ask Preksha" sx={{ borderLeft: { lg: '1px solid' }, borderColor: c.sandBorder, bgcolor: 'rgba(250,249,245,.94)', display: 'flex', flexDirection: 'column', minHeight: { xs: 480, lg: 0 }, maxHeight: { xs: 650, lg: 'none' }, minWidth: 0 }}>
+    {panelOpen && <Box component="aside" aria-label="Scenario Ask Preksha" sx={{ position: 'relative', borderLeft: 0, bgcolor: 'rgba(250,249,245,.94)', display: 'flex', flexDirection: 'column', minHeight: { xs: 480, lg: 0 }, maxHeight: { xs: 650, lg: 'none' }, minWidth: 0 }}>
+      <SidePanelResizeHandle label="Resize Ask Preksha panel" width={panelWide ? 440 : panelWidth} breakpoint="lg"
+        onResize={width => { setPanelWide(false); setPanelWidth(width); }} />
       <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 1.5, borderBottom: '1px solid', borderColor: c.sandBorder }}>
         <AutoAwesomeRounded sx={{ fontSize: 17, color: c.dustyMauve }} /><Box sx={{ flex: 1 }}><Typography sx={{ fontSize: 12, fontWeight: 600 }}>Ask Preksha</Typography>
           <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{artifact ? 'Synced · ' + artifact.result.request.percentage + '% · Revision ' + artifact.revision : 'Run your first simulation'}</Typography></Box>
-        <Tooltip title="Collapse assistant"><IconButton size="small" aria-label="Collapse scenario assistant" onClick={() => setPanelOpen(false)}><ChevronRightRounded fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title={panelWide ? 'Restore assistant width' : 'Expand assistant'}><IconButton size="small" aria-label="Expand scenario assistant" onClick={() => setPanelWide(v => !v)}>{panelWide ? <CloseFullscreenRounded sx={{ fontSize: 14 }} /> : <OpenInFullRounded sx={{ fontSize: 14 }} />}</IconButton></Tooltip>
+        <Tooltip title="Collapse assistant"><IconButton size="small" aria-label="Collapse scenario assistant" onClick={() => setPanelOpen(false)}><ViewSidebarRounded sx={{ fontSize: 15 }} /></IconButton></Tooltip>
       </Stack>
       <Box sx={{ flex: 1, overflowY: 'auto', p: 1.5, scrollbarWidth: 'thin' }} aria-live="polite">
-        {workspace.messages.length === 0 && <Box sx={{ p: 1.5, bgcolor: '#F4F2EB', borderRadius: 3, border: '1px solid', borderColor: c.sandBorder }}><Typography sx={{ fontSize: 11 }}>
-          {artifact ? 'Ask about this comparison or change an assumption. Try “Why is additional cash lower than expense reduction?”' : 'Run a simulation to explore its results here. You can then change assumptions in your own words.'}
-        </Typography></Box>}
-        {workspace.messages.map(message => <Box key={message.id} sx={{ ml: message.sender === 'user' ? 2 : 0, mb: 1.5, p: 1.5, borderRadius: 3, bgcolor: message.sender === 'user' ? '#E8DAEB' : '#F6F4EE', border: '1px solid', borderColor: message.sender === 'user' ? '#DDCEE2' : c.sandBorder }}>
-          {message.sender === 'preksha' && <Typography sx={{ fontSize: 10, fontWeight: 600, mb: .6 }}>Preksha</Typography>}
+        {workspace.messages.length === 0 && <Box sx={{ p: 1.5, bgcolor: '#F4F2EB', borderRadius: 3, border: '1px solid', borderColor: c.sandBorder }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={.8}>
+            <Typography sx={{ fontSize: 10, fontWeight: 600, color: c.dustyMauve }}><AutoAwesomeRounded sx={{ fontSize: 11, mr: .4, verticalAlign: 'middle' }} />Preksha</Typography>
+            {artifact && <SpokenReply user={user} text={summary} language="en-IN" />}
+          </Stack>
+          <Typography sx={{ fontSize: 11.5, lineHeight: 1.65 }}>{artifact ? summary : 'Run a simulation to explore its results here. You can then change assumptions in your own words.'}</Typography>
+          {artifact && <Typography sx={{ fontSize: 10, color: 'text.secondary', mt: 1 }}>Ask about the comparison or adjust an assumption below.</Typography>}
+        </Box>}
+        {workspace.messages.map(message => <Box key={message.id} sx={{ ml: message.sender === 'user' ? 2 : 0, mb: 1.5, p: 1.5, borderRadius: 3, bgcolor: message.sender === 'user' ? c.inkBlack : 'rgba(255,255,255,.95)', color: message.sender === 'user' ? 'white' : 'text.primary', border: '1px solid', borderColor: message.sender === 'user' ? '#DDCEE2' : c.sandBorder }}>
+          {message.sender === 'preksha' && <Stack direction="row" alignItems="center" justifyContent="space-between" mb={.7}>
+            <Typography sx={{ fontSize: 10, fontWeight: 600, color: c.dustyMauve }}><AutoAwesomeRounded sx={{ fontSize: 11, verticalAlign: 'middle', mr: .4 }} />Preksha</Typography>
+            <SpokenReply user={user} text={message.text} language={message.response?.language ?? lang.locale} />
+          </Stack>}
           <Typography sx={{ fontSize: 11.5, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
           {message.response?.execution && !message.response.look_back && <SpendingResultPanel response={message.response} />}
         </Box>)}
@@ -229,7 +270,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
         <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1 }}>Suggested follow-ups</Typography>
         <Stack spacing={.7} alignItems="flex-start" mb={1.5}>
           {['What if I reduce spending by 40%?', 'Which month benefits the most?', 'Explain the funding gaps.', 'What assumptions are being made?'].map(text =>
-            <Button key={text} size="small" disabled={!artifact || workspace.pending || voiceBusy} onClick={() => void send(text)} sx={{ fontSize: 9.5, bgcolor: '#F1EFE7', border: '1px solid #E5E1D7', borderRadius: 9, py: .25, px: 1.2, textAlign: 'left' }}>{text}</Button>)}
+            <Button key={text} size="small" startIcon={<AutoAwesomeRounded sx={{ fontSize: "11px !important" }} />} disabled={!artifact || workspace.pending || voiceBusy} onClick={() => void send(text)} sx={{ fontSize: 9.5, bgcolor: '#F1EFE7', border: '1px solid #E5E1D7', borderRadius: 9, py: .25, px: 1.2, textAlign: 'left' }}>{text}</Button>)}
         </Stack>
         {voiceError && <Typography color="error" sx={{ fontSize: 10 }}>{voiceError}</Typography>}
         <Box component="form" onSubmit={event => { event.preventDefault(); void send(); }} sx={{ display: 'flex', alignItems: 'center', p: .6, pl: 1.4, borderRadius: 9, bgcolor: '#F2F0E8', border: '1px solid #DED7DF', gap: .3 }}>

@@ -11,6 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import router
 from app.services.conversation import ConversationService
+from app.services.explore import ExploreRecommendations
+from app.services.scenario_presentation import ScenarioPresentationService
 from app.providers.sarvam import SarvamGateway
 from app.tools.look_back import LookBackTool
 from app.tools.report import ReportTool
@@ -41,7 +43,9 @@ async def lifespan(app: FastAPI):
                     client, task_models={"planning": planner} if planner else None,
                 )
             app.state.conversation = ConversationService(
-                app.state.sarvam, app.state.tool_registry, app.state.session_factory)
+                app.state.sarvam, app.state.tool_registry, app.state.session_factory,
+                presentation_service=ScenarioPresentationService(app.state.sarvam))
+            app.state.explore_recommendations = ExploreRecommendations(app.state.session_factory, app.state.sarvam)
             yield
     finally:
         await engine.dispose()

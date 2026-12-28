@@ -1,6 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { openedScenario } from '@/store/exploreSlice';
 import { LookBackAnswer } from '@/components/LookBackAnswer';
+import { WelcomeTitle } from '@/components/WelcomeTitle';
+import { ConversationAssetCards } from '@/components/ConversationAssetCards';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
+import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded';
+import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded';
 import { BrandMark } from '@/components/PrekshaMark';
 import { VoiceInput } from '@/components/VoiceInput';
 import { useEffect, useRef, useState } from 'react';
@@ -42,6 +48,9 @@ export function AskPrekshaPage() {
   const draft = useAppSelector((state) => state.conversation.draft);
   const { data, loading, error: dataError } = useFinancialData();
   const [assetsOpen, setAssetsOpen] = useState(false);
+  const [assetsWidth, setAssetsWidth] = useState(320);
+  const [assetsExpanded, setAssetsExpanded] = useState(false);
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceGeneration, setVoiceGeneration] = useState(0);
   const [pending, setPending] = useState(false);
@@ -170,17 +179,10 @@ export function AskPrekshaPage() {
             Audio is sent to Sarvam for transcription. Record up to 25 seconds, review the text, then send.
           </Typography>
   </Box>;
-  return <Box sx={{
-    display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)',
-      lg: assets.length && assetsOpen ? 'minmax(0, 1fr) 340px' : 'minmax(0, 1fr)' },
-    height: '100%', flex: 1, minHeight: 0,
-    gridTemplateRows: {
-      xs: assets.length && assetsOpen ? 'auto minmax(0, 1fr) minmax(0, 0.65fr)' : 'auto minmax(0, 1fr)',
-      lg: 'auto minmax(0, 1fr)',
-    },
-  }}>
-    <Stack component="header" direction="row" alignItems="center" justifyContent="space-between"
-      sx={{ gridColumn: '1 / -1', minWidth: 0, px: { xs: 2, md: 3 }, minHeight: 54, borderBottom: '1px solid', borderColor: 'divider', gap: 1, py: 0.5 }}>
+  return <Box ref={pageRef} sx={{ display: 'flex', position: 'relative', height: '100%', flex: 1, minHeight: 0, minWidth: 0 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, flex: 1 }}>
+    {!isWelcome && <Stack component="header" direction="row" alignItems="center" justifyContent="space-between"
+      sx={{ flexShrink: 0, minWidth: 0, px: { xs: 2, md: 3 }, minHeight: 54, borderBottom: '1px solid', borderColor: 'divider', gap: 1, py: 0.5 }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
         {!isWelcome && <>
           <BrandMark />
@@ -189,35 +191,35 @@ export function AskPrekshaPage() {
           </Typography>
         </>}
       </Stack>
-      {isWelcome ? <Typography variant="caption">Balance {data.overview.available_balance_paise === null
-        ? 'unavailable' : new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})
-          .format(data.overview.available_balance_paise / 100)}</Typography>
-        : <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-          {assets.length > 0 && <Button size="small" startIcon={<WidgetsOutlinedIcon sx={{fontSize:16}} />} aria-expanded={assetsOpen}
-            aria-controls="conversation-assets" onClick={() => setAssetsOpen(open => !open)}>
-            {assetsOpen ? 'Close assets' : 'Assets'} ({assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)})
-          </Button>}
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          {assets.length > 0 && <Tooltip title={assetsOpen ? 'Close assets' : 'Open assets'}>
+            <IconButton aria-label={assetsOpen ? 'Close assets' : 'Open assets'} size="small" aria-expanded={assetsOpen}
+              aria-controls="conversation-assets" onClick={() => setAssetsOpen(open => !open)}
+              sx={{ width: 30, height: 30, bgcolor: 'white', border: '1px solid', borderColor: 'divider' }}>
+              <WidgetsOutlinedIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>}
           <Tooltip title="New conversation"><IconButton aria-label="New conversation" size="small"
             onClick={startNew} sx={{ width:30, height:30, bgcolor:'background.paper', border:'1px solid', borderColor:'divider' }}>
             <AddRoundedIcon sx={{fontSize:18}} />
           </IconButton></Tooltip>
-        </Stack>}
-    </Stack>
-    <Box sx={{ width: 'calc(100% - 32px)', maxWidth: 740, mx: 'auto', minHeight: 0,
+        </Stack>
+    </Stack>}
+    <Box sx={{ width: 'calc(100% - 32px)', maxWidth: 740, mx: 'auto', minHeight: 0, flex: 1,
       containerType: 'inline-size', display: 'flex', flexDirection: 'column',
       justifyContent: isWelcome ? 'center' : 'flex-end' }}>
-      {isWelcome ? <Stack spacing={2} alignItems="center" textAlign="center" sx={{ mb: 4 }}>
+      {isWelcome ? <Stack spacing={.75} alignItems="center" textAlign="center" sx={{ mb: 1 }}>
         <BrandMark />
-        <Typography variant="h1">Ask Preksha</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Speak or type in your language to explore your finances.
+        <WelcomeTitle />
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 590, fontSize: 13, lineHeight: 1.65 }}>
+          Understand where your money goes, compare spending over time, and replay past decisions. Ask by text or voice in English or any of our ten supported Indian languages.
         </Typography>
       </Stack> : <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', mr: -2,
         scrollbarWidth: 'thin', scrollbarColor: prekshaColors.lavenderBorder + ' transparent' }}>
         {/* Keep scrollbar space outside the shared message and input column. */}
         <Stack aria-live="polite" sx={{ width: '100cqi', minHeight: '100%', pt: 2, pb: 0.5,
           '& > :first-of-type': { mt: 'auto' }, '& > * + :not(:last-child)': { mt: 2 } }}>
-        {messages.map((message, index) => <Box key={message.id} sx={{
+        {messages.map((message, index) => <Box id={'message-' + message.id} key={message.id} sx={{
           alignSelf: message.sender === 'user' ? 'flex-end' : 'flex-start',
           width: message.sender === 'preksha' ? '100%' : 'auto',
           minWidth: 0, flexShrink: 0, maxWidth: '100%',
@@ -269,25 +271,49 @@ export function AskPrekshaPage() {
         </Stack>
       </Box>}
       {composer}
-      {isWelcome && <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="center" gap={1} mt={2}>
+      {isWelcome && <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="center" gap={.75} mt={.75}>
         {['Show my spending by category', 'How much did I spend on food delivery?', 'What is an EMI?'].map(question =>
           <Button key={question} variant="outlined" size="small" sx={{ borderRadius: 20, bgcolor:'rgba(255,255,255,0.7)' }}
             onClick={() => dispatch(setDraft(question))}>{question}</Button>)}
       </Stack>}
     </Box>
+    </Box>
     {assets.length > 0 && assetsOpen && <Box id="conversation-assets" component="aside" aria-label="Conversation assets" sx={{
-      minWidth: 0, borderLeft: { lg: '1px solid' }, borderColor: { lg: 'divider' },
-      px: 2, py: 1.5, minHeight: 0, height: '100%', overflowY: 'auto',
+      position: { xs: 'absolute', md: 'relative' }, right: 0, top: 0, bottom: 0, zIndex: 4,
+      width: { xs: '100%', md: assetsExpanded ? 'min(70%, 760px)' : assetsWidth },
+      maxWidth: '100%', flexShrink: 0, minWidth: 0, minHeight: 0, height: '100%',
+      bgcolor: 'white', borderLeft: 0,
+      display: 'flex', flexDirection: 'column',
     }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
-        <Stack direction="row" spacing={1} alignItems="center"><WidgetsOutlinedIcon sx={{fontSize:16,color:"text.secondary"}} /><Typography variant="h3">Assets</Typography></Stack><Chip size="small" label={assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)} />
+      <SidePanelResizeHandle label="Resize assets panel" width={assetsWidth}
+        onResize={width => { setAssetsExpanded(false); setAssetsWidth(width); }} />
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 1.5, minHeight: 54, borderBottom: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
+        <Stack direction="row" spacing={.7} alignItems="center">
+          <WidgetsOutlinedIcon sx={{ fontSize: 15, color: prekshaColors.dustyMauve }} />
+          <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Assets</Typography>
+          <Chip size="small" label={assets.reduce((total, asset) => total + (asset.response?.components?.length || 1), 0)}
+            sx={{ height: 19, minWidth: 19, fontSize: 10, bgcolor: prekshaColors.softLavender, '& .MuiChip-label': { px: .7 } }} />
+        </Stack>
+        <Stack direction="row" spacing={.25}>
+          <Tooltip title={assetsExpanded ? 'Restore panel width' : 'Expand assets'}><IconButton size="small"
+            aria-label={assetsExpanded ? 'Restore assets width' : 'Expand assets'} onClick={() => setAssetsExpanded(value => !value)}
+            sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+            {assetsExpanded ? <CloseFullscreenRoundedIcon sx={{ fontSize: 15 }} /> : <OpenInFullRoundedIcon sx={{ fontSize: 15 }} />}
+          </IconButton></Tooltip>
+          <Tooltip title="Close assets"><IconButton size="small" aria-label="Close assets panel" onClick={() => setAssetsOpen(false)}>
+            <CloseRoundedIcon sx={{ fontSize: 17 }} />
+          </IconButton></Tooltip>
+        </Stack>
       </Stack>
-      <Typography variant="body2" color="text.secondary" mb={2}>Financial results from this conversation.</Typography>
-      <Stack spacing={2}>{assets.map((asset, index) => <Box id={'asset-' + asset.id} key={asset.id} sx={{ scrollMarginTop: 16 }}>
-        <Typography variant="caption" display="block" mb={1}>{
-          asset.response?.execution ? 'Result' : asset.response?.presentation?.type === 'table' ? 'Table' : 'Chart'} {index + 1}</Typography>
-        <SpendingResultPanel response={asset.response} />
-      </Box>)}</Stack>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 1.5, py: 1.5, scrollbarWidth: 'thin' }}>
+        <Typography sx={{ fontSize: 10, color: 'text.secondary', lineHeight: 1.6, mb: 1.5 }}>
+          Charts and widgets Preksha created in this conversation. Select one to return to its answer.
+        </Typography>
+        <ConversationAssetCards assets={assets} onSelect={id => {
+          if (window.matchMedia('(max-width: 899px)').matches) setAssetsOpen(false);
+          requestAnimationFrame(() => document.getElementById('message-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }} />
+      </Box>
     </Box>}
   </Box>;
 }

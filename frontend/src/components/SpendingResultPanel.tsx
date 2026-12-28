@@ -19,7 +19,7 @@ export function SpendingResultPanel({ response, pending = false }: {
   pending?: boolean;
 }) {
   const { data } = useFinancialData();
-  if (response?.look_back) return <LookBackResults result={response.look_back} accounts={data?.accounts ?? []} layout="chat" />;
+  if (response?.look_back) return <LookBackResults result={response.look_back} accounts={data?.accounts ?? []} layout="chat" presentation={response.simulation?.presentation} />;
   if (pending) return <Card><CardContent sx={{ p: 3.5 }}>
     <Typography variant="h3" mb={2}>Spending details</Typography>
     <Typography>Checking recorded spending for the requested period...</Typography>

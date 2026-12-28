@@ -1,3 +1,5 @@
+import { ExecutionAssets } from '@/components/ExecutionAssets';
+import type { SimulationArtifact } from '@/api/lookBack';
 import { useState } from 'react';
 import { Accordion, AccordionSummary, AccordionDetails, Box, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
@@ -43,9 +45,13 @@ export function AssumptionChips({ result, accounts = [] }: { result: LookBackRes
     <Chip label={'Daily balance: ' + (result.request.replay_account_id ? name(result.request.replay_account_id) : 'Not requested')} />
   </Stack>;
 }
-export function LookBackResults({ result, accounts = [], layout = 'workspace' }: {
-  result: LookBackResult; accounts?: AccountData[]; layout?: 'workspace' | 'chat';
+export function LookBackResults({ result, accounts = [], layout = 'workspace', presentation }: {
+  result: LookBackResult; accounts?: AccountData[]; layout?: 'workspace' | 'chat'; presentation?: SimulationArtifact['presentation'];
 }) {
+  const additional = presentation?.components.filter(item =>
+    !['actual','hypothetical','reduction','cash_improvement'].includes(item.metric_ref ?? '') && item.dataset_ref !== 'comparison' && (layout === 'chat' || !['monthly_reduction','spending_comparison'].includes(item.dataset_ref ?? ''))) ?? [];
+  const selectedMonthly = presentation?.components.find(item => item.dataset_ref === 'monthly_reduction');
+  const selectedSpending = presentation?.components.find(item => item.dataset_ref === 'spending_comparison');
   const [showAll, setShowAll] = useState(false);
   const replay = result.replay;
   const rows = monthlyResult(result);
@@ -72,11 +78,16 @@ export function LookBackResults({ result, accounts = [], layout = 'workspace' }:
     {replay && <LineChart height={isChat ? 215 : 195}
       margin={{ left: 63, right: 10, top: 18, bottom: 27 }}
       xAxis={[{ scaleType: 'point', data: replay.baseline.days.map(d => d.date), tickLabelStyle: { fontSize: 9 },
+        tickInterval: (_value, index) => index === 0 || !!replay?.baseline.days[index]?.date.endsWith('-01'),
         valueFormatter: v => new Date(String(v) + 'T12:00:00Z').toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }) }]}
       yAxis={[{ width: 60, tickLabelStyle: { fontSize: 9 }, valueFormatter: (v: number) => new Intl.NumberFormat('en-IN', { notation: 'compact', style: 'currency', currency: 'INR', maximumFractionDigits: 1 }).format(v) }]}
       series={[
         { id: 'recorded', label: 'Recorded', data: replay.baseline.days.map(d => d.closing_balance_paise / 100), color: c.dustyMauve, showMark: false, valueFormatter: v => money((v ?? 0) * 100) },
         { id: 'hypothetical', label: 'Hypothetical', data: replay.scenario.days.map(d => d.closing_balance_paise / 100), color: c.sagePositive, showMark: false, valueFormatter: v => money((v ?? 0) * 100) },
+        ...(replay.scenario.gaps.length ? [{
+          id: 'deficit', label: 'Funding shortfall', data: replay.scenario.days.map(d => Math.min(0, d.closing_balance_paise / 100)),
+          area: true, color: c.terracottaTint, showMark: false, valueFormatter: (v: number | null) => money((v ?? 0) * 100),
+        }] : []),
         { id: 'zero', label: 'Zero balance', data: replay.baseline.days.map(() => 0), color: c.terracottaWarn, showMark: false, valueFormatter: () => money(0) },
       ]} hideLegend sx={{ '& .MuiLineElement-series-recorded': { strokeDasharray: '4 3', strokeWidth: 1.5 }, '& .MuiLineElement-series-zero': { strokeDasharray: '3 4', strokeWidth: 1 } }} />}
     {replay && <Typography sx={{ fontSize: 11, color: replay.scenario.gaps.length ? c.terracottaDark : c.sagePositive }}>
@@ -114,6 +125,13 @@ export function LookBackResults({ result, accounts = [], layout = 'workspace' }:
       {stat('Expense reduction', result.reduction_paise, 'Total spend lowered', c.softLavender)}
       {!isChat && replay && stat('Additional closing cash', replay.ending_balance_difference_paise, replayName, c.sageTint)}
     </Box>
+    {presentation && additional.length > 0 && <Box>
+      <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1 }}>{presentation.source === 'model' ? 'Relevant insights selected by Preksha' : 'Supporting scenario insights'}</Typography>
+      <Stack spacing={1.25}>
+        <ExecutionAssets showAssumptions={false} responseId="scenario-insight-kpis" execution={presentation.execution} components={additional.filter(item => item.type === 'kpi_card')} language="en-IN" />
+        <ExecutionAssets showAssumptions={false} responseId="scenario-insight-views" execution={presentation.execution} components={additional.filter(item => item.type !== 'kpi_card')} language="en-IN" />
+      </Stack>
+    </Box>}
     {replay && isChat && <Box sx={{ bgcolor: '#EAF2E9', border: '1px solid #D7E4D4', borderRadius: 3, p: 1.5, display: 'flex', justifyContent: 'space-between', gap: 1 }}>
       <Box><Typography sx={{ fontSize: 12 }}>Additional cash in {replayName}</Typography><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Recorded closing {money(last!.closing_balance_paise)} → hypothetical closing {money(final!.closing_balance_paise)}</Typography></Box>
       <Typography sx={{ color: c.sagePositive, fontWeight: 650, whiteSpace: 'nowrap' }}>+{money(replay.ending_balance_difference_paise)}</Typography>
@@ -121,18 +139,22 @@ export function LookBackResults({ result, accounts = [], layout = 'workspace' }:
     {!isChat && <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Expense reduction covers all selected accounts. Credit-card settlements remain unchanged; only the selected replay account contributes to additional closing cash.</Typography>}
     {isChat ? <>{chart}{monthly}{gaps}</> : <>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 1.5 }}>
-        <Box sx={panel}><Typography variant="subtitle2">Recorded vs. hypothetical spending</Typography>
+        {presentation && selectedSpending ? <Box sx={{ minWidth: 0 }}><ExecutionAssets showAssumptions={false} responseId="spending-view"
+          execution={presentation.execution} components={[selectedSpending]} language="en-IN" /></Box> : <>        <Box sx={panel}><Typography variant="subtitle2">Recorded vs. hypothetical spending</Typography>
           <Stack spacing={2.5} mt={3}>{[['Recorded', result.actual_net_paise, c.dustyMauve], ['Hypothetical', result.hypothetical_net_paise, c.sagePositive]].map(([label, amount, color]) =>
             <Box key={label}><Stack direction="row" justifyContent="space-between"><Typography sx={{ fontSize: 11 }}>{label}</Typography><Typography sx={{ fontSize: 11, fontWeight: 600 }}>{money(Number(amount))}</Typography></Stack>
               <Box sx={{ height: 11, bgcolor: '#F1EAF1', borderRadius: 9, mt: .8, overflow: 'hidden' }}><Box sx={{ width: result.actual_net_paise > 0 ? Math.max(0, Math.min(100, Number(amount) / result.actual_net_paise * 100)) + '%' : '0%', height: '100%', bgcolor: color, borderRadius: 9 }} /></Box></Box>)}</Stack>
           <Typography sx={{ fontSize: 10, color: 'text.secondary', mt: 3 }}>{result.accounts.length} spending accounts · refunds unchanged</Typography>
-        </Box>
+        </Box></>}
+
         {chart}
-        <Box sx={panel}><Typography variant="subtitle2">Monthly expense reduction</Typography>
+        {presentation && selectedMonthly ? <Box sx={{ minWidth: 0 }}><ExecutionAssets showAssumptions={false} responseId="monthly-view"
+          execution={presentation.execution} components={[selectedMonthly]} language="en-IN" /></Box> : <>        <Box sx={panel}><Typography variant="subtitle2">Monthly expense reduction</Typography>
           <BarChart height={190} xAxis={[{ scaleType: 'band', data: rows.map(r => r.month), tickLabelStyle: { fontSize: 9 } }]} yAxis={[{ width: 48, tickLabelStyle: { fontSize: 9 } }]}
             series={[{ data: rows.map(r => r.reduction / 100), color: c.dustyMauve, valueFormatter: v => money((v ?? 0) * 100) }]} hideLegend borderRadius={7} />
           <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Sum of monthly reductions: {money(result.reduction_paise)}</Typography>
-        </Box>
+        </Box></>}
+
         {gaps}
       </Box>
       {monthly}

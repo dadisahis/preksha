@@ -11,9 +11,10 @@ interface Props {
   execution: ExecutionResult;
   components: FinancialComponent[];
   language: string;
+  showAssumptions?: boolean;
 }
 
-export function ExecutionAssets({ responseId, execution, components, language }: Props) {
+export function ExecutionAssets({ responseId, execution, components, language, showAssumptions = true }: Props) {
   const money = (value: number) => new Intl.NumberFormat(language, { style: 'currency', currency: 'INR', minimumFractionDigits: value % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(value / 100);
   const number = (value: number) => new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(value);
   const date = (value: string) => new Intl.DateTimeFormat(language, {day:'numeric',month:'short',year:'numeric', timeZone:'UTC'}).format(new Date(value));
@@ -99,7 +100,7 @@ export function ExecutionAssets({ responseId, execution, components, language }:
         </CardContent>
       </Card>;
     })}
-    {execution.context.assumptions.length>0 && <Box component="details">
+    {showAssumptions && execution.context.assumptions.length>0 && <Box component="details">
       <Typography component="summary" variant="caption">Assumptions</Typography>
       {execution.context.assumptions.map((text,index)=><Typography key={index} variant="caption" display="block">{text}</Typography>)}
     </Box>}

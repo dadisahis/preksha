@@ -86,7 +86,7 @@ def test_dataset_labels_and_contact_addresses():
     import json
     from pathlib import Path
 
-    directory = Path(__file__).resolve().parents[1] / "data"
+    directory = Path(__file__).resolve().parents[2] / "data"
     for name in ("mvp_finances.json", "spending_finances.json"):
         data = json.loads((directory / name).read_text())
         visible = json.dumps(data).lower()

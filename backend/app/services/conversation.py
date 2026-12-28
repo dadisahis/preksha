@@ -14,13 +14,14 @@ from typing import get_args
 from uuid import UUID, uuid4
 from unicodedata import category as unicode_category
 
+from app.services.scenario_presentation import calculated_presentation
 from app.services.financial_query import Granularity, METRICS, query_catalogue
 from app.services.answer_details import follow_ups, suggested_question, verify
 from app.services.visualization import spending_components, spending_execution, translated_components
 from app.tools.visualization import ViewContext, display_command
 from app.prompts import view_message, date_clarification, report_clarification
 from app.tools.report import ReportResult
-from app.schemas.look_back import LookBackResult, SimulationArtifact
+from app.schemas.look_back import LookBackResult, SimulationArtifact, ScenarioPresentation
 from app.schemas.visualization import ExecutionResult, ExecutionContext, Metric, Dataset, DailyPoint, ComponentSelection
 from app.tools.breakdown import MonthlyScope
 from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision
@@ -184,10 +185,11 @@ class InvalidAccountSelection(ValueError):
 
 
 class ConversationService:
-    def __init__(self, gateway: SarvamGateway, registry: ToolRegistry, session_factory):
+    def __init__(self, gateway: SarvamGateway, registry: ToolRegistry, session_factory, *, presentation_service=None):
         self.gateway = gateway
         self.registry = registry
         self.session_factory = session_factory
+        self.presentation_service = presentation_service
         # Only grouped snapshots, never questions, audio or narration.
         self._views = OrderedDict()
         self._scenarios = OrderedDict()
@@ -251,7 +253,8 @@ class ConversationService:
         current = self.require_scenario(user_id, scenario_id, revision) if scenario_id else None
         artifact = SimulationArtifact(
             id=scenario_id or new_id or uuid4(), user_id=user_id, reference_date=reference_date,
-            revision=current.revision + 1 if current else 1, result=result)
+            revision=current.revision + 1 if current else 1, result=result,
+            presentation=calculated_presentation(result, reference_date))
         self._scenarios[(user_id, artifact.id)] = artifact
         if len(self._scenarios) > 64:
             expired, _ = self._scenarios.popitem(last=False)
@@ -289,6 +292,12 @@ class ConversationService:
                 response.simulation = self.store_scenario(
                     user_id, response.look_back, request.reference_date,
                     active.id if active else None, active.revision if active else None, new_id=response.id)
+        if response.simulation and response.execution:
+            selected = ScenarioPresentation(execution=response.execution,
+                components=tuple(c for c in response.components if c.dataset_ref != "comparison"),
+                source=response.visualization_source)
+            response.simulation = response.simulation.model_copy(update={"presentation": selected})
+            self._scenarios[(user_id, response.simulation.id)] = response.simulation
         if not response.follow_ups and not response.look_back:
             response.follow_ups = follow_ups(response)
         if response.look_back or response.presentation and (response.report or response.monthly):
@@ -296,6 +305,15 @@ class ConversationService:
             if len(self._views) > 64:
                 self._views.popitem(last=False)
         return response
+
+    async def select_scenario_presentation(self, user_id, scenario_id, revision):
+        current = self.require_scenario(user_id, scenario_id, revision)
+        selected = (await self.presentation_service.select(current.result, current.reference_date)
+                    if self.presentation_service else calculated_presentation(current.result, current.reference_date))
+        self.require_scenario(user_id, scenario_id, revision)
+        current = current.model_copy(update={"presentation": selected})
+        self._scenarios[(user_id, scenario_id)] = current
+        return current
 
     async def _look_back(self, user_id, request, plan, requested_dates, previous_view, locale):
         previous = previous_view.look_back.request if previous_view and previous_view.look_back else None
@@ -346,25 +364,11 @@ class ConversationService:
     async def _look_back_response(self, request, result, locale, focus=None):
         replay_name = next((note.split(": ", 1)[1] for note in result.notes
                             if note.startswith("Daily balance account: ")), "Selected account")
-        execution = ExecutionResult(context=ExecutionContext(
-            reference_date=request.reference_date, start_date=result.request.start_date,
-            end_date=result.request.end_date, basis="observed", assumptions=list(result.notes)))
-        components = []
-        for key, label, value, basis in [
-            ("actual", "Recorded category spending", result.actual_net_paise, "observed"),
-            ("hypothetical", "Hypothetical category spending", result.hypothetical_net_paise, "hypothetical"),
-            ("reduction", "Expense reduction", result.reduction_paise, "hypothetical"),
-        ]:
-            execution.metrics[key] = Metric(label=label, unit="INR_paise", value=value, basis=basis)
-            components.append(ComponentSelection(type="kpi_card", metric_ref=key))
+        presentation = (await self.presentation_service.select(result, request.reference_date)
+                        if self.presentation_service else calculated_presentation(result, request.reference_date))
+        execution = presentation.execution
+        components = list(presentation.components)
         if result.replay:
-            execution.metrics["cash_improvement"] = Metric(label="Additional closing cash", unit="INR_paise",
-                value=result.replay.ending_balance_difference_paise, basis="hypothetical", tone="positive")
-            components.append(ComponentSelection(type="kpi_card", metric_ref="cash_improvement"))
-            execution.datasets["comparison"] = Dataset(kind="comparison", label="Recorded and hypothetical cash",
-                points=[DailyPoint(date=a.date, balance_paise=a.closing_balance_paise,
-                                   alternative_paise=b.closing_balance_paise)
-                        for a,b in zip(result.replay.baseline.days, result.replay.scenario.days)])
             components.append(ComponentSelection(type="scenario_comparison", dataset_ref="comparison"))
         money = lambda n: "INR " + format(Decimal(n)/100, ",.2f")
         fields = dict(actual=money(result.actual_net_paise), hypothetical=money(result.hypothetical_net_paise),
@@ -403,13 +407,13 @@ class ConversationService:
             narration = LookBackNarration.model_validate(output)
             answer = render_report(narration.template, fields)
             validate_narration_language(answer, locale["language"], locale["script_style"])
-        except (ValueError, ApiError, httpx.HTTPError, TimeoutError):
-            answer = (look_back_fallback(locale["language"], locale["script_style"], fields)
-                      if "actual" in fields else " ? ".join(k.replace("_", " ").capitalize() + ": " + v for k,v in fields.items()))
+        except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
+            logger.warning("Look Back narration fallback (%s)", str(error))
+            answer = look_back_fallback(locale["language"], locale["script_style"], fields, focus)
             status = "fallback"
         return ConversationResponse(id=uuid4(), status="answered", answer=answer,
             reference_date=request.reference_date, look_back=result, execution=execution,
-            components=components, narration_status=status,
+            components=components, narration_status=status, visualization_source=presentation.source,
             verification=Verification(steps=[
                 VerificationStep(key="scope", label="Historical scope",
                     detail=f"{result.request.start_date} to {result.request.end_date}", status="completed"),

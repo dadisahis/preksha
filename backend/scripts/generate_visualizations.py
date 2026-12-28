@@ -4,7 +4,7 @@ from typing import get_args
 
 from app.visualizations.registry import BreakdownView, CATALOGUE, CIRCULAR, ShareParams
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TYPES = ROOT / "frontend/src/api/visualization.generated.ts"
 DOCS = ROOT / "docs/VISUALIZATIONS.md"
 
