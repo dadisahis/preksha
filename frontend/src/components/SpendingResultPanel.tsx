@@ -1,3 +1,5 @@
+import { LookBackResults } from '@/components/LookBackResults';
+import { useFinancialData } from '@/context/FinancialData';
 import { ExecutionAssets } from '@/components/ExecutionAssets';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
@@ -16,6 +18,8 @@ export function SpendingResultPanel({ response, pending = false }: {
   response?: ConversationResponse;
   pending?: boolean;
 }) {
+  const { data } = useFinancialData();
+  if (response?.look_back) return <LookBackResults result={response.look_back} accounts={data?.accounts ?? []} layout="chat" />;
   if (pending) return <Card><CardContent sx={{ p: 3.5 }}>
     <Typography variant="h3" mb={2}>Spending details</Typography>
     <Typography>Checking recorded spending for the requested period...</Typography>

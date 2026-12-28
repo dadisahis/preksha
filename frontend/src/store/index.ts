@@ -4,6 +4,7 @@ import {
   useSelector,
   type TypedUseSelectorHook,
 } from 'react-redux';
+import exploreReducer from './exploreSlice';
 import appReducer from './appSlice';
 import conversationReducer from './conversationSlice';
 import simulationReducer from './simulationSlice';
@@ -11,6 +12,7 @@ import simulationReducer from './simulationSlice';
 export const store = configureStore({
   reducer: {
     app: appReducer,
+    explore: exploreReducer,
     conversation: conversationReducer,
     simulation: simulationReducer,
   },

@@ -1,5 +1,7 @@
 # Analyst evaluations
 
+See the [isolated planner comparison](PLANNER_COMPARISON.md) for Token Factory results, costs and reproduction steps.
+
 Run from the repository root using PowerShell.
 
 ~~~powershell

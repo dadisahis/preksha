@@ -46,12 +46,19 @@ class StructuredResponseError(ValueError):
 class SarvamGateway:
     def __init__(
         self, client: AsyncSarvamAI, *, chat_model: str = "sarvam-105b",
+        task_models: Mapping[InferenceTask, str] | None = None,
         speech_model: str = "saaras:v4", voice_model: str = "bulbul:v3",
     ):
         self.client = client
         self.chat_model = chat_model
+        self.task_models = dict(task_models or {})
         self.speech_model = speech_model
         self.voice_model = voice_model
+
+    def effort_for(self, task: InferenceTask) -> str:
+        # Qwen needs thinking off to return structured output in message.content.
+        model = self.task_models.get(task, self.chat_model)
+        return "none" if model == "qwen38-27b" else INFERENCE_SETTINGS[task].reasoning_effort
 
     async def complete_json(
         self, messages: Sequence[Mapping], schema: dict, *, task: InferenceTask = "extraction",
@@ -60,9 +67,12 @@ class SarvamGateway:
         output_schema = strict_schema(schema)
         schema_digest = sha256(json.dumps(output_schema, sort_keys=True).encode()).hexdigest()[:8]
         schema_name = schema.get("title", "response")[:48] + "_" + schema_digest
-        response = await self.client.chat.completions(
-            model=self.chat_model, messages=list(messages), max_tokens=settings.max_tokens,
-            reasoning_effort=settings.reasoning_effort, temperature=0,
+        # Only explicitly configured tasks opt into Token Factory V2.
+        model = self.task_models.get(task, self.chat_model)
+        complete = self.client.chat.completions_v2 if task in self.task_models else self.client.chat.completions
+        response = await complete(
+            model=model, messages=list(messages), max_tokens=settings.max_tokens,
+            reasoning_effort=self.effort_for(task), temperature=0,
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": schema_name, "strict": True, "schema": output_schema},

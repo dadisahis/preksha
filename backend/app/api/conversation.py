@@ -7,7 +7,7 @@ from sarvamai.core import ApiError
 
 from app.providers.sarvam import StructuredResponseError
 from app.schemas.conversation import ConversationRequest, ConversationResponse
-from app.services.conversation import ConversationService, InvalidAccountSelection
+from app.services.conversation import ConversationService, InvalidAccountSelection, ScenarioConflict, ScenarioUnavailable
 
 router = APIRouter(prefix="/users", tags=["Conversation"])
 
@@ -23,6 +23,10 @@ async def conversation_turn(user_id: UUID, body: ConversationRequest,
                             service: Annotated[ConversationService, Depends(conversation_service)]):
     try:
         return await service.answer(user_id, body)
+    except ScenarioConflict as error:
+        raise HTTPException(409, str(error)) from error
+    except ScenarioUnavailable as error:
+        raise HTTPException(410, str(error)) from error
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
     except StructuredResponseError as error:

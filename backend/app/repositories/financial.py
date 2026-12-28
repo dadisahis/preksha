@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.financial_query import FinancialQueryService, ReportRequest
 from app.dates import DateQuery, resolve_period
 from app.models import Account, AccountBalance, LedgerEntry, PlannedCashFlow, User
+from app.schemas.look_back import LookBackRequest, ObservedEntry
 from app.schemas.financial import AccountRead, BalanceRead, ListFilters, OverviewRead, PlannedCashFlowRead
 
 
@@ -43,6 +44,32 @@ class FinancialRepository:
         statement = self._dated(statement, AccountBalance.as_of, filters)
         return (await self.session.scalars(statement.order_by(
             AccountBalance.as_of.desc(), AccountBalance.id).limit(filters.limit).offset(filters.offset))).all()
+
+    async def look_back_entries(self, user_id: UUID, request: LookBackRequest):
+        """Read the full cash ledger for replay and category-only rows elsewhere."""
+        entry = LedgerEntry
+        category = (entry.kind == "expense") & (entry.category == request.category)
+        if request.replay_account_id:
+            category = category | (entry.account_id == request.replay_account_id)
+        stmt = select(
+            entry.id, entry.account_id, entry.occurred_on, entry.amount_paise,
+            entry.kind, entry.category, PlannedCashFlow.is_essential,
+            PlannedCashFlow.allows_reduction, entry.planned_cash_flow_id,
+        ).select_from(entry).join(Account, Account.id == entry.account_id).outerjoin(
+            PlannedCashFlow, (entry.planned_cash_flow_id == PlannedCashFlow.id)
+            & (entry.account_id == PlannedCashFlow.account_id)
+        ).where(
+            Account.user_id == user_id, Account.id.in_(request.account_ids),
+            Account.currency_code == "INR", category,
+            entry.occurred_on.between(request.start_date, request.end_date),
+        ).order_by(entry.occurred_on, entry.id)
+        rows = await self.session.execute(stmt)
+        return tuple(ObservedEntry(
+            id=r.id, account_id=r.account_id, occurred_on=r.occurred_on,
+            amount_paise=r.amount_paise, kind=r.kind, category=r.category,
+            protected=r.planned_cash_flow_id is not None and
+            (r.is_essential is not False or r.allows_reduction is not True),
+        ) for r in rows)
 
     async def ledger_span(self, user_id: UUID, account_ids: tuple[UUID, ...] | None):
         """Combined observed bounds, not proof of continuous coverage."""

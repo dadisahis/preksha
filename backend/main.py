@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.api import router
 from app.services.conversation import ConversationService
 from app.providers.sarvam import SarvamGateway
+from app.tools.look_back import LookBackTool
 from app.tools.report import ReportTool
 from app.tools.visualization import RenderVisualizationTool
 from app.tools.registry import ToolRegistry
@@ -24,7 +25,7 @@ from db import database_url
 async def lifespan(app: FastAPI):
     engine = create_async_engine(database_url(), pool_pre_ping=True)
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
-    app.state.tool_registry = ToolRegistry([RenderVisualizationTool(), ReportTool(app.state.session_factory), SpendingBreakdownTool(app.state.session_factory), ResolveDateRangeTool(), SpendingSummaryTool(app.state.session_factory)])
+    app.state.tool_registry = ToolRegistry([LookBackTool(app.state.session_factory), RenderVisualizationTool(), ReportTool(app.state.session_factory), SpendingBreakdownTool(app.state.session_factory), ResolveDateRangeTool(), SpendingSummaryTool(app.state.session_factory)])
     try:
         async with httpx.AsyncClient(timeout=45) as http_client:
             local = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
@@ -32,7 +33,12 @@ async def lifespan(app: FastAPI):
             app.state.sarvam = None
             if key:
                 client = AsyncSarvamAI(api_subscription_key=key, httpx_client=http_client)
-                app.state.sarvam = SarvamGateway(client)
+                planner = os.getenv("SARVAM_PLANNER_MODEL", local.get("SARVAM_PLANNER_MODEL", "glm5.3-flash"))
+                # An explicitly empty setting restores the original 105B V1 route.
+                planner = (planner or "").strip()
+                app.state.sarvam = SarvamGateway(
+                    client, task_models={"planning": planner} if planner else None,
+                )
             app.state.conversation = ConversationService(
                 app.state.sarvam, app.state.tool_registry, app.state.session_factory)
             yield

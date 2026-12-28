@@ -134,14 +134,16 @@ The acceptance tests construct inputs from this known fixture. General settlemen
 - [x] Organize root backend packages and add main.py as the FastAPI entry point.
 - [x] Add async SQLAlchemy sessions and application-owned engine/HTTP client lifecycle.
 - [x] Verify concurrent PostgreSQL test sessions, ORM rollback and FastAPI lifespan.
-- [ ] Implement a validated simulation endpoint after agreeing on data retrieval.
-- [ ] Add account ownership checks and database-to-engine event mapping.
+- [x] Expose the validated Look Back endpoint using observed history.
+- [ ] Expose future simulation through an API.
+- [x] Add Look Back account ownership checks and observed ledger-to-engine mapping.
+- [ ] Map anticipated cash flows into future simulation inputs.
 - [ ] Expand recurring obligations into dated events.
-- [ ] Add convenient historical category/percentage spending changes with an explicit rounding rule.
+- [x] Add historical category/percentage reductions with cumulative half-up paise rounding.
 - [ ] Add unexpected expenses and income-pattern edits to the scenario contract.
 - [ ] Implement conversational scenario refinement and preserve unchanged assumptions.
 - [ ] Compare historical replay's ending position with the starting position for a future simulation.
-- [ ] Add automated PostgreSQL regression tests and isolated fixtures.
+- [x] Add Look Back PostgreSQL service/API regressions with rolled-back fixtures.
 - [ ] Add API contact and locale validation.
 
 ## Conversation-first interface
@@ -270,6 +272,77 @@ Live banking, statement ingestion, comprehensive budgeting, portfolio recommenda
 - [x] Configure per-task reasoning and token budgets and compare against the 30-turn live baseline.
 - [x] Agree on distinct date filter and grouping fields and regression cases for category reports versus monthly trends.
 - [x] Separate date extraction from report grouping and test grouped filter evidence.
-- [ ] Next together, agree on a historical spending reduction example and split the implementation around cash_flow.simulate.
+- [x] Agree on historical spending reduction and reuse cash_flow.simulate for Look Back.
 - [ ] Deferred reporting issues include dual grouping clarification, date correction flags and monthly narration labels.
 - [x] Hide the confidence indicator while keeping verification steps and the API score.
+- [x] Document all conversation languages, four profiles and current KPIs with browser captures and narrated demo.
+- [x] Refocus V1 video on four user-specific KPI comparisons, opening art and upcoming capabilities.
+- [x] Compare four Token Factory planners with fixed extraction and evaluate a shorter prompt.
+- [x] Enable GLM Flash planning and compare the full analyst suite with the previous default.
+- [ ] Review Hinglish script selection and EMI reply validation failures.
+## Look Back first experience
+
+The interactive form runs deterministic Python against the ledger. AI integration is pending.
+
+### Completed
+
+- [x] Agree on the percentage reduction example and per-account refund rule.
+- [x] Define and document validated request and result contracts.
+- [x] Fetch scoped historical ledger entries and verify account ownership.
+- [x] Reduce category net spending across selected accounts with exact paise allocation.
+- [x] Preserve refunds, protected commitments and the original ledger.
+- [x] Replay one bank or cash account through the shared daily engine.
+- [x] Check opening snapshots and reconcile available closing snapshots.
+- [x] Return baseline/scenario balances and funding-gap metrics.
+- [x] Expose POST /api/users/{user_id}/look-back with input and ownership errors.
+- [x] Connect Explore to the real endpoint.
+- [x] Add category, percentage, date, account and optional replay-account controls.
+- [x] Show spending KPIs, account comparisons, daily charts, monthly details and assumptions.
+- [x] Clear stale results on edits and cancel requests on edits or profile changes.
+- [x] Verify HTTP/PostgreSQL behavior and browser flows at 30% and 40%, expense-only mode and mobile width.
+- [x] Record 371 backend passes, frontend typecheck/build and browser verification.
+- [x] Document financial formulas in docs/FINANCIAL_MATH.md and usage in docs/LOOK_BACK.md.
+
+### Remaining for conversational Look Back
+
+- [ ] Review the current UI and result contract together.
+- [x] Register a validated Look Back tool that calls the same service.
+- [x] Route historical what-if requests through GLM Flash on Token Factory.
+- [x] Clarify missing assumptions and validate dates, account scope, category and percentage before execution.
+- [x] Narrate computed comparisons with Sarvam 105B in the selected language.
+- [x] Render Look Back comparisons in Ask Preksha and Assets.
+- [ ] Add the scenario-aware Ask Preksha panel and preserve explicit Explore account selection in its requests.
+- [x] Support conversational assumption edits while retaining unchanged parameters.
+- [x] Add mocked orchestration tests and dedicated Look Back eval cases.
+- [x] Run approved live checks of the complete conversational experience.
+
+### Later increments
+
+- [ ] Add bounded AI investigation and strategy discovery for Explore.
+- [ ] Extend scenario operations and model linked credit-card settlements.
+- [ ] Connect historical decisions to future cash-flow projections.
+- [ ] Design saved goals/runs and simulation confidence as described in the future backlog.
+
+## Future Explore ideas for review
+
+These are backlog candidates outside the current Look Back increment.
+
+- [ ] Let users define a financial goal with a target amount, deadline and starting progress. Allow a one-off simulation without saving a goal.
+- [ ] Test a decision against the user's own historical records. Compare actual and hypothetical outcomes, including the effect on progress toward the goal.
+- [ ] Let users carry a tested decision into a future projection with editable income, expense and payment assumptions. Show the projected goal gap and any dates when obligations could go unfunded. Keep past results distinct from future estimates.
+- [ ] Explain each result with the accounts, dates, input amounts, assumptions, calculation steps and limitations. Show how the baseline changes under the scenario.
+- [ ] Design a confidence score for the evidence behind each simulation. Explain how history coverage, balance reconciliation and uncertain assumptions affect it, what would improve it and when evidence is insufficient to score. Avoid presenting it as a probability of reaching the goal.
+- [ ] Let users save a goal or an individual simulation run, reopen it later, adjust assumptions and compare a new run with the original. Preserve the original inputs, data date and results. Agree on storage and retention before schema work.
+
+
+## Context-aware Explore milestones
+
+- [x] Return a typed Look Back simulation artifact with cached executed results.
+- [x] Add Open Simulation to chat and restore controls and results in Explore without execution.
+- [x] Preserve the originating browser conversation.
+- [x] Add dirty assumptions and Reset behavior.
+- [x] Verify artifact ownership, cache expiration, matching figures and no execution on handoff.
+- [ ] Add a collapsible Ask Preksha panel that explains the active executed scenario.
+- [ ] Introduce shared scenario revisions for manual runs and conversational updates.
+- [ ] Synchronize controls and results after updates, rejecting stale responses.
+- [ ] Extend the workspace to supported future-simulation types when their tools are ready.

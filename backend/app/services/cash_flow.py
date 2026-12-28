@@ -11,12 +11,18 @@ def _calculate(request: SimulationInput, *, apply_changes: bool) -> TimelineResu
     changes = {change.event_id: change for change in request.changes} if apply_changes else {}
     income = defaultdict(int)
     expenses = defaultdict(int)
+    other = defaultdict(int)
     for event in request.events:
         change = changes.get(event.id)
         event_date = change.date if change and change.date is not None else event.date
         amount = change.amount_paise if change and change.amount_paise is not None else event.amount_paise
-        amounts = income if event.direction == "income" else expenses
-        amounts[event_date] += amount
+        if event.direction == "income":
+            income[event_date] += amount
+        elif event.direction == "expense":
+            expenses[event_date] += amount
+        else:
+            # Transfers, reversals and adjustments affect cash but are not earnings or purchases.
+            other[event_date] += amount if event.direction == "other_inflow" else -amount
 
     days = []
     gaps = []
@@ -25,12 +31,12 @@ def _calculate(request: SimulationInput, *, apply_changes: bool) -> TimelineResu
     gap_start = None
     peak_shortfall = 0
     while current_date <= request.end_date:
-        closing = balance + income[current_date] - expenses[current_date]
+        closing = balance + income[current_date] - expenses[current_date] + other[current_date]
         shortfall = max(0, -closing)
         days.append(DailyBalance(
             date=current_date, opening_balance_paise=balance,
             income_paise=income[current_date], expenses_paise=expenses[current_date],
-            closing_balance_paise=closing, funding_required_paise=shortfall,
+            other_net_paise=other[current_date], closing_balance_paise=closing, funding_required_paise=shortfall,
         ))
         if shortfall:
             if gap_start is None:

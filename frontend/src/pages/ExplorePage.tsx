@@ -1,916 +1,245 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Box,
-  Button,
-  ButtonBase,
-  Card,
-  CardContent,
-  Chip,
-  Divider,
-  IconButton,
-  InputBase,
-  Slider,
-  Stack,
-  Typography,
+  Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, FormControlLabel,
+  IconButton, InputBase, MenuItem, Slider, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
-import MicNoneRoundedIcon from '@mui/icons-material/MicNoneRounded';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
-import {
-  DualLineChart,
-  IrregularCashFlowChart,
-} from '@/components/charts/ProjectionChart';
+import HistoryRounded from '@mui/icons-material/HistoryRounded';
+import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
 import { useFinancialData } from '@/context/FinancialData';
-import { ANANYA_LOOK_BACK_HISTORY, PERSONAS } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setDraft } from '@/store/conversationSlice';
+import { store } from '@/store';
 import {
-  setClientPaymentDelayed,
-  setExploreMode,
-  setFoodReductionPercent,
-  setLookAheadMonths,
-  setLookBackRange,
-  toggleExpenseReduction,
-} from '@/store/simulationSlice';
-import { prekshaColors } from '@/theme';
-import { formatCompactINR, formatINR } from '@/utils/format';
+  openedScenario, initializeWorkspace, editScenario, resetScenario,
+  startScenarioRequest, finishScenarioRequest, forgetScenario, type Workspace,
+} from '@/store/exploreSlice';
+import { selectThread } from '@/store/conversationSlice';
+import { getSimulation, executeScenario, type LookBackRequest } from '@/api/lookBack';
+import { sendConversationTurn } from '@/api/conversation';
+import { LANGUAGE_OPTIONS } from '@/data/languages';
+import { VoiceInput } from '@/components/VoiceInput';
+import { SpendingResultPanel } from '@/components/SpendingResultPanel';
+import { LookBackResults, categoryLabels, shortDate } from '@/components/LookBackResults';
+import { prekshaColors as c } from '@/theme';
+import type { AccountData } from '@/api/financial';
 
+function initial(asOf: string, accounts: AccountData[]): LookBackRequest {
+  const date = new Date(asOf + 'T12:00:00Z');
+  const first = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 6, 1, 12));
+  date.setUTCDate(0);
+  return { category: 'food_delivery', percentage: 30, start_date: first.toISOString().slice(0, 10),
+    end_date: date.toISOString().slice(0, 10), account_ids: accounts.map(a => a.id),
+    replay_account_id: accounts.find(a => a.kind === 'bank' || a.kind === 'cash')?.id ?? null };
+}
 export function ExplorePage() {
-  const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const { data, loading, error } = useFinancialData();
-  if (loading) return <Typography>Loading financial context...</Typography>;
-  if (error || !data) return <Typography>{error ?? 'Financial context is unavailable.'}</Typography>;
-  const { persona, overview } = data;
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
-    maximumFractionDigits: 0 });
-  return <Stack spacing={3}>
-    <Box>
-      <Typography variant="h2">Explore {persona.name.split(' ')[0]}'s finances</Typography>
-      <Typography variant="body2" color="text.secondary">
-        Ask a question about recorded spending or upcoming commitments.
-      </Typography>
-    </Box>
-    <Card><CardContent sx={{ p: 3 }}>
-      <Typography variant="h4">Current context</Typography>
-      <Typography variant="body2" sx={{ mt: 1 }}>
-        Spendable balance as of {overview.as_of}: {overview.available_balance_paise === null
-          ? 'Unavailable' : money.format(overview.available_balance_paise / 100)}
-      </Typography>
-      <Typography variant="body2">
-        Recorded spending last month: {money.format(overview.spending_paise / 100)}
-      </Typography>
-      <Typography variant="body2">
-        Scheduled outflows in the next 30 days: {money.format(overview.upcoming_outflow_paise / 100)}
-      </Typography>
-    </CardContent></Card>
-    <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-      {persona.promptSuggestions.map(question => <Button key={question} variant="outlined"
-        onClick={() => { dispatch(setDraft(question)); navigate('/ask'); }}>
-        {question}
-      </Button>)}
-    </Stack>
-  </Stack>;
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const id = params.get('scenario');
+  const persona = useAppSelector(state => state.app.personaId);
+  const workspace = useAppSelector(state => data ? state.explore.scenarios[data.user.id] : undefined);
+  const [opening, setOpening] = useState('');
+  const [failure, setFailure] = useState('');
+  useEffect(() => {
+    setFailure('');
+    if (!data) return;
+    const accounts = data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR');
+    dispatch(initializeWorkspace({ user: data.user.id, persona, draft: initial(data.overview.as_of, accounts) }));
+    const existing = store.getState().explore.scenarios[data.user.id];
+    const target = id ?? existing?.artifact?.id;
+    if (!target) { setOpening(''); return; }
+    setOpening(data.user.id + target);
+    const abort = new AbortController();
+    void getSimulation(data.user.id, target, abort.signal).then(artifact => {
+      if (abort.signal.aborted) return;
+      dispatch(openedScenario({ artifact, persona, threadId: existing?.artifact?.id === artifact.id ? existing.threadId : null }));
+      setOpening('');
+    }).catch((cause: unknown) => {
+      if (!abort.signal.aborted) { setFailure(cause instanceof Error ? cause.message : 'Unable to open scenario.'); setOpening(''); }
+    });
+    return () => abort.abort();
+  }, [data?.user.id, id, persona, dispatch]);
+  if (loading) return <Typography sx={{ p: 3 }}>Loading financial context…</Typography>;
+  if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (failure) return <Stack spacing={2} sx={{ p: 3 }}><Alert severity="warning">{failure}</Alert><Button onClick={() => navigate('/ask')}>Return to Ask Preksha</Button><Button onClick={() => {
+    const accounts = data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR');
+    dispatch(forgetScenario(data.user.id));
+    dispatch(initializeWorkspace({ user: data.user.id, persona, draft: initial(data.overview.as_of, accounts) }));
+    setFailure(''); setOpening('');
+    navigate('/explore', { replace: true });
+  }}>Start a new comparison</Button></Stack>;
+  if (opening || !workspace || workspace.persona !== persona || (id && workspace.artifact?.id !== id))
+    return <Typography sx={{ p: 3 }}>Opening your simulation…</Typography>;
+  return <ExploreWorkspace key={data.user.id} user={data.user.id} name={data.user.display_name}
+    accounts={data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR')}
+    asOf={data.overview.as_of} workspace={workspace} />;
 }
 
-function LookAheadSalaried({
-  start,
-  baseSpend,
-  months,
-  expenseReduction,
-  refinementText,
-  setRefinementText,
-  onToggleReduction,
-  onSimulate,
-}: {
-  start: number;
-  baseSpend: number;
-  months: number;
-  expenseReduction: number;
-  refinementText: string;
-  setRefinementText: (v: string) => void;
-  onToggleReduction: () => void;
-  onSimulate: () => void;
+function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
+  user: string; name: string; accounts: AccountData[]; asOf: string; workspace: Workspace;
 }) {
-  const adjustedSpend = Math.max(5000, baseSpend - expenseReduction);
-  const noBreakClosing = start + 30000 * months;
-  const breakClosing = start - baseSpend * months;
-  const adjustedClosing = start - adjustedSpend * months;
-
-  const labels = ['Oct (Hist.)', 'Nov (Hist.)', 'Dec (Now)', 'Jan (Est.)', 'Feb (Est.)', 'Mar (Est.)'];
-  const baseSeries = [
-    Math.max(0, start - 60000),
-    Math.max(0, start - 30000),
-    start,
-    start + 30000,
-    start + 60000,
-    start + 90000,
-  ];
-  const breakSeries = [
-    Math.max(0, start - 60000),
-    Math.max(0, start - 30000),
-    start,
-    start - adjustedSpend,
-    start - adjustedSpend * 2,
-    start - adjustedSpend * 3,
-  ];
-
-  return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(320px, 1fr)' },
-        gap: 3,
-      }}
-    >
-      <Card>
-        <CardContent sx={{ p: { xs: 2.75, md: 3.75 } }}>
-          <Typography variant="caption" sx={{ display: 'block', mb: 0.75 }}>
-            Scenario: “What if I take a {months}-month unpaid career break?”
-          </Typography>
-
-          <Stack direction="row" alignItems="baseline" spacing={1.5} flexWrap="wrap" mb={0.75}>
-            <Typography
-              className="tabular"
-              sx={{
-                fontFamily: '"Fira Code", monospace',
-                fontWeight: 600,
-                fontSize: { xs: '2.2rem', md: '2.65rem' },
-                lineHeight: 1.05,
-              }}
-            >
-              {formatINR(adjustedClosing)}
-            </Typography>
-            <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 500 }}>
-              Estimated closing balance
-            </Typography>
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const language = useAppSelector(state => state.app.language);
+  const mode = useAppSelector(state => state.app.languageMode);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement | null>(null);
+  const artifact = workspace.artifact;
+  const result = artifact?.result;
+  const draft = workspace.draft;
+  const reference = artifact?.reference_date ?? asOf;
+  const lang = LANGUAGE_OPTIONS.find(option => option.code === language) ?? LANGUAGE_OPTIONS[0];
+  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [workspace.messages.length]);
+  function edit(patch: Partial<LookBackRequest>) {
+    abort.current?.abort();
+    dispatch(editScenario({ user, patch }));
+  }
+  async function send(text?: string) {
+    const query = (text ?? question).trim();
+    if (!query || workspace.pending || voiceBusy || !artifact) return;
+    abort.current?.abort();
+    const controller = new AbortController(); abort.current = controller;
+    dispatch(startScenarioRequest({ user, question: query, id: crypto.randomUUID() }));
+    const generation = store.getState().explore.scenarios[user].generation;
+    setQuestion(''); setVoiceError(null);
+    try {
+      const response = await sendConversationTurn(user, {
+        text: query, scenario_id: artifact.id, scenario_revision: artifact.revision, reference_date: reference,
+        language: lang.locale, script_style: lang.scriptStyle, language_mode: mode,
+        history: workspace.messages.slice(-8).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 4000) })),
+      }, controller.signal);
+      if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, artifact: response.simulation, response }));
+    } catch (cause) {
+      if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, error: cause instanceof Error ? cause.message : 'Unable to answer.' }));
+    }
+  }
+  async function run() {
+    if (workspace.pending) return;
+    abort.current?.abort();
+    const controller = new AbortController(); abort.current = controller;
+    dispatch(startScenarioRequest({ user }));
+    const generation = store.getState().explore.scenarios[user].generation;
+    try {
+      const next = await executeScenario(user, draft, controller.signal, artifact);
+      if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, artifact: next }));
+    } catch (cause) {
+      if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, error: cause instanceof Error ? cause.message : 'Unable to compare.' }));
+    }
+  }
+  const invalid = !draft.account_ids.length || !draft.start_date || !draft.end_date ||
+    draft.start_date > draft.end_date || draft.end_date > reference;
+  const field = { '& .MuiInputBase-root': { bgcolor: '#F7F5EF', borderRadius: 5, fontSize: 11, height: 33 }, '& .MuiInputLabel-root': { fontSize: 11 }, '& fieldset': { borderColor: '#E5E0D8' } };
+  const selectedNames = accounts.filter(a => draft.account_ids.includes(a.id)).map(a => a.name);
+  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: panelOpen ? 'minmax(0,1fr) 320px' : 'minmax(0,1fr)' }, height: { lg: '100%' }, minHeight: 0, overflow: { lg: 'hidden' } }}>
+    <Box sx={{ overflowY: { lg: 'auto' }, p: { xs: 2, md: 2.5 }, minWidth: 0, scrollbarWidth: 'thin' }}>
+      <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} mb={.6}>
+          <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Explore / Look Back · Active financial persona: {name}</Typography>
+          {!panelOpen && <Button size="small" onClick={() => setPanelOpen(true)} startIcon={<AutoAwesomeRounded sx={{ fontSize: 13 }} />}>Ask Preksha</Button>}
+        </Stack>
+        <Typography variant="h2" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 650, letterSpacing: '-.6px' }}>Scenario: Reduce {categoryLabels[draft.category].toLowerCase()} spending</Typography>
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: .5, mb: 2 }}>Simulation period: {shortDate(draft.start_date || asOf)} – {shortDate(draft.end_date || asOf)} {artifact ? ' · Revision ' + artifact.revision : ''}</Typography>
+        <Box sx={{ bgcolor: 'rgba(255,255,255,.86)', border: '1px solid', borderColor: c.sandBorder, borderRadius: '18px', p: 2, mb: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.1fr 1.5fr 1fr 1fr' }, gap: 1.5, alignItems: 'end' }}>
+            <TextField select label="Expense category" size="small" value={draft.category} onChange={e => edit({ category: e.target.value as LookBackRequest['category'] })} sx={field}>
+              {Object.entries(categoryLabels).map(([key, label]) => <MenuItem key={key} value={key}>{label.toLowerCase()}</MenuItem>)}
+            </TextField>
+            <Box><Stack direction="row" justifyContent="space-between"><Typography sx={{ fontSize: 10 }}>Percentage reduction</Typography><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>1% – 100%</Typography></Stack>
+              <Stack direction="row" alignItems="center" spacing={1.5}><Slider aria-label="Spending reduction percentage" size="small" min={1} max={100} value={draft.percentage} onChange={(_, value) => edit({ percentage: value as number })} />
+                <Chip size="small" label={draft.percentage + '%'} sx={{ fontSize: 11, height: 25, bgcolor: '#F0ECE5' }} /></Stack>
+            </Box>
+            <TextField label="Start date" type="date" size="small" value={draft.start_date} slotProps={{ inputLabel: { shrink: true } }} onChange={e => edit({ start_date: e.target.value })} sx={field} />
+            <TextField label="End date" type="date" size="small" value={draft.end_date} slotProps={{ inputLabel: { shrink: true } }} onChange={e => edit({ end_date: e.target.value })} sx={field} />
+          </Box>
+          <Stack direction="row" spacing={.7} alignItems="center" flexWrap="wrap" useFlexGap mt={1.5}>
+            <Typography sx={{ fontSize: 10 }}>Accounts:</Typography>
+            {selectedNames.map(name => <Chip key={name} label={name} size="small" sx={{ fontSize: 10, height: 23, bgcolor: '#F4F1E9' }} />)}
+            <Button size="small" startIcon={<TuneRounded sx={{ fontSize: 12 }} />} sx={{ fontSize: 10, minWidth: 0, py: .1 }} onClick={() => setAccountsOpen(v => !v)}>Edit accounts</Button>
           </Stack>
-
-          <Typography variant="body2" color="text.secondary" mb={2}>
-            Projected cash remaining after {months} months with ₹0 salary and{' '}
-            {formatINR(adjustedSpend)}/mo expenses.
-          </Typography>
-
-          <Button
-            variant="contained"
-            startIcon={<TuneRoundedIcon fontSize="small" />}
-            onClick={onToggleReduction}
-            sx={{ mb: 3 }}
-          >
-            {expenseReduction > 0
-              ? `−${formatINR(expenseReduction)}/mo applied`
-              : 'Apply −₹5,000/mo spend'}
-          </Button>
-
-          <DualLineChart
-            title="Observed history (solid) vs. Conditional projection (dashed)"
-            legendPrimary={`Baseline (${formatCompactINR(noBreakClosing)})`}
-            legendSecondary={`${months}-Mo Break (${formatCompactINR(adjustedClosing)})`}
-            secondaryColor={prekshaColors.dustyMauve}
-            labels={labels}
-            primarySeries={baseSeries}
-            secondarySeries={breakSeries}
-            splitIndex={2}
-            splitLabel={`Today (${formatINR(start)})`}
-            height={230}
-          />
-
-          <Box
-            sx={{
-              mt: 3,
-              background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
-              border: `1px solid ${prekshaColors.lavenderBorder}`,
-              borderRadius: 4,
-              p: 2.25,
-            }}
-          >
-            <Stack direction="row" justifyContent="space-between" mb={1}>
-              <Stack direction="row" spacing={0.6} alignItems="center">
-                <AutoAwesomeOutlinedIcon sx={{ fontSize: 15, color: prekshaColors.dustyMauve }} />
-                <Typography variant="caption" sx={{ fontWeight: 600, color: prekshaColors.inkBlack }}>
-                  Refine conversationally
-                </Typography>
-              </Stack>
-              <Typography className="mono" variant="caption" sx={{ color: prekshaColors.sagePositive }}>
-                With −{formatINR(expenseReduction)}/mo: {formatINR(adjustedClosing)}
-              </Typography>
-            </Stack>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                bgcolor: prekshaColors.pureWhite,
-                borderRadius: 9999,
-                pl: 2,
-                pr: 0.75,
-                py: 0.6,
-              }}
-            >
-              <InputBase
-                fullWidth
-                value={refinementText}
-                onChange={(e) => setRefinementText(e.target.value)}
-                placeholder="What if I also apply my −₹1,050/mo food delivery savings?"
-                sx={{ fontSize: '0.88rem' }}
-              />
-              <IconButton size="small" sx={{ bgcolor: prekshaColors.softLavender }}>
-                <MicNoneRoundedIcon fontSize="small" />
-              </IconButton>
-              <Button variant="contained" size="small" onClick={onSimulate}>
-                Simulate
-              </Button>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
-
-      <Stack spacing={3}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-          <Card>
-            <CardContent sx={{ p: 2.5 }}>
-              <Typography variant="caption" sx={{ display: 'block', mb: 0.75 }}>
-                Baseline (No break)
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.45rem' }}
-              >
-                {formatINR(noBreakClosing)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: prekshaColors.sagePositive, fontWeight: 500 }}>
-                +{formatINR(30000 * months)} saved
-              </Typography>
-            </CardContent>
-          </Card>
-
-          <Card sx={{ bgcolor: prekshaColors.inkBlack, color: prekshaColors.pureWhite }}>
-            <CardContent sx={{ p: 2.5 }}>
-              <Typography variant="caption" sx={{ color: '#C4C2BA', display: 'block', mb: 0.75 }}>
-                {months}-Month Break
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.45rem' }}
-              >
-                {formatINR(breakClosing)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#C4C2BA' }}>
-                {formatINR(start - adjustedSpend * months)} if trimmed
-              </Typography>
-            </CardContent>
-          </Card>
+          <Collapse in={accountsOpen}><Stack direction="row" useFlexGap flexWrap="wrap" sx={{ '& .MuiFormControlLabel-label': { fontSize: 11 } }}>
+            {accounts.map(a => <FormControlLabel key={a.id} label={a.name} control={<Checkbox size="small" checked={draft.account_ids.includes(a.id)} onChange={(_, checked) => edit({
+              account_ids: checked ? [...draft.account_ids, a.id] : draft.account_ids.filter(id => id !== a.id),
+              replay_account_id: !checked && draft.replay_account_id === a.id ? null : draft.replay_account_id,
+            })} />} />)}
+          </Stack></Collapse>
+          <Stack direction="row" gap={1} alignItems="center" mt={1}>
+            <Typography sx={{ fontSize: 10 }}>Replay:</Typography>
+            <TextField select size="small" value={draft.replay_account_id ?? ''} onChange={e => edit({ replay_account_id: e.target.value || null })}
+              slotProps={{ select: { inputProps: { 'aria-label': 'Daily balance replay account' } } }} sx={{ ...field, minWidth: 190 }}>
+              <MenuItem value="">Expense comparison only</MenuItem>
+              {accounts.filter(a => draft.account_ids.includes(a.id) && ['bank', 'cash'].includes(a.kind)).map(a => <MenuItem key={a.id} value={a.id}>{a.name}</MenuItem>)}
+            </TextField>
+            <Box sx={{ flex: 1 }} />
+            <Button size="small" onClick={() => { abort.current?.abort(); dispatch(resetScenario({ user, fallback: initial(asOf, accounts) })); }}>Reset</Button>
+            <Button variant="contained" size="small" disabled={invalid || workspace.pending} onClick={() => void run()} sx={{ px: 2, fontSize: 11 }}>
+              {workspace.pending ? 'Working…' : '▶ Run Simulation'}
+            </Button>
+          </Stack>
         </Box>
-
-        <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Typography variant="h4" mb={2}>
-              Editable assumptions
-            </Typography>
-            <Stack spacing={1.25}>
-              {[
-                { label: 'Starting balance', value: formatINR(start) },
-                { label: 'Break duration', value: `${months} months` },
-                { label: 'Monthly salary (break)', value: '₹0 (paused)' },
-                {
-                  label: 'Monthly expenses',
-                  value: `${formatINR(baseSpend)} → ${formatINR(adjustedSpend)}`,
-                  highlight: true,
-                },
-              ].map((row) => (
-                <Stack
-                  key={row.label}
-                  direction="row"
-                  justifyContent="space-between"
-                  sx={{
-                    px: 2,
-                    py: 1.25,
-                    borderRadius: 3,
-                    bgcolor: row.highlight ? prekshaColors.lavenderCard : prekshaColors.warmIvory,
-                  }}
-                >
-                  <Typography variant="caption" sx={{ color: prekshaColors.inkBlack }}>
-                    {row.label}
-                  </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
-                    {row.value}
-                  </Typography>
-                </Stack>
-              ))}
-            </Stack>
-            <Box sx={{ mt: 2.5 }}>
-              <Typography variant="caption" sx={{ display: 'block', mb: 0.25 }}>
-                How Preksha calculates this
-              </Typography>
-              <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 500 }}>
-                {formatINR(start)} − ({months} × {formatINR(adjustedSpend)}) ={' '}
-                {formatINR(adjustedClosing)}
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Typography variant="subtitle1" mb={1.75}>
-              Monthly cash flow breakdown
-            </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.25 }}>
-              {[1, 2, 3].map((m) => (
-                <Box
-                  key={m}
-                  sx={{
-                    bgcolor: m === 3 ? prekshaColors.lavenderCard : prekshaColors.warmIvory,
-                    borderRadius: 3,
-                    p: 1.5,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Typography variant="caption" sx={{ display: 'block' }}>
-                    Month {m}
-                  </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.82rem', fontWeight: 500 }}>
-                    {formatINR(start - adjustedSpend * m)}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          </CardContent>
-        </Card>
-      </Stack>
+        {workspace.error && <Alert severity="error" sx={{ mb: 2, fontSize: 12 }} action={artifact ? <Button size="small" onClick={async () => {
+          try {
+            const latest = await getSimulation(user, artifact.id, new AbortController().signal);
+            dispatch(openedScenario({ artifact: latest, persona: workspace.persona, threadId: workspace.threadId }));
+          } catch {
+            dispatch(forgetScenario(user));
+            dispatch(initializeWorkspace({ user, persona: workspace.persona, draft: initial(asOf, accounts) }));
+            navigate('/explore', { replace: true });
+          }
+        }}>Refresh</Button> : undefined}>{workspace.error}</Alert>}
+        {workspace.dirty && <Alert severity="info" sx={{ mb: 2, fontSize: 12 }}>Assumptions changed. Run Simulation to update the comparison. The assistant still refers to the last executed result.</Alert>}
+        {result && !workspace.dirty ? <LookBackResults result={result} accounts={accounts} /> :
+          <Box sx={{ bgcolor: 'rgba(255,255,255,.7)', border: '1px solid', borderColor: c.sandBorder, borderRadius: 4, p: 4, textAlign: 'center' }}>
+            <HistoryRounded sx={{ color: c.dustyMauve, fontSize: 32 }} /><Typography variant="h4" mt={1}>{workspace.dirty ? 'Ready to compare your changes' : 'Explore a different past'}</Typography>
+            <Typography variant="body2" color="text.secondary" mt={1}>Choose your assumptions and run a comparison to see spending, daily balances and funding gaps.</Typography>
+          </Box>}
+        {workspace.threadId && <Button size="small" sx={{ mt: 2 }} onClick={() => {
+          dispatch(selectThread({ personaId: workspace.persona, threadId: workspace.threadId! })); navigate('/ask');
+        }}>Back to originating conversation</Button>}
+      </Box>
     </Box>
-  );
-}
-
-function LookAheadIrregular({
-  name,
-  delayed,
-  onChangeDelayed,
-  onGoLookBack,
-}: {
-  name: string;
-  delayed: boolean;
-  onChangeDelayed: (d: boolean) => void;
-  onGoLookBack: () => void;
-}) {
-  const gapDays = delayed ? 12 : 5;
-  const endDate = delayed ? '27th' : '20th';
-
-  return (
-    <Stack spacing={3}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.8fr) minmax(300px, 1fr)' },
-          gap: 3,
-        }}
-      >
-        <Card>
-          <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-            <Stack direction="row" justifyContent="space-between" mb={1.25}>
-              <Typography variant="caption" sx={{ fontWeight: 500 }}>
-                {name} · Self-employed Electrician
-              </Typography>
-              <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
-                Confirmed cash: ₹12,000
-              </Typography>
-            </Stack>
-            <Typography variant="h2" sx={{ mb: 1.5 }}>
-              “Agar client ne payment ek hafta late kiya, toh kya hoga?”
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
-              Starting with ₹12,000 confirmed cash, three upcoming obligations create a temporary
-              funding gap on the <strong>15th</strong> before your anticipated ₹18,000 client
-              payment arrives.
-            </Typography>
-
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-              spacing={1.5}
-              sx={{
-                bgcolor: prekshaColors.warmIvory,
-                border: `1px solid ${prekshaColors.sandBorder}`,
-                borderRadius: 4,
-                p: 2,
-              }}
-            >
-              <Box>
-                <Typography variant="subtitle2">Anticipated client payment (₹18,000)</Typography>
-                <Typography variant="caption">
-                  {delayed
-                    ? 'Delayed (27th) → 12-day funding gap (15th to 27th)'
-                    : 'Baseline (20th) → 5-day funding gap (15th to 20th)'}
-                </Typography>
-              </Box>
-              <Stack
-                direction="row"
-                sx={{
-                  bgcolor: prekshaColors.pureWhite,
-                  border: `1px solid ${prekshaColors.sandBorder}`,
-                  borderRadius: 9999,
-                  p: 0.4,
-                }}
-              >
-                <ButtonBase
-                  onClick={() => onChangeDelayed(false)}
-                  sx={{
-                    px: 1.75,
-                    py: 0.6,
-                    borderRadius: 9999,
-                    fontSize: '0.78rem',
-                    fontWeight: 500,
-                    bgcolor: !delayed ? prekshaColors.inkBlack : 'transparent',
-                    color: !delayed ? prekshaColors.pureWhite : prekshaColors.inkBlack,
-                  }}
-                >
-                  20th (Baseline)
-                </ButtonBase>
-                <ButtonBase
-                  onClick={() => onChangeDelayed(true)}
-                  sx={{
-                    px: 1.75,
-                    py: 0.6,
-                    borderRadius: 9999,
-                    fontSize: '0.78rem',
-                    fontWeight: 500,
-                    bgcolor: delayed ? prekshaColors.inkBlack : 'transparent',
-                    color: delayed ? prekshaColors.pureWhite : prekshaColors.inkBlack,
-                  }}
-                >
-                  27th (Delayed)
-                </ButtonBase>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-
-        <Card
-          sx={{
-            bgcolor: prekshaColors.terracottaTint,
-            borderColor: '#EBC8BC',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <CardContent
-            sx={{
-              p: { xs: 3, md: 3.5 },
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-            }}
-          >
-            <Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
-                <Typography
-                  variant="caption"
-                  sx={{ color: prekshaColors.terracottaDark, fontWeight: 600 }}
-                >
-                  Projected funding gap
-                </Typography>
-                <InfoOutlinedIcon sx={{ fontSize: 18, color: prekshaColors.terracottaDark }} />
-              </Stack>
-              <Typography
-                className="tabular"
-                sx={{
-                  fontFamily: '"Fira Code", monospace',
-                  fontWeight: 600,
-                  fontSize: '2.65rem',
-                  color: prekshaColors.terracottaDark,
-                  lineHeight: 1.05,
-                }}
-              >
-                −₹3,000
-              </Typography>
-              <Typography variant="subtitle2" sx={{ color: prekshaColors.terracottaDark, mt: 0.75 }}>
-                Begins on the 15th (School fees)
-              </Typography>
-            </Box>
-
-            <Box sx={{ bgcolor: prekshaColors.pureWhite, borderRadius: 3.5, p: 2, mt: 2.5 }}>
-              <Stack direction="row" justifyContent="space-between" mb={0.5}>
-                <Typography variant="caption" sx={{ fontWeight: 500 }}>
-                  Shortfall duration
-                </Typography>
-                <Typography
-                  className="mono"
-                  sx={{ fontSize: '0.78rem', fontWeight: 600, color: prekshaColors.terracottaDark }}
-                >
-                  {gapDays} days (15th–{endDate})
-                </Typography>
-              </Stack>
-              <Typography variant="caption">
-                Negative projected balances represent temporary funding gaps, not debt.
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
+    {panelOpen && <Box component="aside" aria-label="Scenario Ask Preksha" sx={{ borderLeft: { lg: '1px solid' }, borderColor: c.sandBorder, bgcolor: 'rgba(250,249,245,.94)', display: 'flex', flexDirection: 'column', minHeight: { xs: 480, lg: 0 }, maxHeight: { xs: 650, lg: 'none' }, minWidth: 0 }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 1.5, borderBottom: '1px solid', borderColor: c.sandBorder }}>
+        <AutoAwesomeRounded sx={{ fontSize: 17, color: c.dustyMauve }} /><Box sx={{ flex: 1 }}><Typography sx={{ fontSize: 12, fontWeight: 600 }}>Ask Preksha</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{artifact ? 'Synced · ' + artifact.result.request.percentage + '% · Revision ' + artifact.revision : 'Run your first simulation'}</Typography></Box>
+        <Tooltip title="Collapse assistant"><IconButton size="small" aria-label="Collapse scenario assistant" onClick={() => setPanelOpen(false)}><ChevronRightRounded fontSize="small" /></IconButton></Tooltip>
+      </Stack>
+      <Box sx={{ flex: 1, overflowY: 'auto', p: 1.5, scrollbarWidth: 'thin' }} aria-live="polite">
+        {workspace.messages.length === 0 && <Box sx={{ p: 1.5, bgcolor: '#F4F2EB', borderRadius: 3, border: '1px solid', borderColor: c.sandBorder }}><Typography sx={{ fontSize: 11 }}>
+          {artifact ? 'Ask about this comparison or change an assumption. Try “Why is additional cash lower than expense reduction?”' : 'Run a simulation to explore its results here. You can then change assumptions in your own words.'}
+        </Typography></Box>}
+        {workspace.messages.map(message => <Box key={message.id} sx={{ ml: message.sender === 'user' ? 2 : 0, mb: 1.5, p: 1.5, borderRadius: 3, bgcolor: message.sender === 'user' ? '#E8DAEB' : '#F6F4EE', border: '1px solid', borderColor: message.sender === 'user' ? '#DDCEE2' : c.sandBorder }}>
+          {message.sender === 'preksha' && <Typography sx={{ fontSize: 10, fontWeight: 600, mb: .6 }}>Preksha</Typography>}
+          <Typography sx={{ fontSize: 11.5, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
+          {message.response?.execution && !message.response.look_back && <SpendingResultPanel response={message.response} />}
+        </Box>)}
+        {workspace.pending && <Stack direction="row" spacing={1}><CircularProgress size={12} /><Typography sx={{ fontSize: 11 }}>Checking your question…</Typography></Stack>}
+        <div ref={end} />
       </Box>
-
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(320px, 1fr)' },
-          gap: 3,
-        }}
-      >
-        <Stack spacing={3}>
-          <Card>
-            <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="baseline" mb={2}>
-                <Box>
-                  <Typography variant="h4">Daily Cash Flow Timeline (1st – 30th)</Typography>
-                  <Typography variant="caption">
-                    Shaded terracotta zone highlights days below ₹0
-                  </Typography>
-                </Box>
-                <Typography className="mono" sx={{ fontSize: '0.8rem', fontWeight: 500 }}>
-                  Confirmed start: ₹12,000
-                </Typography>
-              </Stack>
-              <IrregularCashFlowChart delayed={delayed} />
-            </CardContent>
-          </Card>
-
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <Card>
-              <CardContent sx={{ p: 2.75 }}>
-                <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                  Baseline (Paid on 20th)
-                </Typography>
-                <Typography
-                  sx={{ fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif', fontWeight: 600, fontSize: '1.6rem' }}
-                >
-                  5-day gap
-                </Typography>
-                <Typography variant="caption">Ends month at +₹15,000</Typography>
-              </CardContent>
-            </Card>
-            <Card sx={{ bgcolor: prekshaColors.inkBlack, color: prekshaColors.pureWhite }}>
-              <CardContent sx={{ p: 2.75 }}>
-                <Typography variant="caption" sx={{ color: '#C4C2BA', display: 'block', mb: 0.5 }}>
-                  Hypothetical (Delayed to 27th)
-                </Typography>
-                <Typography
-                  sx={{ fontFamily: '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif', fontWeight: 600, fontSize: '1.6rem' }}
-                >
-                  12-day gap
-                </Typography>
-                <Typography variant="caption" sx={{ color: '#C4C2BA' }}>
-                  +7 extra days below ₹0
-                </Typography>
-              </CardContent>
-            </Card>
-          </Box>
+      <Box sx={{ p: 1.5, borderTop: '1px solid', borderColor: c.sandBorder }}>
+        <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1 }}>Suggested follow-ups</Typography>
+        <Stack spacing={.7} alignItems="flex-start" mb={1.5}>
+          {['What if I reduce spending by 40%?', 'Which month benefits the most?', 'Explain the funding gaps.', 'What assumptions are being made?'].map(text =>
+            <Button key={text} size="small" disabled={!artifact || workspace.pending || voiceBusy} onClick={() => void send(text)} sx={{ fontSize: 9.5, bgcolor: '#F1EFE7', border: '1px solid #E5E1D7', borderRadius: 9, py: .25, px: 1.2, textAlign: 'left' }}>{text}</Button>)}
         </Stack>
-
-        <Stack spacing={3}>
-          <Card>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="subtitle1" mb={2}>
-                Upcoming obligations &amp; anticipated inflow
-              </Typography>
-              <Stack spacing={0}>
-                {PERSONAS.ravi.upcomingObligations.map((item, idx) => (
-                  <Box key={item.id}>
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
-                      sx={{
-                        py: 1.5,
-                        px: item.isFundingGapTrigger ? 1.5 : 0,
-                        mx: item.isFundingGapTrigger ? -1.5 : 0,
-                        borderRadius: 2.5,
-                        bgcolor: item.isFundingGapTrigger
-                          ? prekshaColors.terracottaTint
-                          : 'transparent',
-                      }}
-                    >
-                      <Box>
-                        <Typography
-                          variant="subtitle2"
-                          sx={{
-                            color: item.isFundingGapTrigger
-                              ? prekshaColors.terracottaDark
-                              : item.isAnticipated
-                                ? prekshaColors.sagePositive
-                                : prekshaColors.inkBlack,
-                          }}
-                        >
-                          {item.title}
-                        </Typography>
-                        <Typography variant="caption">
-                          {item.dayLabel}th · {item.subtitle}
-                        </Typography>
-                      </Box>
-                      <Typography
-                        className="mono"
-                        sx={{
-                          fontSize: '0.82rem',
-                          fontWeight: 500,
-                          color: item.isAnticipated
-                            ? prekshaColors.sagePositive
-                            : item.isFundingGapTrigger
-                              ? prekshaColors.terracottaDark
-                              : prekshaColors.inkBlack,
-                        }}
-                      >
-                        {item.amount > 0 ? `+${formatINR(item.amount)}` : `−${formatINR(Math.abs(item.amount))}`}
-                      </Typography>
-                    </Stack>
-                    {idx < PERSONAS.ravi.upcomingObligations.length - 1 && <Divider />}
-                  </Box>
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
-
-          <Card
-            sx={{
-              background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
-              borderColor: prekshaColors.lavenderBorder,
-            }}
-          >
-            <CardContent sx={{ p: 3 }}>
-              <Stack direction="row" spacing={0.6} alignItems="center" mb={0.75}>
-                <AutoAwesomeOutlinedIcon sx={{ fontSize: 15, color: prekshaColors.dustyMauve }} />
-                <Typography variant="subtitle2">Could past choices have prevented this gap?</Typography>
-              </Stack>
-              <Typography variant="body2" mb={2.25}>
-                Replay the last 3 months to see how setting aside ₹1,000/mo from earlier jobs would
-                have kept your 15th balance positive.
-              </Typography>
-              <Button
-                variant="contained"
-                endIcon={<HistoryRoundedIcon fontSize="small" />}
-                onClick={onGoLookBack}
-              >
-                Explore in Look Back
-              </Button>
-            </CardContent>
-          </Card>
-        </Stack>
-      </Box>
-    </Stack>
-  );
-}
-
-function LookBackView({
-  personaName,
-  actualBalance,
-  reductionPercent,
-  onChangeReduction,
-  onExploreFuture,
-}: {
-  personaName: string;
-  actualBalance: number;
-  reductionPercent: number;
-  onChangeReduction: (v: number) => void;
-  onExploreFuture: () => void;
-}) {
-  const actualTotal = ANANYA_LOOK_BACK_HISTORY.reduce((sum, p) => sum + p.actualSpend, 0);
-  const savingsTotal = Math.round(actualTotal * (reductionPercent / 100));
-  const hypotheticalSpend = actualTotal - savingsTotal;
-  const hypotheticalBalance = actualBalance + savingsTotal;
-
-  const labels = ANANYA_LOOK_BACK_HISTORY.map((p) => p.month);
-  const actualSeries = ANANYA_LOOK_BACK_HISTORY.map((p) => p.actualBalance);
-  let cumulativeSaving = 0;
-  const hypoSeries = ANANYA_LOOK_BACK_HISTORY.map((p) => {
-    cumulativeSaving += Math.round(p.actualSpend * (reductionPercent / 100));
-    return p.actualBalance + cumulativeSaving;
-  });
-
-  const q3Actual = ANANYA_LOOK_BACK_HISTORY.slice(0, 3).reduce((s, p) => s + p.actualSpend, 0);
-  const q4Actual = ANANYA_LOOK_BACK_HISTORY.slice(3).reduce((s, p) => s + p.actualSpend, 0);
-
-  return (
-    <Stack spacing={3}>
-      <Card>
-        <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: '1fr auto' },
-              gap: 3,
-              alignItems: 'center',
-            }}
-          >
-            <Box>
-              <Typography variant="caption" sx={{ fontWeight: 500, display: 'block', mb: 0.75 }}>
-                Historical backtesting · Observed records unchanged
-              </Typography>
-              <Typography variant="h1" sx={{ mb: 1.25 }}>
-                What could have been?
-              </Typography>
-              <Typography variant="body1" color="text.secondary">
-                Testing: <strong>“What if I had spent {reductionPercent}% less on food delivery over the past six months?”</strong>
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                background: 'linear-gradient(135deg, #F6F0F8 0%, #ECE1F0 100%)',
-                border: `1px solid ${prekshaColors.lavenderBorder}`,
-                borderRadius: 4,
-                p: 3,
-                minWidth: { xs: '100%', md: 240 },
-              }}
-            >
-              <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
-                Potential additional savings
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{
-                  fontFamily: '"Fira Code", monospace',
-                  fontWeight: 600,
-                  fontSize: '2.2rem',
-                  color: prekshaColors.sagePositive,
-                  lineHeight: 1.15,
-                  my: 0.5,
-                }}
-              >
-                +{formatINR(savingsTotal)}
-              </Typography>
-              <Typography variant="caption" sx={{ display: 'block', mb: 2 }}>
-                Over Jul–Dec ({formatINR(Math.round(savingsTotal / 6))}/mo)
-              </Typography>
-              <Button
-                variant="contained"
-                fullWidth
-                endIcon={<ArrowForwardRoundedIcon />}
-                onClick={onExploreFuture}
-              >
-                Explore future impact
-              </Button>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
-
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(300px, 1fr)' },
-          gap: 3,
-        }}
-      >
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-          <Card>
-            <CardContent sx={{ p: 2.75 }}>
-              <Typography variant="caption" sx={{ display: 'block', mb: 0.75 }}>
-                Actual historical spend
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
-              >
-                {formatINR(actualTotal)}
-              </Typography>
-              <Typography variant="caption">₹3,500/mo avg · 42 orders</Typography>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent sx={{ p: 2.75 }}>
-              <Typography variant="caption" sx={{ display: 'block', mb: 0.75 }}>
-                Hypothetical spend
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
-              >
-                {formatINR(hypotheticalSpend)}
-              </Typography>
-              <Typography variant="caption">With {reductionPercent}% reduction applied</Typography>
-            </CardContent>
-          </Card>
-
-          <Card sx={{ bgcolor: prekshaColors.inkBlack, color: prekshaColors.pureWhite }}>
-            <CardContent sx={{ p: 2.75 }}>
-              <Typography variant="caption" sx={{ color: '#C4C2BA', display: 'block', mb: 0.75 }}>
-                Hypothetical balance
-              </Typography>
-              <Typography
-                className="tabular"
-                sx={{ fontFamily: '"Fira Code", monospace', fontWeight: 600, fontSize: '1.7rem' }}
-              >
-                {formatINR(hypotheticalBalance)}
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#C4C2BA' }}>
-                vs. {formatINR(actualBalance)} actual
-              </Typography>
-            </CardContent>
-          </Card>
+        {voiceError && <Typography color="error" sx={{ fontSize: 10 }}>{voiceError}</Typography>}
+        <Box component="form" onSubmit={event => { event.preventDefault(); void send(); }} sx={{ display: 'flex', alignItems: 'center', p: .6, pl: 1.4, borderRadius: 9, bgcolor: '#F2F0E8', border: '1px solid #DED7DF', gap: .3 }}>
+          <InputBase value={question} onChange={e => setQuestion(e.target.value)} disabled={!artifact || workspace.pending} placeholder="Ask in English, हिन्दी, தமிழ்…" inputProps={{ 'aria-label': 'Scenario question', maxLength: 2000 }} sx={{ flex: 1, fontSize: 11 }} />
+          <VoiceInput disabled={!artifact || workspace.pending} language={lang.locale} scriptStyle={lang.scriptStyle}
+            onTranscript={setQuestion} onBusy={setVoiceBusy} onError={setVoiceError} />
+          <IconButton aria-label="Send scenario question" type="submit" disabled={!artifact || !question.trim() || workspace.pending || voiceBusy} sx={{ bgcolor: c.inkBlack, color: 'white', width: 29, height: 29, '&:hover': { bgcolor: '#333' } }}><ArrowUpwardRounded sx={{ fontSize: 15 }} /></IconButton>
         </Box>
-
-        <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
-              <Typography variant="subtitle1">Food delivery reduction</Typography>
-              <Chip
-                label={`${reductionPercent}%`}
-                size="small"
-                sx={{ bgcolor: prekshaColors.softLavender, fontWeight: 600 }}
-              />
-            </Stack>
-            <Slider
-              value={reductionPercent}
-              min={10}
-              max={50}
-              step={5}
-              onChange={(_, val) => onChangeReduction(val as number)}
-              aria-label="Food delivery reduction percentage"
-            />
-            <Stack direction="row" justifyContent="space-between">
-              <Typography variant="caption">10% (gentle)</Typography>
-              <Typography variant="caption">30% (balanced)</Typography>
-              <Typography variant="caption">50% (ambitious)</Typography>
-            </Stack>
-          </CardContent>
-        </Card>
+        <Typography sx={{ fontSize: 8, color: 'text.secondary', mt: .7 }}>Audio is sent to Sarvam for transcription. Review before sending.</Typography>
       </Box>
-
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.45fr) minmax(300px, 1fr)' },
-          gap: 3,
-        }}
-      >
-        <Card>
-          <CardContent sx={{ p: { xs: 2.5, md: 3.5 } }}>
-            <DualLineChart
-              title="Actual vs. Hypothetical Cash Balance"
-              subtitle="Solid line = observed balance · Mauve dashed = hypothetical replay"
-              legendPrimary={`Actual (${formatCompactINR(actualBalance)})`}
-              legendSecondary={`Hypothetical (${formatCompactINR(hypotheticalBalance)})`}
-              secondaryColor={prekshaColors.dustyMauve}
-              labels={labels}
-              primarySeries={actualSeries}
-              secondarySeries={hypoSeries}
-              height={220}
-            />
-          </CardContent>
-        </Card>
-
-        <Stack spacing={3}>
-          <Card>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="subtitle1" mb={1.5}>
-                Monthly breakdown (Jul – Dec)
-              </Typography>
-              <Stack divider={<Divider />} spacing={1.25}>
-                <Stack direction="row" justifyContent="space-between" pt={0.5}>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
-                    Jul – Sep (Q3)
-                  </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.78rem' }}>
-                    Actual {formatINR(q3Actual)} → Est.{' '}
-                    {formatINR(Math.round(q3Actual * (1 - reductionPercent / 100)))}
-                  </Typography>
-                </Stack>
-                <Stack direction="row" justifyContent="space-between" pt={0.5}>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: prekshaColors.inkBlack }}>
-                    Oct – Dec (Q4)
-                  </Typography>
-                  <Typography className="mono" sx={{ fontSize: '0.78rem' }}>
-                    Actual {formatINR(q4Actual)} → Est.{' '}
-                    {formatINR(Math.round(q4Actual * (1 - reductionPercent / 100)))}
-                  </Typography>
-                </Stack>
-              </Stack>
-            </CardContent>
-          </Card>
-
-          <Card
-            sx={{
-              background: 'linear-gradient(135deg, #F8F4F9 0%, #F2F1E9 100%)',
-              borderColor: prekshaColors.lavenderBorder,
-            }}
-          >
-            <CardContent sx={{ p: 2.75 }}>
-              <Typography variant="subtitle2" mb={0.5}>
-                Assumptions &amp; historical records
-              </Typography>
-              <Typography variant="caption">
-                Illustrative 6-month replay for {personaName}. Actual observed records stored in
-                the ledger stay unchanged.
-              </Typography>
-            </CardContent>
-          </Card>
-        </Stack>
-      </Box>
-    </Stack>
-  );
+    </Box>}
+  </Box>;
 }

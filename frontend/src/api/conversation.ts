@@ -58,6 +58,8 @@ export interface FollowUp {
   question: string;
 }
 export interface ConversationResponse {
+  simulation?: import('./lookBack').SimulationArtifact | null;
+  look_back?: import('./lookBack').LookBackResult | null;
   follow_ups?: FollowUp[];
   confidence?: {
     score: number;
@@ -86,6 +88,8 @@ export interface ConversationResponse {
   spending: SpendingResult | null;
 }
 export interface ConversationRequest {
+  scenario_id?: string;
+  scenario_revision?: number;
   follow_up_key?: string;
   previous_result_id?: string;
   previous_scope?: MonthlyScope | null;

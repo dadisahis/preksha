@@ -10,3 +10,6 @@ router.include_router(financial_router)
 router.include_router(conversation_router)
 
 router.include_router(audio_router)
+
+from app.api.look_back import router as look_back_router
+router.include_router(look_back_router)

@@ -1,3 +1,6 @@
+import { useNavigate } from 'react-router-dom';
+import { openedScenario } from '@/store/exploreSlice';
+import { LookBackAnswer } from '@/components/LookBackAnswer';
 import { BrandMark } from '@/components/PrekshaMark';
 import { VoiceInput } from '@/components/VoiceInput';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +33,7 @@ function FinancialText({ text }: { text: string }) {
 }
 
 export function AskPrekshaPage() {
+  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((state) => state.app.personaId);
   const language = useAppSelector((state) => state.app.language);
@@ -89,7 +93,7 @@ export function AskPrekshaPage() {
     dispatch(resetConversation(personaId));
   };
 
-  const handleSend = async (followUp?: { key: string; question: string; index: number }) => {
+  const handleSend = async (followUp?: { key?: string; question: string; index: number }) => {
     const text = (followUp?.question ?? draft).trim();
     const context = followUp ? messages.slice(0, followUp.index + 1) : messages;
     if (!text || !data || pending || voiceBusy || activeRequest.current) return;
@@ -218,12 +222,20 @@ export function AskPrekshaPage() {
           width: message.sender === 'preksha' ? '100%' : 'auto',
           minWidth: 0, flexShrink: 0, maxWidth: '100%',
         }}>
-        <Box sx={{ px: 2, py: 1.5, borderRadius: 3,
-          bgcolor: message.sender === 'user' ? prekshaColors.inkBlack : 'rgba(255,255,255,0.85)',
+        <Box sx={{ px: message.response?.look_back ? 0 : 2, py: 1.5, borderRadius: 3,
+          bgcolor: message.response?.look_back ? 'transparent' : message.sender === 'user' ? prekshaColors.inkBlack : 'rgba(255,255,255,0.85)',
           color: message.sender === 'user' ? 'white' : 'text.primary',
-          border: message.sender === 'preksha' ? '1px solid' : 'none', borderColor: 'divider',
+          border: message.sender === 'preksha' && !message.response?.look_back ? '1px solid' : 'none', borderColor: 'divider',
         }}>
-          {message.sender === 'preksha' && <AnswerHeading response={message.response} />}
+          {message.response?.look_back ? <LookBackAnswer response={message.response} accounts={data.accounts}
+            disabled={pending || voiceBusy}
+            onQuestion={question => void handleSend({ question, index })}
+            onOpen={() => {
+              const artifact = message.response!.simulation;
+              if (!artifact) return;
+              dispatch(openedScenario({ artifact, persona: personaId, threadId: activeThreadId, response: message.response }));
+              navigate('/explore?scenario=' + encodeURIComponent(artifact.id));
+            }} /> : <>          {message.sender === 'preksha' && <AnswerHeading response={message.response} />}
           <Typography variant="body2" sx={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
             '& strong': { fontWeight: 600 } }}>
             {message.response?.execution ? <FinancialText text={message.text} /> : message.text}
@@ -237,7 +249,14 @@ export function AskPrekshaPage() {
               requestAnimationFrame(() => document.getElementById('asset-' + message.id)
                 ?.scrollIntoView({behavior:'smooth',block:'nearest'}));
             }}>View in assets</Button>
-          </>}
+            {message.response?.simulation && <Button size="small" variant="outlined" sx={{ ml: 1, mt: 1 }}
+              onClick={() => {
+                const artifact = message.response!.simulation!;
+                dispatch(openedScenario({ artifact, persona: personaId, threadId: activeThreadId }));
+                navigate('/explore?scenario=' + encodeURIComponent(artifact.id));
+              }}>Open Simulation</Button>}
+          </>}</>}
+
         </Box>
         {!!message.response?.follow_ups?.length && <FollowUpPills
           items={message.response.follow_ups} disabled={pending || voiceBusy}

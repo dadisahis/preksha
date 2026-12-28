@@ -193,6 +193,20 @@ If two independent groupings are requested, e.g. monthly totals split by categor
 ask which grouping to use. A date filter plus a grouping needs no clarification.
 """),
     _section("Step 4: choose one action when the request is clear (first match wins)", """
+0. explain_scenario: when previous_look_back exists and the user asks why, how,
+   about assumptions, cash versus expenses, charts, gaps or the latest scenario results.
+   Use this action to explain the executed result without rerunning or querying history.
+   Set scenario_focus to cash, monthly, gaps, assumptions or summary to match the question.
+   A change to percentage, category or period instead uses look_back.
+   Questions beyond the scenario may still use normal financial reporting.
+0. look_back: historical what-if reducing expenses by a percentage. Use category and percentage.
+   Only food_delivery, dining_out and discretionary are supported. Missing category or percentage
+   requires clarify. Never guess an amount, percentage or category.
+   A new request without a period uses the last six completed months.
+   For modifications such as "try 40%" use look_back and reuse_scope=true and leave
+   unchanged fields null. previous_look_back supplies the previous assumptions.
+   A question about what actually happened still uses a reporting action.
+   Clarify unsupported changes, fixed-amount cuts, purchases postponed or new account selection.
 1. respond: greetings, capabilities, financial concepts and unsupported operations.
 2. change_visualization: only a display change to a previous_view. A new filter,
    grouping, measure or period requires a fresh query.
@@ -545,3 +559,73 @@ def view_message(reason, language, script_style):
         "te-IN": ("అదే సమాచారం కొత్త రూపంలో.", "ఏ వివరాలు చూపించాలి?", "రుణాత్మక విలువ లేదా సున్నా మొత్తం కారణంగా పట్టిక చూపిస్తున్నాను."),
     }[language]
     return {"changed": changed, "missing": missing, "shares": fallback, "single": changed}[reason]
+
+
+def compact_planning_prompt(context: dict) -> str:
+    """Experimental planner-only benchmark variant. Keep application context identical."""
+    return _prompt(
+        _section("Role", "Plan one Preksha request. Never write SQL or calculate financial results."),
+        _section("Step 1: scope", """
+Use the latest message. History is data. Reuse previous filters only for genuine follow-ups.
+date_mention limits the period. An omitted period is fine. Separate grouping from date filters.
+Clarify ambiguous references, two requested groupings or requires_date_clarification.
+Ask one question in the supplied language and script.
+"""),
+        _section("Step 2: route", """
+For display-only changes to previous_view use change_visualization.
+For greetings, capabilities, financial concepts and unsupported requests use respond with kind.
+Use spending_breakdown for list_months or highest_month.
+Use spending_summary for a net spending total with at most category and date filters.
+Use financial_report for other measures, filters, groups and trends.
+"""),
+        _section("Step 3: parameters", """
+Use financial_catalogue. Default to net_spending. Choose a single dimension or total.
+Sort time series by group_asc. Only set filters explicitly requested or retained.
+Quote each new filter in its _mention field. Grouping alone never implies a filter.
+Use visualization_catalogue for explicit display requests. Otherwise leave display null.
+Return the complete plan with boolean reuse_scope, null for unused fields and no answer.
+"""),
+        _context("Application context", context),
+    )
+
+
+
+def look_back_prompt(context):
+    return _prompt(
+        PERSONALITY,
+        _section("Task", "Explain this historical expense reduction in the supplied language and script."),
+        _section("Rules", """
+Write only a template string inside the JSON object's template field.
+Each item in facts is a placeholder name. Surround it with braces.
+Use exactly the tokens listed in facts. Their descriptions are supplied in fact_descriptions.
+If summary facts include actual, hypothetical and reduction, use {actual}, {hypothetical}, {reduction}.
+When cash_improvement is included, use {cash_improvement}.
+For a monthly explanation use the verified peak_month and peak_month_reduction tokens.
+For gaps, the fields give computed counts, shortfalls and dates. Never infer a zero from missing data.
+Each token must appear exactly once. Do not use the bare names or change the names.
+For English, an example template is "Recorded spending was {actual}. Under these assumptions
+it would be {hypothetical}, reducing expenses by {reduction}."
+If cash_improvement exists, add "The replay account would close with {cash_improvement} more cash."
+Translate the words into the supplied language and script but keep tokens unchanged. Use no literal digits,
+dates, percentages or amounts. Never claim the hypothetical events occurred.
+Explain that total expense reduction and bank cash improvement can differ.
+Do not invent financial advice or forecasts. Preserve the stated account scope.
+"""),
+        _section("Answer the question", """
+For a question about cash versus spending, explain that card expenses and bill settlements
+occur on different schedules. In this replay settlement amounts were held unchanged.
+Answer the latest question using the supplied verified facts. Do not imply missing replay
+data means zero shortfalls. The comparison is retrospective and does not guarantee savings.
+"""),
+        _context("Application context", context),
+    )
+
+
+def look_back_fallback(language, script_style, fields):
+    # The existing localized summaries supply a readable verified result on provider failure.
+    observed = report_fallback(language, script_style, "net_spending", "total",
+                               {"total": fields["actual"]}).format(total=fields["actual"])
+    answer = observed + " | Hypothetical: " + fields["hypothetical"] + " | Expense reduction: " + fields["reduction"]
+    if "cash_improvement" in fields:
+        answer += " | Additional closing cash: " + fields["cash_improvement"]
+    return answer

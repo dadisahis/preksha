@@ -1,102 +1,101 @@
 # Preksha
 
-Financial foresight, in your language.
+**Financial foresight, in your language.** Ask about your spending by text or voice, check the records behind an answer, and switch between charts without repeating your question.
 
-Preksha is a conversational financial decision simulator for Indian consumers across salaried, freelance, gig, self-employed and household income profiles. Users explore future decisions and replay past spending choices using their financial context, with visible assumptions and deterministic calculations.
+[Watch the V1 demo (MP4, 2 min 8 sec)](docs/preksha-demo.mp4) · [Read the timed script](docs/demo-script.md) · [Browse the language gallery](#language-gallery) · [Run locally](#local-setup)
 
-The five-day Sarvam AI hackathon demo targets the Save More Money track. It will demonstrate two synthetic personas through the same engine and multilingual interface.
+[![Preksha V1 · Financial foresight, in your language](docs/preksha-cover.png)](docs/preksha-demo.mp4)
 
-| Persona | Demo exploration |
+## Four financial questions behind the numbers
+
+The V1 video follows four fictional users through 2026. It pairs app answers in English, Hindi and Malayalam with **ledger analysis** cards calculated for the walkthrough. These cards explain the numbers and are separate from the current chat UI.
+
+| User and question | What the records show |
 | --- | --- |
-| Salaried professional | Career breaks, lifestyle changes and alternative spending |
-| Self-employed worker | Delayed customer payments, EMIs, school fees and funding gaps |
+| **Ravi Kumar** · Delivery worker, Delhi NCR · [How much of my earnings went to fuel?](docs/screenshots/tour/fuel.png) | ₹75,399 went to fuel. That’s 24% of spending and 22% of gig income. [September’s deficit](docs/screenshots/tour/ravi-analysis.png) had another driver, a ₹22,500 medical payment. |
+| **Meera Nair** · Salaried professional, Bengaluru · [Was March typical?](docs/screenshots/tour/ml.png) | A ₹42,600 laptop pushed spending to ₹94,877. [Without that purchase](docs/screenshots/tour/meera-analysis.png), March was ₹1,810 below the January–November median. |
+| **Asha Patil** · Kirana owner, Pune · [Why did record sales leave so little cash?](docs/screenshots/tour/asha.png) | Inventory accounted for 79% of recorded spending. [October’s ₹19,223 deficit became a ₹23,081 surplus in November](docs/screenshots/tour/stock-analysis.png) as stock purchases fell ₹41,948. |
+| **Harpreet Kaur** · Home baker, Ludhiana · [Was my most expensive month a bad one?](docs/screenshots/tour/harpreet.png) | November brought ₹90,550 in sales against ₹58,482 spent. [Her ₹32,068 surplus](docs/screenshots/tour/bakery-analysis.png) was the largest of the eleven complete months. It includes household expenses. |
 
-Historical replay compares observed cash flows with hypothetical changes. Future projections compare an anticipated baseline with a changed scenario. Conversation follow-ups refine assumptions while preserving the rest of the scenario.
+**In development** · Replay spending decisions and test future cash flow against delayed income or changed expenses.
 
-## Current implementation
+![Ravi's Home dashboard showing available balance, income, expenditure, cash flow and commitments](docs/screenshots/tour/home.png)
 
-- PostgreSQL 16 in Docker Compose, with development (`preksha`) and test (`preksha_test`) databases.
-- Async SQLAlchemy sessions managed by the FastAPI lifespan and Alembic migrations (users, accounts, dated balances, ledger entries, planned cash flows, chats, and messages).
-- Read-only financial REST APIs (`GET /api/users/...`) for accounts, balances, transactions, planned cash flows, and monthly overviews.
-- Pre-tagged spending-summary service supporting individual categories, groups (e.g., food, transport, health), and unfiltered total spending, with gross, refund, net, and evidence references.
-- Central calendar & date resolution module (`backend/app/dates.py`) and `resolve_date_range` tool supporting India-time relative periods, named months/quarters/years, Indian financial years, and custom ranges.
-- Connected Sarvam AI conversation endpoint (`POST /api/users/{user_id}/conversation-turns`) using `sarvam-105b`, bounded planning with one validation repair retry, deterministic tool execution (`resolve_date_range` → `spending_summary`), and localized placeholder-filled narration with fallback templates.
-- Pure daily, single-account simulation engine (`backend/app/services/cash_flow.py`) with baseline/scenario comparison and funding-gap tracking (ready for API wiring).
-- **Rsbuild** + **React 19** + **TypeScript** + **MUI v7** + **Redux Toolkit** + **React Router v7** frontend with the v3 editorial design, collapsible sidebar, and live integration with the read-only financial and spending-conversation APIs.
+## Four people, four questions
 
-## Screens & Navigation
+The December 2026 walkthrough uses fictional Indian financial histories. All four people use the same reporting tools. The questions below link to full-size answers.
 
-The desktop app uses a **collapsible left sidebar** (open by default at `248px`, collapsing to a `72px` icon-only rail with hover tooltips) and an independently scrolling main canvas. On mobile, it collapses into a slide-out drawer.
+| Person | Question | What the records show |
+| --- | --- | --- |
+| Ravi Kumar · delivery worker in Delhi NCR | [इस साल मैंने पेट्रोल पर कितना खर्च किया?](docs/screenshots/tour/fuel.png) | Fuel cost ₹75,399, about 24% of his ₹3,13,556 in recorded spending. |
+| Meera Nair · salaried software professional in Bengaluru | [മാസം തിരിച്ചുള്ള ചെലവ് കാണിക്കൂ](docs/screenshots/tour/ml.png) | March was her highest spending month at ₹94,877. |
+| Asha Patil · kirana store owner in Pune | [पेमेंट पद्धतीनुसार खर्च दाखवा](docs/screenshots/tour/mr.png) | NEFT accounted for ₹13,65,719, or 71.3% of her spending. |
+| Harpreet Kaur · home bakery owner in Ludhiana | [ਕੁੱਲ ਖਰਚਾ ਦਿਖਾਓ](docs/screenshots/tour/pa.png) | ₹4,67,291 of purchases less ₹1,250 of refunds left ₹4,66,041 in net spending. |
 
-Sidebar sections:
-- **Brand mark + `+ New`** button to start a fresh conversation in Ask Preksha.
-- **Navigation:** `Home`, `Ask Preksha`, `Explore`, and `Profile` (no separate `Transactions` route).
-- **Recent:** Scrollable in-memory chat history for the active persona; clicking a thread reopens it in Ask Preksha.
-- **Footer controls:** Language selector (`Auto` or explicit language selection) and persona switcher (`Ananya Rao` / `Ramesh Sharma`) displaying the active account balance.
+![Ravi's Home dashboard showing balance, income, spending and cash flow](docs/screenshots/tour/home.png)
 
-| Route | Screen | Live API data | Preview / local UI |
-| --- | --- | --- | --- |
-| `/` | **Home** | User name, available balance, prior-month income/expenses/net cash flow, upcoming obligations, and recent account transactions table | Centered eye hero composer, starter prompts, `Foresight by Preksha` highlights, and `Something to think about` card |
-| `/ask` | **Ask Preksha** | Live `POST /api/users/{id}/conversation-turns` chat with Sarvam planning, date resolution and shared query results, computed totals, and localized narration; scrollable chat history | Voice input button (backend Saaras adapter verified via smoke script, browser mic UI pending); chat history stays in browser memory |
-| `/explore` | **Explore** | Reads active user name, balance, and monthly expenditure from `FinancialDataProvider` | Interactive Look Ahead (salaried career break), Irregular Income timeline (delayed client payment `20th` vs. `27th` toggle), and Look Back (historical food-delivery slider) simulation curves |
-| `/profile` | **Profile** | User contact details, country, ordered language preferences, accounts, and latest dated balance snapshots | Persona switcher, local language selection, and AI/privacy disclosure |
+### Reading the dashboard
 
-### Screen Previews (v3 Design)
+On 27 December, Ravi had **₹16,662 available** across bank and cash accounts. In November, he received **₹37,780** and spent **₹25,890**. The **₹9,990 net cash flow** measures all money entering and leaving those accounts. Transfers outside that set affect cash flow even though they are excluded from spending.
 
-#### Home Overview
-![Home Overview](docs/screenshots/home.png)
+## Language gallery
 
-#### Ask Preksha
-![Ask Preksha](docs/screenshots/ask-preksha.png)
+Ask Preksha offers English, ten Indian languages and Hinglish (Hindi in Latin script). [Auto](docs/screenshots/tour/languages.png) tries to match the latest message. Choose a language in the sidebar to set a preference. The app shell and some chart labels remain in English.
 
-#### Explore — Look Ahead (Salaried Career Break)
-![Explore Look Ahead](docs/screenshots/explore-look-ahead.png)
+Select a screenshot to inspect the full question, reply and figures. These examples use the 2026 ledger through 27 December. The date scope shown in each answer determines which entries it includes.
 
-#### Explore — Irregular Income & Funding Gap
-![Explore Irregular Income](docs/screenshots/explore-irregular-income.png)
+| **English** · `en-IN` | **Hindi** · `hi-IN` |
+| --- | --- |
+| Show my spending by category as a pie chart | कुल खर्च दिखाओ |
+| [![English answer for Ravi](docs/screenshots/tour/en.png)](docs/screenshots/tour/en.png) | [![Hindi answer for Ravi](docs/screenshots/tour/hi.png)](docs/screenshots/tour/hi.png) |
 
-#### Explore — Look Back (Historical Backtesting)
-![Explore Look Back](docs/screenshots/explore-look-back.png)
+| **Hinglish** · `hi-IN` | **Bengali** · `bn-IN` |
+| --- | --- |
+| Kul kharcha dikhao | বিভাগ অনুযায়ী খরচ দেখাও |
+| [![Hinglish answer for Ravi](docs/screenshots/tour/hinglish.png)](docs/screenshots/tour/hinglish.png) | [![Bengali answer for Asha](docs/screenshots/tour/bn.png)](docs/screenshots/tour/bn.png) |
 
-## What the App & AI Can Do Today
+| **Gujarati** · `gu-IN` | **Kannada** · `kn-IN` |
+| --- | --- |
+| માસિક ખર્ચ બતાવો | ಒಟ್ಟು ವೆಚ್ಚ ತೋರಿಸಿ |
+| [![Gujarati answer for Harpreet](docs/screenshots/tour/gu.png)](docs/screenshots/tour/gu.png) | [![Kannada answer for Meera](docs/screenshots/tour/kn.png)](docs/screenshots/tour/kn.png) |
 
-### Connected & working
-- **Multilingual recorded-spending Q&A:** Ask questions like *"How much did I spend on groceries last month?"*, *"mere kharche kitne the pichle mahine?"*, or *"food delivery in March 2026"*.
-- **Direct conversational replies:** Handles greetings, capability questions, and general financial concepts without querying the database.
-- **Clarification & honest scoping:** Requests missing parameters instead of guessing or fabricating numbers.
-- **Language handling:** `Auto` mode matches the user's latest message language and script (falling back to recent context and profile preference). Explicit selection covers **English**, **Hinglish** (romanized Hindi), and **10 Indian languages** supported by the selected Sarvam models.
-- **Server-enforced date & math correctness:** Sarvam never computes dates or money. Python resolves dates (`resolve_date_range`), compiles and runs scoped SQLAlchemy queries, and fills numeric placeholders into the narration template with validation and localized fallback templates.
-- **Bounded reliability:** Malformed or invalid planner output gets at most one repair attempt before failing cleanly without executing financial tools.
+| **Malayalam** · `ml-IN` | **Marathi** · `mr-IN` |
+| --- | --- |
+| മാസം തിരിച്ചുള്ള ചെലവ് കാണിക്കൂ | पेमेंट पद्धतीनुसार खर्च दाखवा |
+| [![Malayalam answer for Meera](docs/screenshots/tour/ml.png)](docs/screenshots/tour/ml.png) | [![Marathi answer for Asha](docs/screenshots/tour/mr.png)](docs/screenshots/tour/mr.png) |
 
-### Supported Languages
+| **Odia** · `od-IN` | **Punjabi** · `pa-IN` |
+| --- | --- |
+| ଦେୟ ପଦ୍ଧତି ଅନୁସାରେ ଖର୍ଚ୍ଚ ଦେଖାନ୍ତୁ | ਕੁੱਲ ਖਰਚਾ ਦਿਖਾਓ |
+| [![Odia answer for Ravi](docs/screenshots/tour/od.png)](docs/screenshots/tour/od.png) | [![Punjabi answer for Harpreet](docs/screenshots/tour/pa.png)](docs/screenshots/tour/pa.png) |
 
-| Language | Native Label | Code / Locale | Script Style |
-| --- | --- | --- | --- |
-| English | English | `en-IN` | Native |
-| Hindi | हिन्दी | `hi-IN` | Native |
-| Hinglish | Hinglish | `hi-IN` | Romanized |
-| Bengali | বাংলা | `bn-IN` | Native |
-| Gujarati | ગુજરાતી | `gu-IN` | Native |
-| Kannada | ಕನ್ನಡ | `kn-IN` | Native |
-| Malayalam | മലയാളം | `ml-IN` | Native |
-| Marathi | मराठी | `mr-IN` | Native |
-| Odia | ଓଡ଼ିଆ | `od-IN` | Native |
-| Punjabi | ਪੰਜਾਬੀ | `pa-IN` | Native |
-| Tamil | தமிழ் | `ta-IN` | Native |
-| Telugu | తెలుగు | `te-IN` | Native |
+| **Tamil** · `ta-IN` | **Telugu** · `te-IN` |
+| --- | --- |
+| வகை வாரியாக செலவைக் காட்டு | చెల్లింపు పద్ధతి ప్రకారం ఖర్చు చూపించు |
+| [![Tamil answer for Meera](docs/screenshots/tour/ta.png)](docs/screenshots/tour/ta.png) | [![Telugu answer for Asha](docs/screenshots/tour/te.png)](docs/screenshots/tour/te.png) |
 
-In addition to explicit selection, **Auto** mode automatically matches the language and script of your latest message (falling back to recent conversation history and profile preference).
+## From a question to a chart
 
-### Built in backend, not yet wired to UI/AI
-- **Daily cash-flow simulation engine** (`backend/app/services/cash_flow.py`): single-account baseline vs. scenario comparison with funding-gap start, duration, recovery date, and peak shortfall.
-- **Sarvam speech adapters** (`backend/app/providers/sarvam.py`): `saaras:v4` transcription and `bulbul:v3` TTS verified via the explicit `scripts/smoke_sarvam.py` check.
+Open [Ask Preksha](docs/screenshots/tour/welcome.png) and ask “Show my spending by category as a pie chart”. Use the chart controls to compare shares or inspect exact amounts. **Assets** keeps results together within the conversation. **What Preksha checked** shows the scope, checks and assumptions.
 
-### Planned next
-- Browser voice recording/editing with Saaras and optional Bulbul spoken replies.
-- API endpoints connecting stored transactions/planned flows to the daily cash-flow simulator and Explore/Look Back views.
-- Persistent saved chat threads in PostgreSQL.
-- Bounded AI strategy-discovery loop for Explore.
-- Full UI string localization (i18next).
+| Donut · spending shares | Table · amounts by category |
+| --- | --- |
+| ![Ravi's donut chart](docs/screenshots/tour/donut.png) | ![Ravi's category table](docs/screenshots/tour/table.png) |
+| **Assets · reopen a result** | **Evidence · check a total** |
+| ![Assets panel beside the answer](docs/screenshots/tour/assets.png) | ![Hindi KPI with verification steps expanded](docs/screenshots/tour/checks.png) |
+
+[See Harpreet’s profile and language preferences](docs/screenshots/tour/profile.png)
+
+**Capture notes.** The walkthrough combines browser footage and screenshots using saved Sarvam answers and built-in reports with fallback wording. The English voice-over is synthetic. Screens show text input. Free-form questions can still produce an incorrect filter, date or label. Check the displayed scope before relying on a total.
+
+## What works today
+
+- **Home** reads balances, prior-month income, spending, cash flow, upcoming obligations and recent transactions from PostgreSQL.
+- **Ask Preksha** accepts text or a recording of up to 25 seconds. Saaras transcribes audio for review. Sarvam 105B extracts language and date information and narrates results. GLM-5.3 Flash on Sarvam Token Factory plans the query. Python resolves dates, checks tool arguments and calculates figures in integer paise. See the [query guide](docs/FINANCIAL_QUERIES.md) and [visualization catalogue](docs/VISUALIZATIONS.md).
+- **Profile** switches the active person and shows accounts and language preferences. Recent conversations stay in browser memory.
+- Explore now supports [interactive Look Back](docs/LOOK_BACK.md) with a percentage reduction, editable periods and account selection, plus optional daily cash replay. The standalone [daily simulation engine](backend/app/services/cash_flow.py) compares scenarios and tracks funding gaps. Ask Preksha can now run historical percentage reductions and refine them conversationally through the shared Look Back tool. Future projections and strategy discovery still need integration.
+
+Preksha is a Save More Money hackathon project built with FastAPI, async SQLAlchemy, Alembic, PostgreSQL, React, TypeScript, Rsbuild, MUI and Redux Toolkit.
 
 ## Local setup
 
@@ -144,15 +143,17 @@ For pgAdmin on the host, use 127.0.0.1, port 5433, username preksha, database pr
 
 ## Simulation contract
 
+See [How Preksha calculates financial results](docs/FINANCIAL_MATH.md) for formulas, rounding rules, balance checks and worked examples.
+
 The entry point is simulate in backend/app/services/cash_flow.py. SimulationInput in backend/app/schemas/simulation.py carries an account ID, historical/future mode, inclusive dates, starting available cash, dated events and event edits.
 
-An event has a stable UUID, date, income/expense direction, positive integer paise, label and observed/anticipated source. A change references an existing event and changes its date, amount or both. Zeroing an amount omits that event's cash effect. Delaying an event beyond the selected horizon removes its effect from that horizon while retaining the applied change in the result.
+An event has a stable UUID, date, income, expense or other inflow/outflow direction, positive integer paise, label and observed/anticipated source. A change references an existing event and changes its date, amount or both. Zeroing an amount omits that event's cash effect. Delaying an event beyond the selected horizon removes its effect from that horizon while retaining the applied change in the result.
 
-Historical inputs require observed events. Future inputs require anticipated events and support up to 60 inclusive days. Historical replay can cover longer periods. Input events must belong to the selected baseline period and account. Database adapters will enforce account ownership when implemented.
+Historical inputs require observed events. Future inputs require anticipated events and support up to 60 inclusive days. Historical replay can cover longer periods. Input events must belong to the selected baseline period and account. The Look Back service verifies ownership of the selected accounts.
 
 Results include both daily timelines, funding gaps, the ending balance difference and applied edits. A gap records its start, last shortfall day, recovery date, duration and peak amount. Recovery is absent when the gap continues beyond the horizon.
 
-Opening cash applies immediately before the first day. Calculations net income and expenses at end of day, so same-day income can cover that day's payments. A negative balance represents cumulative unmet funding requirements. It does not determine which specific obligations were actually paid. Gaps stop at zero or a positive balance. Calculations currently assume no interest, penalties or intraday ordering. Recurring rules must eventually expand into dated occurrences before calculation.
+Opening cash applies immediately before the first day. Calculations net all movements at end of day, so same-day income can cover that day's payments. A negative balance represents cumulative unmet funding requirements. It does not determine which specific obligations were actually paid. Gaps stop at zero or a positive balance. Calculations currently assume no interest, penalties or intraday ordering. Recurring rules must eventually expand into dated occurrences before calculation.
 
 ## Product guardrails
 
@@ -184,7 +185,19 @@ Start FastAPI from backend with uv run uvicorn main:app --reload --loop db:event
 
 ## Sarvam integration
 
-The current model defaults are sarvam-105b for chat, saaras:v4 for transcription and bulbul:v3 for speech output. Gateway constructor arguments can override the model identifiers. Set SARVAM_API_KEY in the root .env or process environment. Database and provider clients are created during FastAPI lifespan and closed on shutdown. An absent Sarvam key leaves the gateway unavailable while allowing database-only work.
+| Task | Default | Status |
+| --- | --- | --- |
+| Voice transcription | Saaras v4 | Connected |
+| Language and period extraction, direct replies and narration | Sarvam 105B | Connected |
+| Planning and planner repairs | GLM-5.3 Flash via Sarvam Token Factory V2 | Connected |
+| Date resolution, scoped queries and financial calculations | Python and PostgreSQL | Connected |
+| Spoken answers | Bulbul v3 | Backend adapter only |
+
+FastAPI sends the planning stage to GLM, including straightforward typed financial questions. Supported preset pills can skip planning. The app has no separate complexity classifier. See the [planner benchmark](backend/evals/PLANNER_COMPARISON.md).
+
+To override the planner, set `SARVAM_PLANNER_MODEL` in the root .env and restart the backend. An absent setting uses `glm5.3-flash`. An explicitly empty `SARVAM_PLANNER_MODEL=` restores the original Sarvam 105B V1 planner.
+
+Set SARVAM_API_KEY in the root .env or process environment. Database and provider clients are created during FastAPI lifespan and closed on shutdown. An absent Sarvam key leaves the gateway unavailable while allowing database-only work.
 
 The explicit live check makes paid calls using synthetic content. It extracts a seven-day delay from a Hinglish sentence, generates a short Hindi WAV with Bulbul and uploads it to Saaras. Audio remains in memory. This verifies connectivity and a synthetic round trip. Human microphone recognition and model tool execution still need testing.
 
@@ -246,7 +259,7 @@ For transactions and balances, as_of excludes records after that date. For sched
 
 Overview defaults to today's date and accepts an explicit as_of. It reports the previous complete calendar month's income, spending and net cash movement. Loan principal transfers affect cash movement while spending excludes transfers. Spendable cash sums INR bank/cash snapshots and is unavailable if those accounts lack usable balances. Each account response retains its snapshot date. The API does not infer unrecorded movements after a snapshot.
 
-Home and Profile fetch these basic records through the existing frontend /api proxy. They use the dataset reference date 2026-04-01, showing March's actuals and April's schedule. Monetary values stay in paise on the API and convert to rupees for display. Ramesh is the default. Seed the optional spending dataset to populate Ananya; profiles without stored records show a missing-data state. Role labels and portraits remain frontend presentation metadata.
+Home and Profile fetch the current profile through the frontend API proxy. The four profiles in this tour require the [current dataset](#current-local-financial-dataset). Older March/April fixtures below are for isolated tests.
 
 The existing Ask/Explore interactions remain previews. This read integration adds no model calls or simulation execution. Language selection remains local UI state.
 
@@ -284,7 +297,7 @@ Seed either dataset with scripts.seed_data. Existing IDs, categories, dates and 
 
 ## First connected spending conversation
 
-Ask Preksha now calls POST /api/users/{user_id}/conversation-turns. Select Ananya, then ask how much you spent on groceries or food delivery in March 2026. March totals are 1550 INR and 1300 INR net respectively. Normal chat requests use today's India date; reference_date is optional for explicit test/reporting contexts.
+Ask Preksha calls `POST /api/users/{user_id}/conversation-turns`. Normal chat requests use the current date in India. Tests can supply an explicit reference date.
 
 The request contains text, language, script_style, reference_date, optional account_ids and up to ten recent user/assistant messages. Server-side scope establishes user identity. Every referenced account must belong to that user.
 

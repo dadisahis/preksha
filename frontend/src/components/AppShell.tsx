@@ -55,6 +55,7 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const isAsk = location.pathname === '/ask';
+  const isExplore = location.pathname === '/explore';
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -67,6 +68,7 @@ export function AppShell({ children }: AppShellProps) {
   const activeThreadId = useAppSelector((s) => s.conversation.activeThreadIdByPersona[personaId]);
 
   const { data } = useFinancialData();
+  const recentScenario = useAppSelector(s => data ? s.explore.scenarios[data.user.id]?.artifact : null);
   const persona = data?.persona ?? PERSONAS[personaId];
   const shortName = persona.name.split(' ')[0];
   const balanceText =
@@ -279,6 +281,14 @@ export function AppShell({ children }: AppShellProps) {
                 },
               }}
             >
+              {recentScenario && <>
+                <Typography variant="caption" sx={{ px: 1.5, mt: .5 }}>Recent simulation</Typography>
+                <Button size="small" onClick={() => { setMobileOpen(false); navigate('/explore?scenario=' + recentScenario.id); }}
+                  sx={{ justifyContent: 'flex-start', px: 1.5, py: .8, borderRadius: 2, fontSize: 11,
+                    bgcolor: isExplore ? prekshaColors.softLavender : 'transparent' }}>
+                  {recentScenario.result.request.category.replaceAll('_', ' ')} (-{recentScenario.result.request.percentage}%)
+                </Button>
+              </>}
               {threads.length === 0 ? (
                 <Typography
                   variant="caption"
@@ -519,7 +529,7 @@ export function AppShell({ children }: AppShellProps) {
     <Box
       sx={{
         display: 'flex',
-        height: isAsk ? '100dvh' : { xs: 'auto', md: '100vh' },
+        height: isAsk || isExplore ? '100dvh' : { xs: 'auto', md: '100vh' },
         minHeight: '100vh',
         overflow: { xs: 'visible', md: 'hidden' },
       }}
@@ -557,8 +567,8 @@ export function AppShell({ children }: AppShellProps) {
         sx={{
           flex: 1,
           minWidth: 0,
-          height: isAsk ? '100dvh' : { xs: 'auto', md: '100vh' },
-          overflowY: isAsk ? 'hidden' : { xs: 'visible', md: 'auto' },
+          height: isAsk || isExplore ? '100dvh' : { xs: 'auto', md: '100vh' },
+          overflowY: isExplore ? { xs: 'auto', lg: 'hidden' } : isAsk ? 'hidden' : { xs: 'visible', md: 'auto' },
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -589,20 +599,20 @@ export function AppShell({ children }: AppShellProps) {
           component="main"
           sx={{
             flex: 1,
-            minHeight: isAsk ? 0 : undefined,
-            display: isAsk ? 'flex' : undefined,
-            flexDirection: isAsk ? 'column' : undefined,
+            minHeight: isAsk || isExplore ? 0 : undefined,
+            display: isAsk || isExplore ? 'flex' : undefined,
+            flexDirection: isAsk || isExplore ? 'column' : undefined,
             width: '100%',
-            maxWidth: isAsk ? '100%' : { xs: '100%', md: '80%' },
+            maxWidth: isAsk || isExplore ? '100%' : { xs: '100%', md: '80%' },
             mx: 'auto',
-            px: isAsk ? 0 : 2,
-            py: isAsk ? 0 : { xs: 2, md: 3.5 },
+            px: isAsk || isExplore ? 0 : 2,
+            py: isAsk || isExplore ? 0 : { xs: 2, md: 3.5 },
           }}
         >
           {children}
         </Box>
 
-        {!isMobile && location.pathname !== '/ask' && (
+        {!isMobile && !isAsk && !isExplore && (
           <Box component="footer" sx={{ py: 2, mt: 1 }}>
             <Box sx={{ width: '100%', maxWidth: '80%', mx: 'auto', px: 2 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center">

@@ -188,7 +188,10 @@ async def run(args):
                     ROOT / "app/schemas/conversation.py", ROOT / "app/providers/sarvam.py"]
     engine_hash = hashlib.sha256(b"".join(p.read_bytes() for p in source_files)).hexdigest()
     report = dict(engine_sha256=engine_hash, grader_version=3, model_calls=gateway.total_calls, call_limit=args.max_calls, version=suite["version"], timestamp=datetime.now(timezone.utc).isoformat(), model=model,
-        inference_settings={task: asdict(settings) for task, settings in INFERENCE_SETTINGS.items()},
+        planner_model=app.state.sarvam.task_models.get("planning", model),
+        planner_api="v2" if "planning" in app.state.sarvam.task_models else "v1",
+        inference_settings={task: {**asdict(settings), "reasoning_effort": app.state.sarvam.effort_for(task)}
+                            for task, settings in INFERENCE_SETTINGS.items()},
         reference_date=suite["reference_date"], suite_sha256=hashlib.sha256(SUITE.read_bytes()).hexdigest(),
         fixture_sha256=hashlib.sha256(fixture.read_bytes()).hexdigest(), turns=len(results),
         passed=passed, failed_by_stage=dict(counts), results=results)

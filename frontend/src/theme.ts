@@ -125,7 +125,7 @@ export const theme = createTheme({
       styleOverrides: {
         body: {
           background:
-            'radial-gradient(1100px 420px at 88% 0%, #EFE4F2 0%, rgba(239,228,242,0) 65%), linear-gradient(180deg, #F6F4F2 0%, #F2F1E9 60%, #F4EEF5 100%)',
+            'radial-gradient(ellipse 85% 65% at 16% 3%, rgba(205,177,211,.36) 0%, rgba(205,177,211,0) 72%), radial-gradient(ellipse 62% 65% at 96% 100%, rgba(199,163,211,.43) 0%, rgba(199,163,211,0) 80%), linear-gradient(125deg, #F3EFEA 0%, #F3F1E9 56%, #F0E9EF 100%)',
           backgroundAttachment: 'fixed',
           color: prekshaColors.inkBlack,
           WebkitFontSmoothing: 'antialiased',

@@ -20,9 +20,11 @@ from app.services.visualization import spending_components, spending_execution, 
 from app.tools.visualization import ViewContext, display_command
 from app.prompts import view_message, date_clarification, report_clarification
 from app.tools.report import ReportResult
+from app.schemas.look_back import LookBackResult, SimulationArtifact
+from app.schemas.visualization import ExecutionResult, ExecutionContext, Metric, Dataset, DailyPoint, ComponentSelection
 from app.tools.breakdown import MonthlyScope
 from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision
-from app.prompts import extraction_prompt, interpreter_prompt
+from app.prompts import extraction_prompt, interpreter_prompt, look_back_prompt, look_back_fallback
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery
 from app.providers.sarvam import SarvamGateway, StructuredResponseError
@@ -32,13 +34,35 @@ from app.prompts import (
 )
 from app.repositories.financial import FinancialRepository
 from app.schemas.conversation import (
-    ConversationPlan, ConversationRequest, ConversationResponse, TurnExtraction, Narration, VerificationStep,
+    ConversationPlan, ConversationRequest, ConversationResponse, TurnExtraction, Narration, LookBackNarration, VerificationStep, Verification,
 )
 from app.schemas.spending import SpendingSummary, SpendingSummaryRequest
 from app.tools.registry import ToolContext, ToolRegistry
 
 
 logger = logging.getLogger(__name__)
+
+
+def planner_messages(request, turn, reply_context, registry, previous_spec):
+    context = {
+        **reply_context,
+        "reference_date": request.reference_date.isoformat(),
+        "date_mention": turn.date_mention,
+        "financial_catalogue": query_catalogue(),
+        "follow_up_key": request.follow_up_key,
+        "requires_date_clarification": turn.requires_date_clarification,
+        "previous_view": previous_spec,
+        "previous_filters": request.previous_scope.model_dump(mode="json", exclude={"operation"}) if request.previous_scope else None,
+        "has_selected_accounts": bool(request.account_ids),
+        "available_tools": registry.catalogue(),
+        "categories": [category.value for category in SpendingCategory],
+        "category_groups": [group.value for group in SpendingGroup],
+    }
+    return [
+        {"role": "system", "content": planning_prompt(context)},
+        *[message.model_dump() for message in request.history],
+        {"role": "user", "content": request.text},
+    ]
 
 
 def unsupported_filters(decision, text, previous, prior):
@@ -147,6 +171,14 @@ def validate_narration_language(template: str, language: str, script_style: str)
             raise ValueError("Narration did not use the requested native script")
 
 
+class ScenarioConflict(ValueError):
+    pass
+
+
+class ScenarioUnavailable(ValueError):
+    pass
+
+
 class InvalidAccountSelection(ValueError):
     """The selected accounts cannot be used together."""
 
@@ -158,6 +190,7 @@ class ConversationService:
         self.session_factory = session_factory
         # Only grouped snapshots, never questions, audio or narration.
         self._views = OrderedDict()
+        self._scenarios = OrderedDict()
 
     async def _structured(self, messages, model, validate, *, stage, task=None, recover=None):
         schema = model.model_json_schema()
@@ -196,17 +229,195 @@ class ConversationService:
         task = "narration" if "execution" in context else "interpreter"
         return await self._structured(messages, InterpreterReply, validate, stage="interpreter", task=task)
 
+    def simulation_artifact(self, user_id: UUID, scenario_id: UUID) -> SimulationArtifact | None:
+        artifact = self._scenarios.get((user_id, scenario_id))
+        if artifact:
+            return artifact.model_copy(deep=True)
+        # Read earlier conversation snapshots only if they have not been replaced.
+        for (owner, _, result_id), value in self._views.items():
+            if owner == user_id and result_id == scenario_id and value.simulation:
+                return value.simulation.model_copy(deep=True)
+        return None
+
+    def require_scenario(self, user_id, scenario_id, revision):
+        artifact = self.simulation_artifact(user_id, scenario_id)
+        if artifact is None:
+            raise ScenarioUnavailable("This scenario has expired. Run a new comparison.")
+        if artifact.revision != revision:
+            raise ScenarioConflict("This scenario changed. Refresh its latest result and try again.")
+        return artifact
+
+    def store_scenario(self, user_id, result, reference_date, scenario_id=None, revision=None, new_id=None):
+        current = self.require_scenario(user_id, scenario_id, revision) if scenario_id else None
+        artifact = SimulationArtifact(
+            id=scenario_id or new_id or uuid4(), user_id=user_id, reference_date=reference_date,
+            revision=current.revision + 1 if current else 1, result=result)
+        self._scenarios[(user_id, artifact.id)] = artifact
+        if len(self._scenarios) > 64:
+            expired, _ = self._scenarios.popitem(last=False)
+            for key, value in list(self._views.items()):
+                if key[0] == expired[0] and value.simulation and value.simulation.id == expired[1]:
+                    del self._views[key]
+        return artifact.model_copy(deep=True)
+
     async def answer(self, user_id: UUID, request: ConversationRequest) -> ConversationResponse:
         key = (user_id, request.account_ids, request.previous_result_id)
         previous_view = self._views.get(key)
+        active = None
+        if request.scenario_id:
+            active = self.require_scenario(user_id, request.scenario_id, request.scenario_revision)
+            if request.account_ids and set(request.account_ids) != set(active.result.request.account_ids):
+                raise InvalidAccountSelection("Scenario account selection does not match")
+        elif previous_view and previous_view.simulation:
+            old = previous_view.simulation
+            active = self.simulation_artifact(user_id, old.id)
+            if active is None:
+                raise ScenarioUnavailable("This scenario has expired. Run a new comparison.")
+        if active:
+            # Scenario snapshots are authoritative. Never resolve assumptions from narration.
+            previous_view = ConversationResponse(
+                id=active.id, status="answered", answer="", reference_date=active.reference_date,
+                language=request.language, simulation=active, look_back=active.result)
         response = await self._answer(user_id, request, previous_view)
-        if not response.follow_ups:
+        if active:
+            # Check again after provider and database awaits, including explanation-only turns.
+            self.require_scenario(user_id, active.id, active.revision)
+        if response.look_back:
+            if previous_view and response.look_back == previous_view.look_back:
+                response.simulation = active
+            else:
+                response.simulation = self.store_scenario(
+                    user_id, response.look_back, request.reference_date,
+                    active.id if active else None, active.revision if active else None, new_id=response.id)
+        if not response.follow_ups and not response.look_back:
             response.follow_ups = follow_ups(response)
-        if response.presentation and (response.report or response.monthly):
+        if response.look_back or response.presentation and (response.report or response.monthly):
             self._views[(user_id, request.account_ids, response.id)] = response.model_copy(update={"answer": ""})
             if len(self._views) > 64:
                 self._views.popitem(last=False)
         return response
+
+    async def _look_back(self, user_id, request, plan, requested_dates, previous_view, locale):
+        previous = previous_view.look_back.request if previous_view and previous_view.look_back else None
+        category = plan.category or (previous.category if previous else None)
+        percentage = plan.percentage or (previous.percentage if previous else None)
+        if not category or percentage is None or plan.reuse_scope and previous is None:
+            # A clarification is a successful conversation turn and must not execute the tool.
+            reply = await self._reply_result(request, {**locale, "intent": "clarify_look_back",
+                "missing": ["category" if not category else "", "percentage" if percentage is None else "",
+                            "previous scenario" if plan.reuse_scope and previous is None else ""]})
+            return ConversationResponse(id=uuid4(), status="clarification", answer=reply.answer,
+                                        reference_date=request.reference_date, **locale)
+        if requested_dates:
+            dates = requested_dates
+        elif previous:
+            dates = DateQuery(period="custom", start_date=previous.start_date, end_date=previous.end_date)
+        else:
+            dates = DateQuery(period="last_n_months", count=6)
+        resolved = await self.registry.execute("resolve_date_range", dates.model_dump(mode="json"),
+                                              ToolContext(user_id, request.reference_date))
+        async with self.session_factory() as session:
+            accounts = await FinancialRepository(session).accounts(user_id, request.reference_date)
+        ids = list(request.account_ids) if request.account_ids else (
+            list(previous.account_ids) if previous else
+            [a.id for a in accounts if a.currency_code == "INR" and a.kind in ("bank", "cash", "credit_card")])
+        replay = previous.replay_account_id if previous else next(
+            (a.id for a in accounts if a.id in ids and a.kind in ("bank", "cash")), None)
+        try:
+            result = await self.registry.execute("look_back", dict(
+                category=category, percentage=percentage, start_date=resolved.start_date,
+                end_date=resolved.end_date, account_ids=ids, replay_account_id=replay,
+            ), ToolContext(user_id, request.reference_date))
+        except ValueError as exc:
+            reply = await self._reply_result(request, {**locale, "intent": "clarify_look_back",
+                                                       "limitation": str(exc)})
+            return ConversationResponse(id=uuid4(), status="clarification", answer=reply.answer,
+                                        reference_date=request.reference_date, **locale)
+        result = LookBackResult.model_validate(result)
+        named = [a.name for a in accounts if a.id in ids]
+        replay_name = next((a.name for a in accounts if a.id == replay), "None")
+        result = result.model_copy(update={"notes": (*result.notes,
+            "Spending accounts: " + ", ".join(named),
+            "Daily balance account: " + replay_name,
+            "Percentage: " + str(percentage) + "%; category: " + category,
+        )})
+        return await self._look_back_response(request, result, locale)
+
+    async def _look_back_response(self, request, result, locale, focus=None):
+        replay_name = next((note.split(": ", 1)[1] for note in result.notes
+                            if note.startswith("Daily balance account: ")), "Selected account")
+        execution = ExecutionResult(context=ExecutionContext(
+            reference_date=request.reference_date, start_date=result.request.start_date,
+            end_date=result.request.end_date, basis="observed", assumptions=list(result.notes)))
+        components = []
+        for key, label, value, basis in [
+            ("actual", "Recorded category spending", result.actual_net_paise, "observed"),
+            ("hypothetical", "Hypothetical category spending", result.hypothetical_net_paise, "hypothetical"),
+            ("reduction", "Expense reduction", result.reduction_paise, "hypothetical"),
+        ]:
+            execution.metrics[key] = Metric(label=label, unit="INR_paise", value=value, basis=basis)
+            components.append(ComponentSelection(type="kpi_card", metric_ref=key))
+        if result.replay:
+            execution.metrics["cash_improvement"] = Metric(label="Additional closing cash", unit="INR_paise",
+                value=result.replay.ending_balance_difference_paise, basis="hypothetical", tone="positive")
+            components.append(ComponentSelection(type="kpi_card", metric_ref="cash_improvement"))
+            execution.datasets["comparison"] = Dataset(kind="comparison", label="Recorded and hypothetical cash",
+                points=[DailyPoint(date=a.date, balance_paise=a.closing_balance_paise,
+                                   alternative_paise=b.closing_balance_paise)
+                        for a,b in zip(result.replay.baseline.days, result.replay.scenario.days)])
+            components.append(ComponentSelection(type="scenario_comparison", dataset_ref="comparison"))
+        money = lambda n: "INR " + format(Decimal(n)/100, ",.2f")
+        fields = dict(actual=money(result.actual_net_paise), hypothetical=money(result.hypothetical_net_paise),
+                      reduction=money(result.reduction_paise))
+        if result.replay:
+            fields["cash_improvement"] = money(result.replay.ending_balance_difference_paise)
+        if focus == "monthly":
+            totals = {}
+            for account in result.accounts:
+                for change in account.changes:
+                    month = change.occurred_on.strftime("%Y-%m")
+                    totals[month] = totals.get(month, 0) + change.original_paise - change.hypothetical_paise
+            if totals:
+                best = max(totals.values())
+                fields = {"reduction": money(result.reduction_paise),
+                          "peak_month": ", ".join(k for k,v in sorted(totals.items()) if v == best),
+                          "peak_month_reduction": money(best)}
+        elif focus == "gaps" and result.replay:
+            timeline = result.replay.scenario
+            fields = {"gap_count": str(len(timeline.gaps)),
+                      "deficit_days": str(sum(d.funding_required_paise > 0 for d in timeline.days)),
+                      "peak_shortfall": money(max(d.funding_required_paise for d in timeline.days)),
+                      "first_shortfall": timeline.gaps[0].start_date.isoformat() if timeline.gaps else "None",
+                      "recovery": (timeline.gaps[0].recovery_date.isoformat()
+                                   if timeline.gaps and timeline.gaps[0].recovery_date else
+                                   "Unrecovered at period end" if timeline.gaps else "No recovery needed")}
+        status = "generated"
+        try:
+            output = await self.gateway.complete_json([
+                {"role": "system", "content": look_back_prompt({
+                    **locale, "facts": list(fields), "assumptions": result.request.model_dump(mode="json",
+                    exclude={"account_ids", "replay_account_id"}), "notes": result.notes, "cash_replay_available": bool(result.replay), "focus": focus,
+                    "fact_descriptions": {name: name.replace("_", " ") for name in fields}})},
+                {"role": "user", "content": request.text},
+            ], LookBackNarration.model_json_schema(), task="narration")
+            narration = LookBackNarration.model_validate(output)
+            answer = render_report(narration.template, fields)
+            validate_narration_language(answer, locale["language"], locale["script_style"])
+        except (ValueError, ApiError, httpx.HTTPError, TimeoutError):
+            answer = (look_back_fallback(locale["language"], locale["script_style"], fields)
+                      if "actual" in fields else " ? ".join(k.replace("_", " ").capitalize() + ": " + v for k,v in fields.items()))
+            status = "fallback"
+        return ConversationResponse(id=uuid4(), status="answered", answer=answer,
+            reference_date=request.reference_date, look_back=result, execution=execution,
+            components=components, narration_status=status,
+            verification=Verification(steps=[
+                VerificationStep(key="scope", label="Historical scope",
+                    detail=f"{result.request.start_date} to {result.request.end_date}", status="completed"),
+                VerificationStep(key="changes", label="Changed purchases",
+                    detail=str(sum(len(a.changes) for a in result.accounts)), status="completed"),
+                VerificationStep(key="cash", label="Daily cash replay",
+                    detail=replay_name, status="completed" if result.replay else "limited"),
+            ], assumptions=list(result.notes)), **locale)
 
     async def _render(self, user_id, result, execution, display, params):
         context = ViewContext(user_id, execution.context.reference_date, result=result, execution=execution)
@@ -271,30 +482,24 @@ class ConversationService:
                 {"role": "user", "content": request.text},
             ], TurnExtraction, extract, stage="extraction", recover=unresolved_date)
         reply_context = {"language": response_language, "script_style": script_style}
-        context = {
-            **reply_context,
-            "reference_date": request.reference_date.isoformat(),
-            "date_mention": turn.date_mention,
-            "financial_catalogue": query_catalogue(),
-            "follow_up_key": request.follow_up_key,
-            "requires_date_clarification": turn.requires_date_clarification,
-            "previous_view": (previous_view.report.spec.model_dump(mode="json") if previous_view.report
-                              else {"dimension": "month"}) if previous_view else None,
-            "previous_filters": request.previous_scope.model_dump(mode="json", exclude={"operation"}) if request.previous_scope else None,
-            "has_selected_accounts": bool(request.account_ids),
-            "available_tools": self.registry.catalogue(),
-            "categories": [category.value for category in SpendingCategory],
-            "category_groups": [group.value for group in SpendingGroup],
-        }
-        messages = [
-            {"role": "system", "content": planning_prompt(context)},
-            *[message.model_dump() for message in request.history],
-            {"role": "user", "content": request.text},
-        ]
+        previous_spec = (previous_view.report.spec.model_dump(mode="json") if previous_view.report
+                         else {"dimension": "month"}) if previous_view else None
+        messages = planner_messages(request, turn, reply_context, self.registry, previous_spec)
+        if previous_view and previous_view.look_back:
+            # Pass server-owned assumptions into the planner, never take scenario state from prose.
+            ctx = json.loads(messages[0]["content"].split("## Application context\n")[1])
+            ctx["previous_look_back"] = previous_view.look_back.request.model_dump(mode="json", exclude={"account_ids", "replay_account_id"})
+            messages[0]["content"] = planning_prompt(ctx)
         prior = previous_view.report.spec if previous_view and previous_view.report else None
 
         def interpret(result):
             decision = result.plan
+            if decision.action == "look_back":
+                prior_look = previous_view.look_back.request if previous_view and previous_view.look_back else None
+                category = decision.category or (prior_look.category if prior_look else None)
+                percentage = decision.percentage or (prior_look.percentage if prior_look else None)
+                if not category or percentage is None:
+                    raise ValueError("Use clarify to ask for the missing Look Back category or percentage")
             if turn.requires_date_clarification and decision.action != "clarify":
                 raise ValueError("Ask which date or period the user means")
             if requested_dates and decision.action == "change_visualization":
@@ -385,7 +590,18 @@ class ConversationService:
             decision, plan, dates = interpret(ConversationPlan(plan=PlanningDecision(
                 action="spending_breakdown", operation="highest_month", reuse_scope=True, display="table",
             )))
+        if plan.action == "explain_scenario":
+            if not previous_view or not previous_view.look_back:
+                reply = await self._reply_result(request, {**reply_context, "intent": "clarify",
+                    "missing": "Choose a scenario to explain."})
+                return ConversationResponse(id=uuid4(), status="clarification", answer=reply.answer,
+                    reference_date=request.reference_date, **reply_context)
+            return await self._look_back_response(request, previous_view.look_back, reply_context, decision.scenario_focus)
+        if plan.action == "look_back":
+            return await self._look_back(user_id, request, plan, requested_dates, previous_view, reply_context)
         if plan.action == "change_visualization":
+            if previous_view and previous_view.look_back:
+                return previous_view.model_copy(update={"id": uuid4(), "answer": view_message("changed", response_language, script_style)})
             if previous_view is None:
                 return ConversationResponse(id=uuid4(), status="clarification", **reply_context,
                     reference_date=request.reference_date,
@@ -408,7 +624,7 @@ class ConversationService:
             return changed
         if plan.action == "respond":
             reply = await self._reply_result(request, {**reply_context, "intent": plan.kind,
-                                                 "available_tools": context["available_tools"]})
+                                                 "available_tools": self.registry.catalogue()})
             response = ConversationResponse(id=uuid4(), status="unsupported" if plan.kind == "unsupported" else "answered", answer=reply.answer,
                 reference_date=request.reference_date, **reply_context)
             response.follow_ups = follow_ups(response, reply.follow_up_keys)

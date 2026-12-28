@@ -1,3 +1,4 @@
+from app.schemas.look_back import LookBackResult, SimulationArtifact
 """Validated conversation contracts for the first spending-query path."""
 from datetime import date
 from typing import Literal
@@ -42,11 +43,15 @@ class ConversationRequest(BaseModel):
     script_style: Literal["native", "romanized"] = "native"
     account_ids: tuple[UUID, ...] | None = Field(default=None, min_length=1)
     previous_result_id: UUID | None = None
+    scenario_id: UUID | None = None
+    scenario_revision: int | None = Field(default=None, strict=True, ge=1)
     previous_scope: MonthlyScope | None = None
     history: tuple[HistoryMessage, ...] = Field(default=(), max_length=10)
 
     @model_validator(mode="after")
     def validate_request(self):
+        if (self.scenario_id is None) != (self.scenario_revision is None):
+            raise ValueError("Scenario ID and revision must be supplied together")
         if not self.text.strip():
             raise ValueError("A question is required")
         if self.account_ids and len(set(self.account_ids)) != len(self.account_ids):
@@ -209,10 +214,23 @@ class TurnExtraction(BaseModel):
         return DateQuery.model_validate(self.model_dump(include=set(DateQuery.model_fields)))
 
 
+class ExplainScenarioAction(BaseModel):
+    action: Literal["explain_scenario"]
+
+
+class LookBackAction(BaseModel):
+    action: Literal["look_back"]
+    category: Literal["food_delivery", "dining_out", "discretionary"] | None = None
+    percentage: int | None = Field(default=None, strict=True, ge=1, le=100)
+    reuse_scope: bool = False
+
+
 class PlanningDecision(BaseModel):
     """Simple provider shape, converted to a strict executable action before use."""
     model_config = ConfigDict(extra="forbid")
-    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "clarify", "respond"]
+    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "look_back", "explain_scenario", "clarify", "respond"]
+    scenario_focus: Literal["summary", "cash", "monthly", "gaps", "assumptions"] | None = None
+    percentage: int | None = Field(default=None, strict=True, ge=1, le=100)
     dimension: Dimension | None = None
     category_mention: str | None = None
     account_kind_mention: str | None = None
@@ -238,6 +256,10 @@ class PlanningDecision(BaseModel):
         return value
 
     def to_action(self, dates: DateQuery | None = None):
+        if self.action == "explain_scenario":
+            return ExplainScenarioAction(action=self.action)
+        if self.action == "look_back":
+            return LookBackAction.model_validate(self.model_dump(include=set(LookBackAction.model_fields)))
         if self.action == "change_visualization":
             return ChangeVisualization.model_validate({"action": self.action, "display": self.display})
         if self.action == "financial_report":
@@ -266,6 +288,12 @@ class ConversationPlan(BaseModel):
     plan: PlanningDecision
 
 
+class LookBackNarration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    template: str = Field(min_length=1, max_length=1500,
+                          description="Natural language using each required braced fact placeholder exactly once.")
+
+
 class Narration(SuggestedQuestions):
     components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     model_config = ConfigDict(extra="forbid")
@@ -284,6 +312,8 @@ class ConversationResponse(BaseModel):
     script_style: Literal["native", "romanized"] = "native"
     execution: ExecutionResult | None = None
     components: list[ComponentSelection] = Field(default_factory=list)
+    simulation: SimulationArtifact | None = None
+    look_back: LookBackResult | None = None
     spending: SpendingSummary | None = None
     report: ReportResult | None = None
     monthly: Breakdown | None = None

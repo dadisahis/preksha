@@ -16,7 +16,7 @@ class Contract(BaseModel):
 class CashFlowEvent(Contract):
     id: UUID
     date: Date
-    direction: Literal["income", "expense"]
+    direction: Literal["income", "expense", "other_inflow", "other_outflow"]
     amount_paise: Annotated[int, Field(strict=True, gt=0)]
     label: str = Field(min_length=1)
     source: Literal["observed", "anticipated", "commitment"]
@@ -75,6 +75,7 @@ class DailyBalance(Contract):
     opening_balance_paise: Paise
     income_paise: NonnegativePaise
     expenses_paise: NonnegativePaise
+    other_net_paise: Paise = 0
     closing_balance_paise: Paise
     funding_required_paise: NonnegativePaise
 
