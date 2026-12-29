@@ -13,7 +13,7 @@ from app.visualizations.registry import (
 class Metric(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     label: str
-    unit: Literal["INR_paise", "percent", "days", "date", "count"]
+    unit: Literal["INR_paise", "percent", "days", "months", "date", "count"]
     value: int | str | None = None
     unavailable_reason: str | None = None
     basis: Literal["observed", "projected", "hypothetical"] = "observed"
@@ -31,7 +31,7 @@ class Metric(BaseModel):
             if not isinstance(self.value, str):
                 raise ValueError("Date metric requires an ISO string")
             date.fromisoformat(self.value)
-        elif self.unit == "percent":
+        elif self.unit in ("percent", "months"):
             if not isinstance(self.value, str) or not Decimal(self.value).is_finite():
                 raise ValueError("Percentage requires a finite decimal string")
         return self

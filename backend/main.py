@@ -40,10 +40,13 @@ async def lifespan(app: FastAPI):
             if key:
                 client = AsyncSarvamAI(api_subscription_key=key, httpx_client=http_client)
                 planner = os.getenv("SARVAM_PLANNER_MODEL", local.get("SARVAM_PLANNER_MODEL", "glm5.3-flash"))
+                extractor = os.getenv("SARVAM_DATE_MODEL", local.get("SARVAM_DATE_MODEL", "glm5.3-flash"))
                 # An explicitly empty setting restores the original 105B V1 route.
                 planner = (planner or "").strip()
+                extractor = (extractor or "").strip()
                 app.state.sarvam = SarvamGateway(
-                    client, task_models={"planning": planner} if planner else None,
+                    client, task_models={key: model for key, model in
+                        (("planning", planner), ("date_extraction", extractor)) if model},
                 )
             app.state.conversation = ConversationService(
                 app.state.sarvam, app.state.tool_registry, app.state.session_factory,

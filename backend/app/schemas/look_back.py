@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
+from app.categories import SpendingCategory
 
 from app.schemas.visualization import ExecutionResult, ComponentSelection
 from app.schemas.simulation import Contract, NonnegativePaise, Paise, SimulationResult
@@ -12,13 +13,15 @@ from app.schemas.simulation import Contract, NonnegativePaise, Paise, Simulation
 class LookBackRequest(Contract):
     """Choose which spending to reduce and optionally replay one account day by day."""
 
-    category: Literal["food_delivery", "dining_out", "discretionary"] = Field(
+    category: SpendingCategory = Field(
         description="Expense tag to reduce. Other categories keep their recorded amounts.",
     )
     percentage: int = Field(
         strict=True, ge=1, le=100,
         description="Whole percentage to cut from each account's net category spending, capped at eligible purchases. Use 30 for 30%.",
     )
+    merchant: str | None = Field(default=None, min_length=1, max_length=120,
+                                 description="Optional exact merchant name within the selected category.")
     start_date: date = Field(
         description="First day included in the comparison. Cash replay uses the previous day's closing balance.",
     )
@@ -33,6 +36,13 @@ class LookBackRequest(Contract):
         default=None,
         description="One bank or cash account from account_ids for daily balances and funding gaps. Omit or set to null for spending totals only.",
     )
+
+    @field_validator("merchant")
+    @classmethod
+    def clean_merchant(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("Merchant name cannot be blank")
+        return value.strip() if value is not None else None
 
     @model_validator(mode="after")
     def validate_scope(self):
@@ -63,6 +73,7 @@ class ObservedEntry(Contract):
     category: str | None = Field(
         description="Original transaction tag, or null for an untagged entry.",
     )
+    merchant: str | None = None
     amount_paise: Paise = Field(
         description="Signed balance change in paise. Purchases are negative and expense refunds are positive.",
     )

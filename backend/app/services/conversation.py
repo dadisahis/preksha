@@ -17,6 +17,8 @@ from unicodedata import category as unicode_category
 from app.services.scenario_presentation import calculated_presentation
 from app.services.financial_query import Granularity, METRICS, query_catalogue
 from app.services.answer_details import follow_ups, suggested_question, verify
+from app.services.investigation import investigate
+from app.schemas.investigation import InvestigationAction
 from app.services.visualization import spending_components, spending_execution, translated_components
 from app.tools.visualization import ViewContext, display_command
 from app.prompts import view_message, date_clarification, report_clarification
@@ -24,18 +26,20 @@ from app.tools.report import ReportResult
 from app.schemas.look_back import LookBackResult, SimulationArtifact, ScenarioPresentation
 from app.schemas.visualization import ExecutionResult, ExecutionContext, Metric, Dataset, DailyPoint, ComponentSelection
 from app.tools.breakdown import MonthlyScope
-from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision
-from app.prompts import extraction_prompt, interpreter_prompt, look_back_prompt, look_back_fallback
+from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision, InvestigationNarration, FollowUp
+from app.prompts import language_extraction_prompt, date_extraction_prompt, interpreter_prompt, look_back_prompt, look_back_fallback
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery
 from app.providers.sarvam import SarvamGateway, StructuredResponseError
 from app.prompts import (
     NARRATION_REQUEST, fallback_narration, narration_prompt, planning_prompt,
     interpretation_repair_prompt, report_fallback, report_prompt, REPORT_REQUEST,
+    investigation_prompt, investigation_plan_prompt,
 )
 from app.repositories.financial import FinancialRepository
 from app.schemas.conversation import (
-    ConversationPlan, ConversationRequest, ConversationResponse, TurnExtraction, Narration, LookBackNarration, VerificationStep, Verification,
+    ConversationPlan, ConversationRequest, ConversationResponse, TurnExtraction, LanguageExtraction, DateExtraction,
+    Narration, LookBackNarration, VerificationStep, Verification,
 )
 from app.schemas.spending import SpendingSummary, SpendingSummaryRequest
 from app.tools.registry import ToolContext, ToolRegistry
@@ -78,7 +82,7 @@ def unsupported_filters(decision, text, previous, prior):
         ):
             continue
         # Accept literal catalogue names, or a quoted synonym in the user's language.
-        phrase = (getattr(decision, field + "_mention") or str(value).replace("_", " ")).strip()
+        phrase = (getattr(decision, field + "_mention", None) or str(value).replace("_", " ")).strip()
         if not phrase or not re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text, re.I):
             missing.append(field)
     return missing
@@ -118,6 +122,20 @@ def render_report(template: str, fields: dict[str, str]) -> str:
     if (not any(char.isalpha() for char in remaining) or "{" in remaining or "}" in remaining
             or any(char.isdigit() for char in remaining)):
         raise ValueError("Ungrounded report narration")
+    return template.format_map(fields)
+
+
+def render_investigation(template: str, fields: dict[str, str]) -> str:
+    seen = []
+    for literal, name, spec, conversion in Formatter().parse(template):
+        if any(char.isdigit() for char in literal):
+            raise ValueError("Investigation narration contains an unverified numerical claim")
+        if name is not None:
+            if name not in fields or spec or conversion:
+                raise ValueError("Unsupported investigation fact placeholder")
+            seen.append(name)
+    if sorted(seen) != sorted(fields):
+        raise ValueError("Investigation narration must include every completed task once")
     return template.format_map(fields)
 
 
@@ -319,6 +337,7 @@ class ConversationService:
         previous = previous_view.look_back.request if previous_view and previous_view.look_back else None
         category = plan.category or (previous.category if previous else None)
         percentage = plan.percentage or (previous.percentage if previous else None)
+        merchant = plan.merchant if plan.merchant is not None else (previous.merchant if previous else None)
         if not category or percentage is None or plan.reuse_scope and previous is None:
             # A clarification is a successful conversation turn and must not execute the tool.
             reply = await self._reply_result(request, {**locale, "intent": "clarify_look_back",
@@ -344,7 +363,7 @@ class ConversationService:
         try:
             result = await self.registry.execute("look_back", dict(
                 category=category, percentage=percentage, start_date=resolved.start_date,
-                end_date=resolved.end_date, account_ids=ids, replay_account_id=replay,
+                end_date=resolved.end_date, account_ids=ids, replay_account_id=replay, merchant=merchant,
             ), ToolContext(user_id, request.reference_date))
         except ValueError as exc:
             reply = await self._reply_result(request, {**locale, "intent": "clarify_look_back",
@@ -471,14 +490,6 @@ class ConversationService:
                     turn = turn.model_copy(update={"language": "en-IN", "script_style": "native"})
             return turn, turn.response_locale(request), turn.date_query(request.text)
 
-        def unresolved_date(turn):
-            # A valid extraction with an ungrounded date is conversational uncertainty.
-            # Never execute the invented range or silently expand it to all history.
-            if turn.explicit_language and not turn.language:
-                raise StructuredResponseError("Explicit language missing")
-            turn = turn.model_copy(update={"requires_date_clarification": True, "date_mention": None})
-            return turn, turn.response_locale(request), None
-
         if preset:
             turn = TurnExtraction(language="hi-IN" if locale == "hinglish" else locale,
                 script_style="romanized" if locale == "hinglish" else "native",
@@ -486,10 +497,33 @@ class ConversationService:
             response_language, script_style = turn.response_locale(request)
             requested_dates = None
         else:
-            turn, (response_language, script_style), requested_dates = await self._structured([
-                {"role": "system", "content": extraction_prompt(request.reference_date)},
+            def validate_language(language):
+                if language.explicit_language and not language.language:
+                    raise ValueError("Explicit language is missing")
+                if request.language_mode == "auto" and language.language is None and any(
+                    character.isalpha() for character in request.text
+                ):
+                    raise ValueError("Identify the language of this written message")
+                return language
+
+            language = await self._structured([
+                {"role": "system", "content": language_extraction_prompt()},
                 {"role": "user", "content": request.text},
-            ], TurnExtraction, extract, stage="extraction", recover=unresolved_date)
+            ], LanguageExtraction, validate_language, stage="language_extraction", task="language_extraction")
+
+            def merged_turn(date_part):
+                return TurnExtraction.model_validate({**language.model_dump(), **date_part.model_dump()})
+
+            def unresolved_date(date_part):
+                # An ungrounded date cannot silently widen the financial query.
+                turn = merged_turn(date_part).model_copy(update={"requires_date_clarification": True, "date_mention": None})
+                return turn, turn.response_locale(request), None
+
+            turn, (response_language, script_style), requested_dates = await self._structured([
+                {"role": "system", "content": date_extraction_prompt(request.reference_date)},
+                {"role": "user", "content": request.text},
+            ], DateExtraction, lambda date_part: extract(merged_turn(date_part)),
+                stage="date_extraction", task="date_extraction", recover=unresolved_date)
         reply_context = {"language": response_language, "script_style": script_style}
         previous_spec = (previous_view.report.spec.model_dump(mode="json") if previous_view.report
                          else {"dimension": "month"}) if previous_view else None
@@ -503,6 +537,8 @@ class ConversationService:
 
         def interpret(result):
             decision = result.plan
+            if decision.action == "investigate" and not result.objectives:
+                raise ValueError("List the questions this investigation should answer")
             if decision.action == "look_back":
                 prior_look = previous_view.look_back.request if previous_view and previous_view.look_back else None
                 category = decision.category or (prior_look.category if prior_look else None)
@@ -585,6 +621,8 @@ class ConversationService:
             action = decision.to_action(dates)
             if action.action == "clarify":
                 validate_narration_language(action.clarification_question, response_language, script_style)
+            if action.action == "investigate":
+                action = action.model_copy(update={"objectives": result.objectives})
             return decision, action, dates
 
         def clarify_date(_):
@@ -632,6 +670,84 @@ class ConversationService:
             return await self._look_back_response(request, previous_view.look_back, reply_context, decision.scenario_focus)
         if plan.action == "look_back":
             return await self._look_back(user_id, request, plan, requested_dates, previous_view, reply_context)
+        if plan.action == "investigate":
+            def validate_tasks(action):
+                for task in action.tasks:
+                    if task.kind != "report":
+                        continue
+                    for field in ("category", "account_kind", "payment_channel"):
+                        value = getattr(task.report, field)
+                        if value is None:
+                            continue
+                        phrase = (getattr(task, field + "_mention") or str(value).replace("_", " ")).strip()
+                        if not phrase or not re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", request.text, re.I):
+                            raise ValueError(f"Unrequested investigation filter: {field}")
+                return action
+
+            try:
+                plan = await self._structured([
+                    {"role": "system", "content": investigation_plan_prompt({
+                        "objectives": plan.objectives,
+                        "reference_date": request.reference_date.isoformat(),
+                        "language": response_language, "script_style": script_style,
+                        "date_mention": turn.date_mention,
+                        "requested_dates": requested_dates.model_dump(mode="json") if requested_dates else None,
+                        "previous_scope": request.previous_scope.model_dump(mode="json") if request.previous_scope else None,
+                        "financial_catalogue": query_catalogue(),
+                    })},
+                    *[item.model_dump() for item in request.history],
+                    {"role": "user", "content": request.text},
+                ], InvestigationAction, validate_tasks, stage="investigation_planning", task="planning")
+            except StructuredResponseError:
+                return ConversationResponse(
+                    id=uuid4(),
+                    status="unsupported",
+                    answer=(
+                        "I couldn't put together a verified step-by-step plan for that request right now. "
+                        "You can ask about your recorded spending, monthly totals, or a historical Look Back scenario "
+                        "— or try rephrasing your question with a clear period."
+                    ),
+                    reference_date=request.reference_date,
+                    **reply_context,
+                )
+            try:
+                outcome = await investigate(plan, user_id=user_id, reference=request.reference_date,
+                    account_ids=request.account_ids, requested_dates=requested_dates,
+                    registry=self.registry, session_factory=self.session_factory)
+            except ValueError as error:
+                return ConversationResponse(id=uuid4(), status="clarification",
+                    answer=str(error), reference_date=request.reference_date, **reply_context)
+            context = {**reply_context, "questions": [task.question for task in plan.tasks],
+                       "required_placeholders": ["{" + key + "}" for key in outcome.facts],
+                       "facts": {key: {"placeholder": "{" + key + "}", "verified_text": value}
+                                 for key, value in outcome.facts.items()},
+                       "runway_available": any(metric.unit == "months" for metric in outcome.execution.metrics.values())}
+
+            def validate_combined(reply):
+                validate_narration_language(reply.template, response_language, script_style)
+                answer = render_investigation(reply.template, outcome.facts)
+                if reply.explore_question:
+                    validate_narration_language(reply.explore_question, response_language, script_style)
+                return answer, reply.explore_question
+
+            status = "generated"
+            try:
+                answer, explore_question = await self._structured([
+                    {"role": "system", "content": investigation_prompt(context)},
+                    {"role": "user", "content": request.text},
+                ], InvestigationNarration, validate_combined, stage="investigation", task="narration")
+            except (ValueError, ApiError, httpx.HTTPError, TimeoutError):
+                answer = ". ".join(outcome.facts.values()) + "."
+                explore_question = None
+                status = "fallback"
+            response = ConversationResponse(id=uuid4(), status="answered", answer=answer,
+                reference_date=request.reference_date, **reply_context, execution=outcome.execution,
+                components=outcome.components, verification=outcome.verification,
+                narration_status=status)
+            if explore_question and context["runway_available"]:
+                response.follow_ups = [FollowUp(key="explore_runway", label=explore_question,
+                                               question=explore_question)]
+            return response
         if plan.action == "change_visualization":
             if previous_view and previous_view.look_back:
                 return previous_view.model_copy(update={"id": uuid4(), "answer": view_message("changed", response_language, script_style)})

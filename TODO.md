@@ -1,5 +1,24 @@
 # Preksha todo
 
+## Connected Ask Preksha investigation (current increment)
+
+- [x] Add a bounded ordered plan of financial reads, a cash snapshot and deterministic runway arithmetic.
+- [x] Collate the task results into one grounded answer with widgets and visible checks.
+- [x] Keep language/script extraction on Sarvam, route date-scope extraction to GLM-5.3, and distinguish decision dates from historical filters.
+- [ ] Review the career-break conversation with Adithya in a running app; confirm date interpretation, numeric result and language.
+- [ ] Replace the fixed Look Ahead starter cards with at most two AI-proposed future ideas, alongside at most two Look Back suggestions, after this answer flow is reviewed.
+- [ ] Run requested tests and any approved live model checks. No tests or paid calls were run in this increment.
+
+## Generic Explore and Look Ahead (current increment)
+
+- [x] Expand custom Look Back to all canonical expense categories and an optional exact merchant filter.
+- [x] Gather recommendation evidence in one scoped read and include suitable categories such as subscriptions and travel.
+- [x] Add a read-only Look Ahead endpoint using one account, remaining planned flows, confirmed manual expectations, scenario events and typed event changes.
+- [x] Show baseline and scenario daily cash, minima, and funding gaps in a guided Explore workspace.
+- [ ] Review a Goa trip, income break and subscription pause in the running app with Adithya.
+- [ ] Add conversational Look Ahead interpretation and scenario follow-ups after the guided inputs and result contract are reviewed.
+- [ ] Verify backend service/API and browser behavior when Adithya requests tests; no tests were run in this increment.
+
 ## Loading states
 
 - [x] Add warm ivory/lavender skeleton cards for Explore scenarios, metrics, chart widgets, insight cards and transaction rows.

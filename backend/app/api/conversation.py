@@ -40,6 +40,7 @@ async def conversation_turn(user_id: UUID, body: ConversationRequest,
             raise HTTPException(504, "The language service timed out. Please try again.") from error
         if error.status_code in (None, 429, 500, 502, 503):
             raise HTTPException(503, "The language service is temporarily unavailable.") from error
-        raise HTTPException(502, "The language service rejected the request.") from error
+        stage = getattr(error, "preksha_stage", "conversation").replace("_", " ")
+        raise HTTPException(502, f"The provider rejected the {stage} request (upstream HTTP {error.status_code}).") from error
     except InvalidAccountSelection as error:
         raise HTTPException(422, str(error)) from error

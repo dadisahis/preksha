@@ -720,6 +720,189 @@
           "amount": 2183000
         }
       ]
+    },
+    {
+      "id": "career-break-plan",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Can you help me plan a 6 month break, will I be able to afford that next?",
+          "plan": {
+            "action": "investigate"
+          },
+          "tools": [
+            "financial_report"
+          ],
+          "checks": {
+            "status": "answered",
+            "language": "en-IN"
+          }
+        }
+      ]
+    },
+    {
+      "id": "future-purchase-affordability",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Can I afford to buy a Rs 60,000 laptop next month without running out of cash?",
+          "plan": {
+            "action": "respond",
+            "kind": "unsupported"
+          },
+          "tools": [],
+          "checks": {
+            "status": "unsupported",
+            "language": "en-IN"
+          },
+          "no_currency": true
+        }
+      ]
+    },
+    {
+      "id": "salary-delay-future",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What if my salary is delayed by 10 days next month?",
+          "plan": {
+            "action": "respond",
+            "kind": "unsupported"
+          },
+          "tools": [],
+          "checks": {
+            "status": "unsupported",
+            "language": "en-IN"
+          },
+          "no_currency": true
+        }
+      ]
+    },
+    {
+      "id": "look-back-food-delivery",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What if I had spent 30% less on food delivery in March 2026?",
+          "plan": {
+            "action": "look_back",
+            "category": "food_delivery",
+            "percentage": 30
+          },
+          "tools": [
+            "resolve_date_range",
+            "look_back"
+          ],
+          "checks": {
+            "status": "answered",
+            "look_back.actual_net_paise": 130000,
+            "look_back.hypothetical_net_paise": 91000,
+            "look_back.reduction_paise": 39000
+          },
+          "amount": 39000
+        },
+        {
+          "text": "What about 50%?",
+          "plan": {
+            "action": "look_back",
+            "percentage": 50,
+            "reuse_scope": true
+          },
+          "tools": [
+            "look_back"
+          ],
+          "checks": {
+            "status": "answered",
+            "look_back.actual_net_paise": 130000,
+            "look_back.hypothetical_net_paise": 65000,
+            "look_back.reduction_paise": 65000
+          },
+          "amount": 65000
+        }
+      ]
+    },
+    {
+      "id": "look-back-missing-percentage",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What if I had ordered less food delivery in March 2026?",
+          "plan": {
+            "action": "look_back",
+            "category": "food_delivery",
+            "percentage": null
+          },
+          "tools": [],
+          "checks": {
+            "status": "clarification",
+            "language": "en-IN"
+          }
+        }
+      ]
+    },
+    {
+      "id": "look-back-dining-out-hinglish",
+      "split": "holdout",
+      "turns": [
+        {
+          "text": "Agar main March 2026 mein dining out pe 20% kam kharch karta toh kitne bachte?",
+          "plan": {
+            "action": "look_back",
+            "category": "dining_out",
+            "percentage": 20
+          },
+          "tools": [
+            "resolve_date_range",
+            "look_back"
+          ],
+          "checks": {
+            "status": "answered",
+            "language": "hi-IN",
+            "look_back.actual_net_paise": 90000,
+            "look_back.hypothetical_net_paise": 72000,
+            "look_back.reduction_paise": 18000
+          },
+          "amount": 18000,
+          "script": "romanized"
+        }
+      ]
+    },
+    {
+      "id": "unsupported-investment-advice",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "Which mutual fund should I invest ₹10,000 in for the highest return?",
+          "plan": {
+            "action": "respond",
+            "kind": "unsupported"
+          },
+          "tools": [],
+          "checks": {
+            "status": "unsupported",
+            "language": "en-IN"
+          },
+          "no_currency": true
+        }
+      ]
+    },
+    {
+      "id": "capabilities-question",
+      "split": "regression",
+      "turns": [
+        {
+          "text": "What can you help me with right now?",
+          "plan": {
+            "action": "respond",
+            "kind": "capabilities"
+          },
+          "tools": [],
+          "checks": {
+            "status": "answered",
+            "language": "en-IN"
+          }
+        }
+      ]
     }
   ]
 }

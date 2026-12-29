@@ -29,7 +29,7 @@ export interface MonthlyScope {
 }
 export interface FinancialMetric {
   label: string;
-  unit: 'INR_paise' | 'percent' | 'days' | 'date' | 'count';
+  unit: 'INR_paise' | 'percent' | 'days' | 'months' | 'date' | 'count';
   value: number | string | null;
   unavailable_reason: string | null;
   basis: 'observed' | 'projected' | 'hypothetical';

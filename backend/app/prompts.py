@@ -106,6 +106,10 @@ Extract only the interval limiting which transactions qualify. Ignore how result
 - "Weekly spending last quarter": date_mention="last quarter", period=last_quarter.
 - "By category last month": date_mention="last month", period=last_month.
 - "By quarter for 2026": date_mention="2026", period=calendar_year, year=2026.
+- "Can I take a break next year based on my current spending?": next year is the
+  decision horizon, not a filter on recorded transactions. Leave date_mention null.
+- "Could six months of savings cover a break?": six months is the proposed
+  duration, not a transaction period. Leave date_mention null.
 - "March 2026": date_mention="March 2026", period=calendar_month, month=3,
   year=2026, year_reference=explicit. Leave start_date and end_date null.
 """),
@@ -151,6 +155,58 @@ def extraction_prompt(reference_date):
     )
 
 
+def language_extraction_prompt():
+    return _prompt(
+        _section("Task", "Identify only the reply language and script from the latest user message. Do not answer the question."),
+        _section("Rules", """
+If the user explicitly asks for a reply in a language, set explicit_language=true
+and select that language and script. Otherwise set explicit_language=false and
+identify the language of this message, including short corrections and mixed
+English/Hindi text. Latin-script Hindi or Hinglish is hi-IN with romanized script.
+English is en-IN with native script. Never infer language from a person's name.
+Use language=null only for genuinely language-neutral input such as a number or
+emoji. Return only the structured fields.
+"""),
+    )
+
+
+def date_extraction_prompt(reference_date):
+    return _prompt(
+        _section("Task", "Classify the user's intent mode and identify any historical date interval that limits recorded transactions. Do not answer the question or infer a language."),
+        _section("Reference date in India", reference_date.isoformat()),
+        _section("Scope and intent mode", """
+Choose one mode from:
+- conversation: greetings, capability questions, or general financial concepts.
+- query: inspecting recorded finances (spending, income, savings, refunds, breakdowns, trends, balances).
+- analyse_past: historical what-if percentage reductions (Look Back) or explaining an active scenario.
+- plan_future: career breaks, cash runway, future purchase affordability, or delayed-income stress questions.
+- display: changing only the chart or table view of a previous result.
+- out_of_scope: investment picks, credit/tax advice, or executing payments.
+"""),
+        _section("Date scope", """
+Copy the exact historical date phrase into date_mention. A grouping frequency
+such as monthly, weekly or by quarter is not a date filter. A future decision
+horizon such as a career break next year, and a duration such as six months of
+break, are not filters on past transactions. Leave date_mention and period null
+for those phrases unless the user separately asks for past transactions in a
+specific interval.
+"""),
+        _section("Calendar labels", """
+Use only period labels in the schema. Python resolves relative dates, years and
+Indian financial years. Current periods mean to-date; previous periods mean
+complete periods. Named month or quarter without a year uses
+year_reference=most_recent. An explicitly stated year uses explicit. For a
+custom interval set both start_date and end_date. Never invent a date or year.
+"""),
+        _section("Validation", """
+With no historical period, set date_mention, period and all date parameters to
+null and requires_date_clarification=false. For an ambiguous historical period,
+quote the phrase, set requires_date_clarification=true and leave date parameters
+null. Return only the structured fields.
+"""),
+    )
+
+
 # ---------------------------------------------------------------------------
 # 2. Planning: choose one action
 # ---------------------------------------------------------------------------
@@ -158,7 +214,8 @@ def extraction_prompt(reference_date):
 PLANNING_INSTRUCTIONS = _prompt(
     _section("Role", """
 You are the query planner for Preksha, a personal finance companion for people in India.
-You choose one action and fill its fields. You do not compute or report results.
+Choose one route, or an ordered bounded task list when the user asks several
+connected financial questions. You do not compute or report results.
 """),
     _section("Hard limits", """
 - Never supply SQL, table names, account identifiers or numerical results.
@@ -168,6 +225,11 @@ You choose one action and fill its fields. You do not compute or report results.
 - Never classify or relabel transactions; categories already exist.
 """),
     _section("Step 1: understand the latest message", """
+First list the user's requested outcomes in objectives, in the user's language.
+Use one short objective for a simple question. Include each distinct outcome for
+a compound question. Then choose the reads, calculations or explanation needed.
+One grouped report can satisfy multiple objectives about the same series.
+Conceptual questions and explanations of available results can use existing context.
 Identify the requested operation from the latest message, including corrections.
 The supplied date_mention limits the rows. Python handles calendar arithmetic.
 """),
@@ -192,27 +254,13 @@ An omitted category or period alone does not require clarification.
 If two independent groupings are requested, e.g. monthly totals split by category,
 ask which grouping to use. A date filter plus a grouping needs no clarification.
 """),
-    _section("Step 4: choose one action when the request is clear (first match wins)", """
-0. explain_scenario: when previous_look_back exists and the user asks why, how,
-   about assumptions, cash versus expenses, charts, gaps or the latest scenario results.
-   Use this action to explain the executed result without rerunning or querying history.
-   Set scenario_focus to cash, monthly, gaps, assumptions or summary to match the question.
-   A change to percentage, category or period instead uses look_back.
-   Questions beyond the scenario may still use normal financial reporting.
-0. look_back: historical what-if reducing expenses by a percentage. Use category and percentage.
-   Only food_delivery, dining_out and discretionary are supported. Missing category or percentage
-   requires clarify. Never guess an amount, percentage or category.
-   A new request without a period uses the last six completed months.
-   For modifications such as "try 40%" use look_back and reuse_scope=true and leave
-   unchanged fields null. previous_look_back supplies the previous assumptions.
-   A question about what actually happened still uses a reporting action.
-   Clarify unsupported changes, fixed-amount cuts, purchases postponed or new account selection.
-1. respond: greetings, capabilities, financial concepts and unsupported operations.
-2. change_visualization: only a display change to a previous_view. A new filter,
-   grouping, measure or period requires a fresh query.
-3. spending_breakdown: discover months with purchases or find the highest spending month.
-4. spending_summary: one net spending total filtered at most by category and period.
-5. financial_report: grouped results, time series, income, savings, counts, refunds or other filters.
+    _section("Step 4: choose the action matching mode", """
+Use mode from extraction as your primary guide (override only if clearly inconsistent with the message):
+- conversation / out_of_scope -> respond (set kind to greeting, capabilities, financial_concept, or unsupported).
+- display -> change_visualization (only when previous_view exists and no new filter/period is requested).
+- analyse_past -> explain_scenario (when asking about an executed previous_look_back result) or look_back (historical percentage reduction; clarify if category or percentage is missing).
+- plan_future -> if a planned purchase/goal is missing essential numbers (such as budget or amount, e.g. "I want to buy a new phone next month"), choose clarify: acknowledge the goal warmly, briefly mention you can check cash balance and spending/runway, and ask for the budget (and timing if unclear). When enough info exists, use investigate (gather cash_balance, monthly net_spending over completed months, and runway when appropriate). For unsupported future simulations like salary delays, use respond with kind=unsupported.
+- query -> spending_breakdown (discover/rank months), spending_summary (single net spending total with at most category + period), financial_report (grouped results, series, income, savings, counts, refunds, or extra filters), or investigate (when 2+ distinct reads are needed).
 """),
     _section("Step 5: fill the chosen action", """
 Use financial_catalogue for supported measures, dimensions and filters.
@@ -412,21 +460,68 @@ Preserve the original request and scope. Never invent financial results.
 """)
 
 REPAIR_BY_STAGE = {
+    "investigation_planning": _section("Repair the task list", "Correct the reported validation issues. Put evidence tasks before their dependent calculations and cover the requested objectives."),
     "extraction": _section("Repair time and language extraction", """
 Use only the latest user message. Ignore grouping frequency when extracting dates.
 Identify the language of a written correction even if it has spelling mistakes.
 Without a date phrase, clear every date parameter. For an ambiguous period,
 quote the phrase and set requires_date_clarification=true.
 """),
+    "language_extraction": _section("Repair language extraction", """
+Identify only the language and script of the latest message, or an explicitly
+requested reply language. Keep explicit_language boolean and never use a name
+as evidence for the message language.
+"""),
+    "date_extraction": _section("Repair date extraction", """
+Extract only a historical transaction filter. Do not treat a future decision
+date, break duration or report grouping as a filter. Quote date_mention from
+the message exactly, or leave it and all date parameters null.
+"""),
     "planning": _section("Repair the action", """
-Choose exactly one supported action. Use clarify for unresolved scope.
+Choose one supported route, with an ordered task list only for investigate. Use clarify for unresolved scope.
 Check that reuse_scope is boolean and the fields match the action.
 """),
     "interpreter": _section("Repair the reply", """
 Use the supplied language and script. Preserve the computed facts.
 For nonempty monthly results include {result} exactly once.
 """),
+    "investigation": _section("Repair the combined answer", """
+Use every supplied fact placeholder exactly once. Put no numbers in literal
+text, and do not turn a limited task into an affordability claim.
+"""),
 }
+
+
+def investigation_plan_prompt(context):
+    return _prompt(
+        _section("Plan", """Map the supplied objectives to 2–6 ordered tasks with unique snake_case ids.
+Task kinds (each kind has only its own schema fields):
+- kind="report": scoped measure, trend, ranking, or breakdown. Quote any requested filters in *_mention fields.
+- kind="cash_balance": latest spendable INR bank/cash balance (use at most once). Python discloses the snapshot date.
+- kind="runway": duration current cash covers at a monthly net spending rate (use at most once). Requires an earlier kind="report" task with measure="net_spending" and dimension="month" over completed months (e.g. last_6_months or last_3_months), and an earlier kind="cash_balance" task. Reference their exact IDs in spending_task_id and cash_task_id; set duration_months only when the user specified one.
+Do not repeat equivalent report tasks. Keep historical savings separate from spendable cash."""),
+        _context("Objectives and available evidence", context),
+    )
+
+
+def investigation_prompt(context):
+    return _prompt(
+        PERSONALITY,
+        LANGUAGE_POLICY,
+        _section("Task", """
+Write one connected answer to every listed question using only the verified
+fact placeholders. Each placeholder must appear exactly once. Do not write
+digits, amounts, dates or calculations in literal text. Python substitutes
+the facts. Explain the decision conditionally when future starting cash is
+unknown. Do not call recorded savings a current cash balance. If a task is
+limited, explain that limitation instead of asserting affordability.
+When a runway was calculated, provide one short follow-up question inviting
+the user to set up a 60-day Look Ahead preview with a different expense amount;
+otherwise use null. The guided form requires dates and amounts. It does not
+run a six-month break or automatically alter a monthly rate.
+"""),
+        _context("Investigation facts", context),
+    )
 
 
 def interpretation_repair_prompt(stage: str, issues: list[dict]) -> str:
@@ -609,7 +704,7 @@ it would be {hypothetical}, reducing expenses by {reduction}."
 If cash_improvement exists, add "The replay account would close with {cash_improvement} more cash."
 Translate the words into the supplied language and script but keep tokens unchanged. Use no literal digits,
 dates, percentages or amounts. Never claim the hypothetical events occurred.
-Explain that total expense reduction and bank cash improvement can differ.
+In your reply, clearly note that total expense reduction and bank cash improvement can differ, without repeating prompt wording.
 Do not invent financial advice or forecasts. Preserve the stated account scope.
 """),
         _section("Answer the question", """
@@ -652,6 +747,18 @@ def look_back_fallback(language, script_style, fields, focus=None):
         return answer
     if "actual" not in fields:
         return " | ".join(k.replace("_", " ").capitalize() + ": " + v for k,v in fields.items())
+    if language == "hi-IN" and script_style == "romanized":
+        answer = (
+            "In assumptions ke saath, recorded kharcha " + fields["actual"]
+            + " se badalkar " + fields["hypothetical"]
+            + " hota, yaani " + fields["reduction"] + " kam."
+        )
+        if "cash_improvement" in fields:
+            answer += (
+                " Replay account mein " + fields["cash_improvement"]
+                + " zyada cash bachta. Doosre accounts ki bachat is balance mein automatically nahi judti."
+            )
+        return answer
     observed = report_fallback(language, script_style, "net_spending", "total",
                                {"total": fields["actual"]}).format(total=fields["actual"])
     answer = observed + " | Hypothetical: " + fields["hypothetical"] + " | Expense reduction: " + fields["reduction"]
@@ -674,7 +781,7 @@ Evidence contains period totals and purchase counts, not cadence or transaction 
 Do not claim spending is steady, increasing, monthly, avoidable or nonessential.
 Describe a possible experiment rather than assuming a lifestyle, cause or guaranteed benefit.
 Do not suggest eliminating essential commitments, increasing income, investing or borrowing.
-No purchases, career-break simulations, EMI changes or future scenarios are currently supported.
+This recommendation endpoint only proposes historical category reductions; future scenarios use the separate Look Ahead form.
 Return only the structured selection. Do not repeat identical categories.
 """),
         _context("Financial evidence", context),

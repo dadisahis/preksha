@@ -1,5 +1,65 @@
 # Preksha handover
 
+## Connected question planning — 29 December 2026
+
+Adithya selected a combined answer before AI-generated Look Ahead cards.
+`PlanningDecision` now supports an `investigate` action with up to six ordered,
+validated tasks. A report task uses the existing scoped financial report tool;
+a cash task reads current owned INR bank/cash balances; a runway task references
+earlier monthly spending and cash tasks. The planner identifies which questions
+need data and which need arithmetic. Python checks complete-month coverage and
+computes average spend, estimated months of runway and any requested duration
+gap using integer paise/Decimal. Period savings are displayed separately from
+spendable cash. Missing or stale balances and insufficient history yield a
+limited result rather than an affordability claim.
+
+The interpreter receives all verified task facts at once and must use each
+placeholder once. Ask Preksha shows multiple KPI widgets and the ordered checks.
+When a runway result is available, a generated suggestion can open the guided
+60-day Look Ahead form for a different expense assumption; it does not claim to
+run a six-month future simulation. A follow-up correction keeps response
+language and script extraction on Sarvam 105B. Historical date-scope extraction
+defaults to GLM-5.3 through `SARVAM_DATE_MODEL`, independently of the planner.
+Their validated fields merge into the existing turn contract. The date prompt
+distinguishes a future decision date and duration from a past-ledger filter.
+No live provider call was made.
+
+Python imports and `git diff --check` passed. Frontend typecheck continues to
+report only the pre-existing MUI icon declaration errors. No tests or browser
+checks were run, as requested. Next: review Meera's career-break request in
+the running app and inspect the planned task list, figures and combined answer.
+Then replace fixed Look Ahead cards with up to two per-user AI proposals and
+cap Look Back proposals at two, using the existing recommendation cache.
+
+## Generic Explore and guided Look Ahead — 29 December 2026
+
+Adithya chose a first future baseline built from recorded balances and remaining
+planned flows, with explicit confirmation of missing income, costs and dates. The
+agent owns the complete increment. Look Back now accepts every canonical expense
+category and an optional exact merchant name; linked commitments remain protected.
+Explore recommendations gather eligible spending in one scoped read and limit
+automatic cut proposals to flexible categories, including subscriptions and travel.
+
+Look Ahead adds a user-scoped, read-only API and a guided Explore workspace. A
+selected INR bank/cash account, opening balance, remaining planned flows and
+user-entered expected events form the baseline. Added events and validated date
+or amount edits form the hypothetical path. The existing pure daily engine
+computes both paths, funding gaps and closing differences. Recorded obligations
+cannot be reduced or postponed unless their stored permissions allow it. A stale
+opening balance requires a user-confirmed amount. The form exposes the source
+and lists omissions; it does not infer subscription usage or missing future cash.
+Future free-text questions entered under the Look Ahead filter open the guided form and do not yet receive AI-parsed
+assumptions or conversational follow-ups.
+
+Static verification: Python modules imported; `git diff --check` passed.
+Frontend typecheck still fails only on the previously known missing MUI icon
+declarations in other components. The frontend build stopped before compilation
+because Rsbuild could not unlink a locked `dist/images/ananya.png` (EPERM).
+No tests, browser checks or paid calls were run, per Adithya's request.
+Next: jointly review one trip, one income-break and
+one subscription-change journey in a running app, then decide the conversational
+Look Ahead contract and run requested verification.
+
 ## Product and collaboration
 
 Preksha serves regular and irregular income profiles through a shared financial simulation engine. The hackathon demonstrates a salaried professional and a self-employed worker. Historical replay and future simulations support regional-language conversational exploration. AGENTS.md preserves the working agreement. TODO.md tracks the remaining work.

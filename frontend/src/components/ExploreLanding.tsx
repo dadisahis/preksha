@@ -61,6 +61,10 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
   async function submit() {
     if (!question.trim() || voiceBusy || busy) return;
     const text = question.trim();
+    if (filter === 'future') {
+      navigate('/explore?future=1', { state: { question: text } });
+      return;
+    }
     const controller = new AbortController(); execution.current = controller;
     setBusy('question'); setError('');
     try {
@@ -84,9 +88,9 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
   return <Box sx={{ height: '100%', minHeight: 0, overflowY: 'auto', px: { xs: 2, md: 4 }, pb: 3, display: 'flex', flexDirection: 'column' }}>
     <Stack direction="row" justifyContent="space-between" alignItems="center" pt={2} gap={1}>
       <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Active persona: <b>{name}</b> · {accountCount} accounts synced</Typography>
-      <Button size="small" startIcon={<TuneRounded sx={{ fontSize: 12 }} />} onClick={() => {
+      <Stack direction="row" spacing={1}><Button size="small" onClick={() => navigate('/explore?future=1')} sx={{ borderRadius: 9, bgcolor: 'rgba(255,255,255,.9)', px: 1.5, fontSize: 10 }}>Look Ahead</Button><Button size="small" startIcon={<TuneRounded sx={{ fontSize: 12 }} />} onClick={() => {
         dispatch(forgetScenario(user)); navigate('/explore?custom=1');
-      }} sx={{ borderRadius: 9, bgcolor: 'rgba(255,255,255,.9)', px: 1.5, fontSize: 10 }}>Custom scenario</Button>
+      }} sx={{ borderRadius: 9, bgcolor: 'rgba(255,255,255,.9)', px: 1.5, fontSize: 10 }}>Custom Look Back</Button></Stack>
     </Stack>
     <Box sx={{ flex: 1, width: '100%', maxWidth: 860, mx: 'auto', pt: { xs: 5, md: 9 }, pb: 5 }}>
       <Typography variant="h1" align="center" sx={{ fontSize: { xs: 29, md: 36 }, fontWeight: 700, letterSpacing: '-1.1px' }}>Explore scenarios</Typography>
@@ -98,7 +102,7 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
         border: '1px solid', borderColor: c.lavenderBorder, borderRadius: 9, p: .7, pl: 2, gap: .5,
       }}>
         <InputBase inputProps={{ 'aria-label': 'Describe an Explore scenario', maxLength: 2000 }} value={question} onChange={e => setQuestion(e.target.value)}
-          placeholder="Describe a scenario to test (e.g., What if I cut food delivery by 30%?)" sx={{ flex: 1, fontSize: 11 }} />
+          placeholder={filter === 'future' ? 'What decision are you planning? Add its dates and cost next.' : 'Describe a scenario to test (e.g., What if I cut subscriptions by 30%?)'} sx={{ flex: 1, fontSize: 11 }} />
         <VoiceInput disabled={!!busy} language={lang.locale} scriptStyle={lang.scriptStyle} onTranscript={setQuestion} onBusy={setVoiceBusy} onError={value => setError(value ?? '')} />
         <IconButton type="submit" aria-label="Ask about this scenario" disabled={!question.trim() || voiceBusy || !!busy} sx={{ width: 30, height: 30, bgcolor: c.inkBlack, color: 'white', '&:hover': { bgcolor: '#333' } }}><ArrowUpwardRounded sx={{ fontSize: 15 }} /></IconButton>
       </Box>
@@ -107,10 +111,19 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
           sx={{ fontSize: 10, borderRadius: 9, bgcolor: filter === key ? c.inkBlack : 'rgba(255,255,255,.9)', color: filter === key ? 'white' : 'text.secondary', px: 1.5, '&:hover': { bgcolor: filter === key ? '#333' : c.softLavender } }}>{title}</Button>)}
       </Stack>
       {error && <Alert severity="warning" sx={{ mb: 2, fontSize: 12 }} action={<Button size="small" onClick={() => setRetry(v => v + 1)}>Retry</Button>}>{error}</Alert>}
-      {filter === 'future' ? <Box sx={{ bgcolor: 'rgba(255,255,255,.82)', borderRadius: 4, p: 4, textAlign: 'center' }}>
-        <Typography variant="h4">Look Ahead is coming next</Typography><Typography variant="body2" color="text.secondary" mt={1}>
-          Future cash-flow scenarios will use this workspace as those tools become available. Try a historical experiment for now.</Typography>
-      </Box> : pending ? <ExploreRecommendationSkeletons /> :
+      {filter !== 'past' && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
+        {[
+          ['trip', 'Can I plan a Goa trip?', 'Add the trip date and budget, then compare daily cash and obligations.'],
+          ['break', 'Can I afford a break?', 'Review expected income, reduce or delay it, and check each funding gap.'],
+          ['subscription', 'What if I pause subscriptions?', 'Choose an expected subscription charge and test a lower amount.'],
+        ].map(([key, title, description]) => <Box key={key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.lavenderBorder, background: 'linear-gradient(125deg, #FBFAF5, #F0E9F2)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
+          <Chip size="small" icon={<AutoAwesomeRounded sx={{ fontSize: '11px !important' }} />} label="Look Ahead" sx={{ alignSelf: 'start', bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
+          <Typography sx={{ fontSize: 15, fontWeight: 600, mt: 1.2 }}>{title}</Typography>
+          <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: .8, mb: 1.4 }}>{description}</Typography>
+          <Button size="small" variant="contained" onClick={() => navigate('/explore?future=1&idea=' + key)} sx={{ alignSelf: 'end', mt: 'auto', fontSize: 9.5, borderRadius: 9 }}>Set up scenario</Button>
+        </Box>)}
+      </Box>}
+      {filter === 'future' ? null : pending ? <ExploreRecommendationSkeletons /> :
         <><Stack direction="row" justifyContent="space-between" mb={1.5} gap={1}><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>
           {data?.source === 'model' ? 'Suggested by Preksha from your recorded spending' : data?.source === 'fallback' ? 'Data-based suggestions · AI suggestions are temporarily unavailable' : 'Your recent history'}
         </Typography>{data && <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{shortDate(data.start_date)} – {shortDate(data.end_date)}</Typography>}</Stack>
@@ -133,6 +146,6 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
           <Typography variant="h4" mt={1}>No supported spending experiment found</Typography><Typography variant="body2" color="text.secondary" mt={1}>There may be too little eligible spending in this period. Create a custom scenario to choose a different scope.</Typography></Box>}
         </>}
     </Box>
-    <Typography align="center" sx={{ fontSize: 9, color: 'text.secondary' }}>Simulations use recorded account history and preserve original transactions. Suggested percentages are editable assumptions.</Typography>
+    <Typography align="center" sx={{ fontSize: 9, color: 'text.secondary' }}>Simulations preserve original transactions. Look Ahead uses recorded plans and amounts you confirm.</Typography>
   </Box>;
 }

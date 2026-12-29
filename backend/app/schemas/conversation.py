@@ -1,4 +1,5 @@
 from app.schemas.look_back import LookBackResult, SimulationArtifact
+from app.schemas.investigation import InvestigateIntent
 """Validated conversation contracts for the first spending-query path."""
 from datetime import date
 from typing import Literal
@@ -22,6 +23,15 @@ Language = Literal[
     "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN",
 ]
 
+AnalystMode = Literal[
+    "conversation",
+    "query",
+    "analyse_past",
+    "plan_future",
+    "display",
+    "out_of_scope",
+]
+
 
 class HistoryMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -30,7 +40,7 @@ class HistoryMessage(BaseModel):
 
 
 
-FollowUpKey = Literal["category", "monthly", "channels", "highest", "total", "last_month", "this_month"]
+FollowUpKey = Literal["category", "monthly", "channels", "highest", "total", "last_month", "this_month", "explore_runway"]
 
 
 class ConversationRequest(BaseModel):
@@ -152,9 +162,34 @@ class ChangeVisualization(BaseModel):
     display: BreakdownView
 
 
-class TurnExtraction(BaseModel):
-    """Only the latest user text is used to extract language and dates."""
+class LanguageExtraction(BaseModel):
+    """Sarvam owns reply-language and script interpretation."""
     model_config = ConfigDict(extra="forbid")
+    language: Language | None
+    script_style: Literal["native", "romanized"]
+    explicit_language: bool
+
+
+class DateExtraction(BaseModel):
+    """GLM selects scope/intent mode and a calendar label; Python resolves dates."""
+    model_config = ConfigDict(extra="forbid")
+    mode: AnalystMode | None = None
+    requires_date_clarification: bool
+    date_mention: str | None = Field(min_length=1)
+    period: DatePeriod | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    month: int | None = Field(default=None, ge=1, le=12, strict=True)
+    year: int | None = Field(default=None, ge=1, le=9999, strict=True)
+    year_reference: YearReference | None = None
+    quarter: int | None = Field(default=None, ge=1, le=4, strict=True)
+    count: int | None = Field(default=None, ge=1, le=3660, strict=True)
+
+
+class TurnExtraction(BaseModel):
+    """Only the latest user text is used to extract language, mode and dates."""
+    model_config = ConfigDict(extra="forbid")
+    mode: AnalystMode | None = None
     language: Language | None
     script_style: Literal["native", "romanized"]
     explicit_language: bool
@@ -220,7 +255,8 @@ class ExplainScenarioAction(BaseModel):
 
 class LookBackAction(BaseModel):
     action: Literal["look_back"]
-    category: Literal["food_delivery", "dining_out", "discretionary"] | None = None
+    category: SpendingCategory | None = None
+    merchant: str | None = Field(default=None, min_length=1, max_length=120)
     percentage: int | None = Field(default=None, strict=True, ge=1, le=100)
     reuse_scope: bool = False
 
@@ -228,9 +264,10 @@ class LookBackAction(BaseModel):
 class PlanningDecision(BaseModel):
     """Simple provider shape, converted to a strict executable action before use."""
     model_config = ConfigDict(extra="forbid")
-    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "look_back", "explain_scenario", "clarify", "respond"]
+    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "look_back", "explain_scenario", "clarify", "respond", "investigate"]
     scenario_focus: Literal["summary", "cash", "monthly", "gaps", "assumptions"] | None = None
     percentage: int | None = Field(default=None, strict=True, ge=1, le=100)
+    merchant: str | None = Field(default=None, min_length=1, max_length=120)
     dimension: Dimension | None = None
     category_mention: str | None = None
     account_kind_mention: str | None = None
@@ -256,6 +293,8 @@ class PlanningDecision(BaseModel):
         return value
 
     def to_action(self, dates: DateQuery | None = None):
+        if self.action == "investigate":
+            return InvestigateIntent()
         if self.action == "explain_scenario":
             return ExplainScenarioAction(action=self.action)
         if self.action == "look_back":
@@ -285,6 +324,8 @@ class PlanningDecision(BaseModel):
 
 class ConversationPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    objectives: list[str] = Field(default_factory=list, max_length=8,
+        description="Ordered user-facing questions to answer, one for a simple request.")
     plan: PlanningDecision
 
 
@@ -298,6 +339,12 @@ class Narration(SuggestedQuestions):
     components: list[OnErrorOmit[ComponentSelection]] = Field(default_factory=list, max_length=8)
     model_config = ConfigDict(extra="forbid")
     template: str = Field(min_length=1, max_length=1500)
+
+
+class InvestigationNarration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    template: str = Field(min_length=1, max_length=2500)
+    explore_question: str | None = Field(default=None, min_length=5, max_length=180)
 
 
 class ConversationResponse(BaseModel):

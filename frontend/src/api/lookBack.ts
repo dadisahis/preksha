@@ -1,7 +1,8 @@
 import { apiFetch } from './api';
 export interface LookBackRequest {
-  category: 'food_delivery' | 'dining_out' | 'discretionary';
+  category: string;
   percentage: number;
+  merchant?: string | null;
   start_date: string;
   end_date: string;
   account_ids: string[];

@@ -18,6 +18,13 @@ def test_dates_and_wrong_amounts_cannot_satisfy_financial_claim():
     assert not contains_amount("INR 155.00", 155000)
 
 
+def test_no_currency_allows_duration_but_blocks_invented_rupees():
+    turn = {"plan": {}, "tools": [], "checks": {}, "no_currency": True}
+    assert not any(evaluate(turn, {}, [], {"answer": "I can't project a 6-month break yet."}).values())
+    failures = evaluate(turn, {}, [], {"answer": "You would have ₹60,000 left."})
+    assert failures["answer"][0]["check"] == "no invented currency amount"
+
+
 def test_grading_keeps_plan_and_answer_failures_independent():
     turn = {"plan":{"operation":"highest_month"}, "tools":["spending_breakdown"],
             "checks":{}, "amount":2183000}

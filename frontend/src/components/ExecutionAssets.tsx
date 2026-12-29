@@ -22,6 +22,7 @@ export function ExecutionAssets({ responseId, execution, components, language, s
     if (metric.value === null) return metric.unavailable_reason ?? 'Unavailable';
     if (metric.unit === 'date') return date(String(metric.value));
     if (metric.unit === 'percent') return new Intl.NumberFormat(language, {style:'percent',maximumFractionDigits:2}).format(Number(metric.value)/100);
+    if (metric.unit === 'months') return `${number(Number(metric.value))} months`;
     return metric.unit === 'INR_paise' ? money(Number(metric.value)) : number(Number(metric.value));
   };
   const formatValue = (dataset: FinancialDataset, value: number) => dataset.unit === 'count' ? number(value) : money(value);
@@ -80,10 +81,23 @@ export function ExecutionAssets({ responseId, execution, components, language, s
     kpi_card: kpi, cash_flow: cashflow, scenario_comparison: cashflow, commitments_timeline: timeline,
     table: grouped, bar: grouped, line: grouped, pie: grouped, donut: grouped,
   } satisfies Record<ComponentType, unknown>;
-  return <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: components.every(c => c.type === 'kpi_card')
-    ? 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))' : 'minmax(0, 1fr)' }}>
-    {components.map((component,index) => {
-      if (component.type === 'kpi_card') return <Box key={index}>{registry.kpi_card(component)}</Box>;
+  const kpiItems = components
+    .map((component, index) => ({ component, index }))
+    .filter(({ component }) => component.type === 'kpi_card');
+  const visualItems = components
+    .map((component, index) => ({ component, index }))
+    .filter(({ component }) => component.type !== 'kpi_card');
+
+  return <Stack spacing={1.5}>
+    {kpiItems.length > 0 && (
+      <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fit, minmax(min(155px, 100%), 1fr))' }}>
+        {kpiItems.map(({ component, index }) => {
+          const card = registry.kpi_card(component);
+          return card ? <Box key={index}>{card}</Box> : null;
+        })}
+      </Box>
+    )}
+    {visualItems.map(({ component, index }) => {
       const dataset = execution.datasets[component.dataset_ref ?? ''];
       if (!dataset || !Object.hasOwn(registry, component.type)) return null;
       if (component.type !== 'cash_flow' && component.type !== 'scenario_comparison' &&
@@ -104,5 +118,5 @@ export function ExecutionAssets({ responseId, execution, components, language, s
       <Typography component="summary" variant="caption">Assumptions</Typography>
       {execution.context.assumptions.map((text,index)=><Typography key={index} variant="caption" display="block">{text}</Typography>)}
     </Box>}
-  </Box>;
+  </Stack>;
 }

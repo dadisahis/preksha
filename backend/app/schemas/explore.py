@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.categories import SpendingCategory
 from app.schemas.look_back import LookBackRequest
 from app.visualizations.registry import ComponentType
 
@@ -15,7 +16,7 @@ class RecommendationContext(BaseModel):
 
 class Candidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    category: Literal["food_delivery", "dining_out", "discretionary"]
+    category: SpendingCategory
     percentage: int = Field(strict=True, ge=10, le=50)
     rationale: str = Field(min_length=1, max_length=280)
 

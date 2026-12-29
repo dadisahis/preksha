@@ -32,6 +32,9 @@ export interface ScheduledData {
   category: string | null;
   settled_amount_paise: number;
   remaining_amount_paise: number;
+  is_essential: boolean;
+  allows_reduction: boolean;
+  allows_postponement: boolean;
 }
 export interface TransactionData {
   id: string;

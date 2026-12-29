@@ -53,7 +53,7 @@ class FinancialRepository:
             category = category | (entry.account_id == request.replay_account_id)
         stmt = select(
             entry.id, entry.account_id, entry.occurred_on, entry.amount_paise,
-            entry.kind, entry.category, PlannedCashFlow.is_essential,
+            entry.kind, entry.category, entry.counterparty_name, PlannedCashFlow.is_essential,
             PlannedCashFlow.allows_reduction, entry.planned_cash_flow_id,
         ).select_from(entry).join(Account, Account.id == entry.account_id).outerjoin(
             PlannedCashFlow, (entry.planned_cash_flow_id == PlannedCashFlow.id)
@@ -66,7 +66,31 @@ class FinancialRepository:
         rows = await self.session.execute(stmt)
         return tuple(ObservedEntry(
             id=r.id, account_id=r.account_id, occurred_on=r.occurred_on,
-            amount_paise=r.amount_paise, kind=r.kind, category=r.category,
+            amount_paise=r.amount_paise, kind=r.kind, category=r.category, merchant=r.counterparty_name,
+            protected=r.planned_cash_flow_id is not None and
+            (r.is_essential is not False or r.allows_reduction is not True),
+        ) for r in rows)
+
+    async def reducible_spending_entries(self, user_id: UUID, account_ids: tuple[UUID, ...],
+                                        start_date: date, end_date: date):
+        """One scoped read for Explore evidence across supported expense categories."""
+        entry = LedgerEntry
+        stmt = select(
+            entry.id, entry.account_id, entry.occurred_on, entry.amount_paise,
+            entry.kind, entry.category, entry.counterparty_name, PlannedCashFlow.is_essential,
+            PlannedCashFlow.allows_reduction, entry.planned_cash_flow_id,
+        ).select_from(entry).join(Account, Account.id == entry.account_id).outerjoin(
+            PlannedCashFlow, (entry.planned_cash_flow_id == PlannedCashFlow.id)
+            & (entry.account_id == PlannedCashFlow.account_id)
+        ).where(
+            Account.user_id == user_id, Account.id.in_(account_ids),
+            Account.currency_code == "INR", entry.kind == "expense",
+            entry.occurred_on.between(start_date, end_date),
+        ).order_by(entry.occurred_on, entry.id)
+        rows = await self.session.execute(stmt)
+        return tuple(ObservedEntry(
+            id=r.id, account_id=r.account_id, occurred_on=r.occurred_on,
+            amount_paise=r.amount_paise, kind=r.kind, category=r.category, merchant=r.counterparty_name,
             protected=r.planned_cash_flow_id is not None and
             (r.is_essential is not False or r.allows_reduction is not True),
         ) for r in rows)

@@ -20,7 +20,7 @@ The test database must be migrated and free of the eval persona. The runner seed
 
 ## Coverage and grading
 
-analyst_v1.json defines twenty-two conversations and thirty-one turns with reference date April 1, 2026. The fixture contains purchase months February and March. Year-to-date spending is INR 21,930 and March net spending is INR 21,830.
+analyst_v1.json defines thirty conversations and forty turns with reference date April 1, 2026. The fixture contains purchase months February and March. Year-to-date spending is INR 21,930 and March net spending is INR 21,830.
 
 The two-groupings case expects a clarification without a query. Time-series cases grade the planner dimension independently of the extracted period. The monthly-spending-series case checks chronological grouping over the default year-to-date range. The auto-english-correction case checks an English correction with a Hindi fallback and no financial query. The runner combines TurnExtraction and ConversationPlan for grading. Cases cover category reports with a typo, Hinglish total spending, month discovery and ranking, a date follow-up after a different explicit year, concept versus personal EMI requests, and two paraphrase cases.
 

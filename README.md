@@ -105,10 +105,25 @@ calculated evidence.
 Ask Preksha can refine an answer in a follow-up conversation without changing
 the user's original ledger.
 
-### Explore and Look Back
+For connected questions such as spending, cash available and career-break
+runway, the planner can now request an ordered set of scoped reads and a
+deterministic calculation in one turn. The answer displays the verified report
+widgets together. Runway uses current bank/cash balance and a complete-month
+spending rate; recorded period savings remain a separate measure. A break
+planned for next year is conditional on the balance and expenses at its actual
+start, which are not known from today's ledger. Sarvam identifies the response
+language and script; GLM-5.3 interprets historical date scope by default.
 
-Explore turns a financial goal or question into an evidence-led historical
-scenario.
+### Explore, Look Back and Look Ahead
+
+Explore supports evidence-led historical comparisons and guided future
+cash-flow decisions.
+
+Look Back accepts any supported expense category, including subscriptions and
+travel, with an optional exact merchant filter. The comparison preserves recorded
+entries and protects linked obligations that disallow reduction. Explore's
+automatic suggestions draw from a smaller set of flexible spending categories;
+they are proposals, not evidence that a subscription was used or unnecessary.
 
 Users can:
 
@@ -124,7 +139,7 @@ Example scenarios:
 
 - Cut food delivery spending by 30 percent
 - Reduce dining-out spending over three months
-- Postpone a nonessential purchase
+- Compare a smaller subscription bill for one merchant
 - Check whether a 15 percent reduction avoids a historical cash gap
 
 The calculation engine computes the same result for Explore, direct questions and
@@ -136,8 +151,17 @@ invent financial results.
 | ![Look Back dining-out scenario](readme-assets/look-back-dining-out.png) | ![Preksha Home dashboard](readme-assets/home-dashboard.png) |
 | Editable category, reduction, period and replay account with recorded-versus-hypothetical results. | Recorded balances and cash flow, plus scenario and question cards for continuing the conversation. |
 
-Look Ahead future projections are visible in the product roadmap but are not yet
-the main working scenario.
+Look Ahead is available from Explore as a guided 1–60 day comparison. Select one
+INR bank or cash account, confirm its available balance, review remaining dated
+income and obligations, and add any missing expected flows. Then add a trip cost
+or another hypothetical event, or change the date or amount of an expected flow
+(for example, delayed income or a paused subscription). The same daily cash-flow
+engine returns baseline and decision balances, lowest balances and funding gaps.
+If today's recorded balance is missing or stale, the user must supply the opening
+amount. Unlisted future flows are excluded; a subscription's actual usage cannot
+be inferred from bank transactions. Look Ahead currently uses an explicit form.
+After selecting the Look Ahead filter, a free-text question is carried into that
+form for the user to fill in missing amounts and dates.
 
 ### Transaction Management
 
@@ -176,6 +200,11 @@ The flow is:
 5. Check possible duplicate transactions
 6. Choose the existing bank or card account
 7. Approve selected ready rows
+
+Review rows are paginated. The compact edit form includes income categories such
+as Salary and Client payment, and approval takes place beside the existing-account
+selector after review. A detected statement account may suggest an existing bank
+account; the user confirms the destination before approved rows enter the ledger.
 
 PDF bytes are deleted after the provider accepts the import job. Observed balance
 snapshots are not overwritten or automatically reconstructed.

@@ -22,6 +22,7 @@ from app.schemas.conversation import ConversationRequest
 from app.services.conversation import ConversationService
 from app.tools.breakdown import SpendingBreakdownTool
 from app.tools.dates import ResolveDateRangeTool
+from app.tools.look_back import LookBackTool
 from app.tools.visualization import RenderVisualizationTool
 from app.tools.registry import ToolRegistry
 from app.tools.report import ReportTool
@@ -77,6 +78,13 @@ def evaluate(turn, plan, calls, response, stages=None):
         check("answer", "concept vocabulary", any(t in answer.lower() for t in turn["terms"]), True)
     if turn.get("no_amount"):
         check("answer", "no invented EMI amount", bool(re.search(r"\d", answer)), False)
+    if turn.get("no_currency"):
+        check(
+            "answer",
+            "no invented currency amount",
+            bool(re.search(r"(?:INR|\u20b9|Rs\.?)\s*-?\d[\d,]*(?:\.\d{1,2})?", answer)),
+            False,
+        )
     if turn.get("script") == "romanized":
         check("answer", "Latin script", bool(re.search("[a-zA-Z]", answer)) and
               not bool(re.search(r"[\u0900-\u097f]", answer)), True)
@@ -141,7 +149,7 @@ async def run(args):
                         "account_id":data["accounts"][0]["id"], "kind":"expense"})))
                 gateway = TraceGateway(app.state.sarvam, args.max_calls)
                 registry = TraceRegistry([RenderVisualizationTool(), ReportTool(factory), SpendingBreakdownTool(factory),
-                                          ResolveDateRangeTool(), SpendingSummaryTool(factory)])
+                                          ResolveDateRangeTool(), SpendingSummaryTool(factory), LookBackTool(factory)])
                 service = ConversationService(gateway, registry, factory)
                 for case in cases:
                     history, scope, result_id = [], None, None

@@ -12,7 +12,7 @@ def _calculate(request: SimulationInput, *, apply_changes: bool) -> TimelineResu
     income = defaultdict(int)
     expenses = defaultdict(int)
     other = defaultdict(int)
-    for event in request.events:
+    for event in (*request.events, *(request.added_events if apply_changes else ())):
         change = changes.get(event.id)
         event_date = change.date if change and change.date is not None else event.date
         amount = change.amount_paise if change and change.amount_paise is not None else event.amount_paise
@@ -72,4 +72,5 @@ def simulate(request: SimulationInput) -> SimulationResult:
             scenario.days[-1].closing_balance_paise - baseline.days[-1].closing_balance_paise
         ),
         applied_changes=request.changes,
+        added_events=request.added_events,
     )

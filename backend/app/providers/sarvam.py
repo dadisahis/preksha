@@ -1,15 +1,17 @@
 """Async Sarvam adapter. The caller owns the HTTP client lifecycle."""
 import base64
 import json
+import logging
 from dataclasses import dataclass
 from hashlib import sha256
 from typing import Literal
 from collections.abc import Mapping, Sequence
 
 from sarvamai import AsyncSarvamAI
+from sarvamai.core import ApiError
 
 
-InferenceTask = Literal["extraction", "planning", "narration", "interpreter"]
+InferenceTask = Literal["extraction", "language_extraction", "date_extraction", "planning", "narration", "interpreter"]
 
 
 @dataclass(frozen=True)
@@ -21,6 +23,8 @@ class InferenceSettings:
 # Reasoning and visible JSON share a single completion budget.
 INFERENCE_SETTINGS: dict[InferenceTask, InferenceSettings] = {
     "extraction": InferenceSettings("medium", 3072),
+    "language_extraction": InferenceSettings("low", 1024),
+    "date_extraction": InferenceSettings("low", 3072),
     "planning": InferenceSettings("high", 8192),
     "narration": InferenceSettings("medium", 4096),
     "interpreter": InferenceSettings("low", 2048),
@@ -36,6 +40,7 @@ def strict_schema(value):
     result = {key: strict_schema(item) for key, item in value.items() if key != "default"}
     if "properties" in result:
         result["required"] = list(result["properties"])
+        result.setdefault("additionalProperties", False)
     return result
 
 
@@ -70,15 +75,21 @@ class SarvamGateway:
         # Only explicitly configured tasks opt into Token Factory V2.
         model = self.task_models.get(task, self.chat_model)
         complete = self.client.chat.completions_v2 if task in self.task_models else self.client.chat.completions
-        response = await complete(
-            model=model, messages=list(messages), max_tokens=settings.max_tokens,
-            reasoning_effort=self.effort_for(task), temperature=0,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": schema_name, "strict": True, "schema": output_schema},
-            },
-            request_options={"max_retries": 0},
-        )
+        try:
+            response = await complete(
+                model=model, messages=list(messages), max_tokens=settings.max_tokens,
+                reasoning_effort=self.effort_for(task), temperature=0,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": schema_name, "strict": True, "schema": output_schema},
+                },
+                request_options={"max_retries": 0},
+            )
+        except ApiError as error:
+            error.preksha_stage = task
+            logging.getLogger(__name__).warning("Provider request failed stage=%s model=%s schema=%s status=%s",
+                                                 task, model, schema_name, error.status_code)
+            raise
         if not response.choices:
             raise StructuredResponseError("Sarvam returned no choices")
         if getattr(response.choices[0], "finish_reason", None) == "length":

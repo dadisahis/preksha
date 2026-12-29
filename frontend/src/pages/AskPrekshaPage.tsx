@@ -105,6 +105,10 @@ export function AskPrekshaPage() {
   };
 
   const handleSend = async (followUp?: { key?: string; question: string; index: number }) => {
+    if (followUp?.key === 'explore_runway') {
+      navigate('/explore?future=1', { state: { question: followUp.question } });
+      return;
+    }
     const text = (followUp?.question ?? draft).trim();
     const context = followUp ? messages.slice(0, followUp.index + 1) : messages;
     if (!text || !data || pending || voiceBusy || activeRequest.current) return;

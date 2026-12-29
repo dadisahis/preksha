@@ -9,9 +9,10 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import type { LookBackResult } from '@/api/lookBack';
 import type { AccountData } from '@/api/financial';
 import { prekshaColors as c } from '@/theme';
+import { transactionCategoryOptionsForKind } from '@/components/TransactionControls';
 
 export const money = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value / 100);
-export const categoryLabels = { food_delivery: 'Food delivery', dining_out: 'Dining out', discretionary: 'Discretionary' };
+export const categoryLabels: Record<string, string> = Object.fromEntries(transactionCategoryOptionsForKind('expense'));
 export const shortDate = (value: string) => new Date(value + 'T12:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 export function monthlyResult(result: LookBackResult) {
   const rows = new Map<string, { reduction: number; actual: number | null; hypothetical: number | null }>();
@@ -39,6 +40,7 @@ export function AssumptionChips({ result, accounts = [] }: { result: LookBackRes
   const name = (id: string) => accounts.find(a => a.id === id)?.name ?? 'Selected account';
   return <Stack direction="row" useFlexGap flexWrap="wrap" gap={.8} sx={{ '& .MuiChip-root': { bgcolor: '#F1EFE7', fontSize: 11, height: 'auto', py: .4, '& .MuiChip-label': { whiteSpace: 'normal' } } }}>
     <Chip label={'Category: ' + categoryLabels[result.request.category]} />
+    {result.request.merchant && <Chip label={'Merchant: ' + result.request.merchant} />}
     <Chip label={'Reduction: ' + result.request.percentage + '%'} />
     <Chip label={shortDate(result.request.start_date) + ' – ' + shortDate(result.request.end_date)} />
     <Chip label={'Spending accounts: ' + result.request.account_ids.map(name).join(' + ')} />

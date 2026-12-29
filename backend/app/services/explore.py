@@ -17,7 +17,11 @@ from app.schemas.explore import Candidate, CandidateSelection, Recommendation, R
 from app.schemas.look_back import LookBackRequest
 from app.services.look_back import reduce_purchases
 
-LABELS = {"food_delivery": "food delivery", "dining_out": "dining out", "discretionary": "discretionary expenses"}
+LABELS = {category.value: category.value.replace("_", " ") for category in SpendingCategory}
+SUGGESTIBLE = {
+    "food_delivery", "dining_out", "discretionary", "subscriptions", "travel",
+    "shopping", "cabs", "personal_care", "fuel",
+}
 
 
 class ExploreRecommendations:
@@ -39,20 +43,21 @@ class ExploreRecommendations:
             replay = next((a.id for a in accounts if a.kind in ("bank", "cash")), None)
             evidence = {}
             if ids:
-                for category in LABELS:
+                rows = await repo.reducible_spending_entries(user_id, ids, start, end)
+                by_category = {category: [row for row in rows if row.category == category] for category in LABELS}
+                for category, matching in by_category.items():
+                    if category not in SUGGESTIBLE or not matching:
+                        continue
                     request = LookBackRequest(category=category, percentage=30, start_date=start, end_date=end,
                                               account_ids=ids, replay_account_id=None)
-                    rows = await repo.look_back_entries(user_id, request)
-                    # No replay account needed when retrieving recommendation evidence.
-                    rows = [r for r in rows if r.kind == "expense" and r.category == category]
-                    impacts = [reduce_purchases(request, account, tuple(r for r in rows if r.account_id == account))
+                    impacts = [reduce_purchases(request, account, tuple(r for r in matching if r.account_id == account))
                                for account in ids]
                     net = sum(a.actual_net_paise for a in impacts)
                     reducible = sum(a.reduction_paise for a in impacts)
                     if net > 0 and reducible > 0:
                         evidence[category] = {
                             "net_paise": net,
-                            "purchase_count": sum(r.amount_paise < 0 for r in rows),
+                            "purchase_count": sum(r.amount_paise < 0 for r in matching),
                             "refunds_paise": sum(a.refunds_paise for a in impacts),
                             "protected_paise": sum(a.protected_paise for a in impacts),
                         }

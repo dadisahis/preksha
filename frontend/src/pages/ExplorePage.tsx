@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Collapse, FormControlLabel,
   IconButton, InputBase, MenuItem, Slider, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import { ExploreLanding } from '@/components/ExploreLanding';
+import { LookAheadWorkspace } from '@/components/LookAheadWorkspace';
 import { ExplorePageSkeleton, WorkspaceLoader } from '@/components/LoadingStates';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
 import { SpokenReply } from '@/components/SpokenReply';
@@ -30,6 +31,7 @@ import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { VoiceInput } from '@/components/VoiceInput';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
 import { LookBackResults, categoryLabels, shortDate, money } from '@/components/LookBackResults';
+import { TransactionFormField } from '@/components/TransactionControls';
 import { prekshaColors as c } from '@/theme';
 import type { AccountData } from '@/api/financial';
 
@@ -45,9 +47,11 @@ export function ExplorePage() {
   const { data, loading, error } = useFinancialData();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const id = params.get('scenario');
   const custom = params.get('custom') === '1';
+  const future = params.get('future') === '1';
   const persona = useAppSelector(state => state.app.personaId);
   const workspace = useAppSelector(state => data ? state.explore.scenarios[data.user.id] : undefined);
   const [opening, setOpening] = useState('');
@@ -73,6 +77,7 @@ export function ExplorePage() {
   }, [data?.user.id, id, custom, persona, dispatch]);
   if (loading) return <ExplorePageSkeleton />;
   if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (future) return <LookAheadWorkspace key={data.user.id} user={data.user.id} accounts={data.accounts} asOf={data.overview.as_of} idea={params.get('idea')} question={(location.state as { question?: string } | null)?.question ?? null} />;
   if (!id && !custom) return <ExploreLanding key={data.user.id} user={data.user.id} name={data.user.display_name}
     accountCount={data.accounts.filter(a => ['bank','cash','credit_card'].includes(a.kind) && a.currency_code === 'INR').length}
     asOf={data.overview.as_of} />;
@@ -112,7 +117,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
   const reference = artifact?.reference_date ?? asOf;
   const lang = LANGUAGE_OPTIONS.find(option => option.code === language) ?? LANGUAGE_OPTIONS[0];
   const summary = result
-    ? 'Reducing ' + categoryLabels[result.request.category].toLowerCase() + ' by ' + result.request.percentage
+    ? 'Reducing ' + (categoryLabels[result.request.category] ?? result.request.category).toLowerCase() + ' by ' + result.request.percentage
       + '% over ' + shortDate(result.request.start_date) + ' to ' + shortDate(result.request.end_date)
       + ' would have lowered recorded expenses by ' + money(result.reduction_paise) + '. '
       + (result.replay ? 'The selected replay account would have closed with '
@@ -161,7 +166,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
     dispatch(startScenarioRequest({ user }));
     const generation = store.getState().explore.scenarios[user].generation;
     try {
-      const next = await executeScenario(user, draft, controller.signal, artifact);
+      const next = await executeScenario(user, { ...draft, merchant: draft.merchant?.trim() || null }, controller.signal, artifact);
       if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, artifact: next }));
     } catch (cause) {
       if (!controller.signal.aborted) dispatch(finishScenarioRequest({ user, generation, error: cause instanceof Error ? cause.message : 'Unable to compare.' }));
@@ -178,7 +183,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
           <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Explore / Look Back · Active financial persona: {name}</Typography>
           {!panelOpen && <Button size="small" onClick={() => setPanelOpen(true)} startIcon={<AutoAwesomeRounded sx={{ fontSize: 13 }} />}>Ask Preksha</Button>}
         </Stack>
-        <Typography variant="h2" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 650, letterSpacing: '-.6px' }}>Scenario: Reduce {categoryLabels[draft.category].toLowerCase()} spending</Typography>
+        <Typography variant="h2" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 650, letterSpacing: '-.6px' }}>Scenario: Reduce {(categoryLabels[draft.category] ?? draft.category).toLowerCase()} spending</Typography>
         <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: .5, mb: 2 }}>Simulation period: {shortDate(draft.start_date || asOf)} – {shortDate(draft.end_date || asOf)} {artifact ? ' · Revision ' + artifact.revision : ''}</Typography>
         <Box sx={{ bgcolor: 'rgba(255,255,255,.86)', border: '1px solid', borderColor: c.sandBorder, borderRadius: '18px', p: 2, mb: 2 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.1fr 1.5fr 1fr 1fr' }, gap: 1.5, alignItems: 'end' }}>
@@ -192,6 +197,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
             <TextField label="Start date" type="date" size="small" value={draft.start_date} slotProps={{ inputLabel: { shrink: true } }} onChange={e => edit({ start_date: e.target.value })} sx={field} />
             <TextField label="End date" type="date" size="small" value={draft.end_date} slotProps={{ inputLabel: { shrink: true } }} onChange={e => edit({ end_date: e.target.value })} sx={field} />
           </Box>
+          <Box sx={{ mt: 1.5, maxWidth: 280 }}><TransactionFormField label="Merchant (optional, exact name)" value={draft.merchant ?? ''} onChange={value => edit({ merchant: value || null })} /></Box>
           <Stack direction="row" spacing={.7} alignItems="center" flexWrap="wrap" useFlexGap mt={1.5}>
             <Typography sx={{ fontSize: 10 }}>Accounts:</Typography>
             {selectedNames.map(name => <Chip key={name} label={name} size="small" sx={{ fontSize: 10, height: 23, bgcolor: '#F4F1E9' }} />)}

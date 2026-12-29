@@ -4,6 +4,8 @@
 
 ## How we work together
 
+**Design for a financial analyst.** Treat Adithya's examples as acceptance cases. Before changing planning or execution, consider several related questions with different periods, measures and decisions. Identify the shared operation and reuse the existing reporting, comparison, trend and simulation capabilities. For every free-form question, first list the requested outcomes, then plan the evidence reads, calculations or explanations each requires. One task is enough for a simple question. Collect the results into one answer that accounts for each outcome. Keep financial formulas and account permissions in validated application code.
+
 **Adithya and the coding agent are co-designers and co-builders.** Adithya should be able to explain the product, trace a request through the code, defend each important decision and change the implementation himself. Shipping the demo and building that understanding are both success criteria.
 
 1. **Start with the current state.** Read the relevant files, existing decisions and pending changes. Summarize what works, what is unverified and the next small outcome. If the repository is empty, start with the design conversation below.

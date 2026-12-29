@@ -19,7 +19,7 @@ class CashFlowEvent(Contract):
     direction: Literal["income", "expense", "other_inflow", "other_outflow"]
     amount_paise: Annotated[int, Field(strict=True, gt=0)]
     label: str = Field(min_length=1)
-    source: Literal["observed", "anticipated", "commitment"]
+    source: Literal["observed", "anticipated", "commitment", "hypothetical"]
 
 
 class EventChange(Contract):
@@ -42,6 +42,7 @@ class SimulationInput(Contract):
     opening_balance_paise: NonnegativePaise
     events: tuple[CashFlowEvent, ...]
     changes: tuple[EventChange, ...] = ()
+    added_events: tuple[CashFlowEvent, ...] = ()
 
     @model_validator(mode="after")
     def validate_timeline(self):
@@ -50,13 +51,13 @@ class SimulationInput(Contract):
             raise ValueError("End date must be on or after start date")
         if self.mode == "future" and days > 60:
             raise ValueError("Future simulations support up to 60 inclusive days")
-        ids = [event.id for event in self.events]
+        ids = [event.id for event in (*self.events, *self.added_events)]
         if len(set(ids)) != len(ids):
             raise ValueError("Event IDs must be unique")
         changed_ids = [change.event_id for change in self.changes]
         if len(set(changed_ids)) != len(changed_ids):
             raise ValueError("Combine edits to the same event into one change")
-        if not set(changed_ids).issubset(ids):
+        if not set(changed_ids).issubset(event.id for event in self.events):
             raise ValueError("Every change must reference an input event")
         allowed_sources = {"observed", "commitment"} if self.mode == "historical" else {"anticipated"}
         for event in self.events:
@@ -64,6 +65,9 @@ class SimulationInput(Contract):
                 raise ValueError("Event source must match simulation mode")
             if not self.start_date <= event.date <= self.end_date:
                 raise ValueError("Baseline events must fall within the simulation period")
+        for event in self.added_events:
+            if event.source != "hypothetical" or not self.start_date <= event.date <= self.end_date:
+                raise ValueError("Hypothetical events must fall within the simulation period")
         for change in self.changes:
             if change.date is not None and change.date < self.start_date:
                 raise ValueError("A changed event cannot precede the opening balance")
@@ -98,3 +102,4 @@ class SimulationResult(Contract):
     scenario: TimelineResult
     ending_balance_difference_paise: Paise
     applied_changes: tuple[EventChange, ...]
+    added_events: tuple[CashFlowEvent, ...] = ()

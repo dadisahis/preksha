@@ -22,7 +22,9 @@ def reduce_purchases(request: LookBackRequest, account_id: UUID,
     for row in entries:
         if row.account_id != account_id or not request.start_date <= row.occurred_on <= request.end_date:
             raise ValueError("Entry outside account or period")
-        if row.kind != "expense" or row.category != request.category:
+        if row.kind != "expense" or row.category != request.category or (
+            request.merchant and (row.merchant or "").strip().casefold() != request.merchant.strip().casefold()
+        ):
             continue
         if row.amount_paise > 0:
             refunds += row.amount_paise
@@ -93,6 +95,8 @@ class LookBackService:
         actual = sum(a.actual_net_paise for a in impacts)
         saved = sum(a.reduction_paise for a in impacts)
         notes = ["Retrospective estimate using recorded entries only. Refunds remain unchanged."]
+        if request.merchant:
+            notes.append("Only purchases matching merchant '" + request.merchant + "' were changed.")
         if any(accounts[key].kind == "credit_card" for key in request.account_ids):
             notes.append("Card purchase reductions do not imply an immediate cash balance change.")
         if any(a.protected_paise for a in impacts):
