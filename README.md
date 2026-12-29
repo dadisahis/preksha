@@ -262,3 +262,85 @@ transactions; account balances are dated snapshots, not live balances.
 
 Preksha is not investment, tax, or credit-product advice, and its scenarios are
 not promises of future outcomes.
+
+## Local setup
+
+### Prerequisites
+
+- Python 3.11 or newer and [uv](https://docs.astral.sh/uv/)
+- Node.js and npm
+- Docker Compose for the local PostgreSQL database
+- A Sarvam API key for live AI, speech, and statement-extraction features
+
+### Configure the local database
+
+Create a repository-root `.env` for Docker Compose:
+
+```env
+POSTGRES_PASSWORD=choose-a-local-password
+```
+
+Create `backend/.env` with the same local password. Add the Sarvam key only if
+you want to use live Sarvam-backed features:
+
+```env
+POSTGRES_PASSWORD=choose-a-local-password
+SARVAM_API_KEY=your-sarvam-api-key
+```
+
+Keep both files private and out of version control. `DATABASE_URL` takes
+precedence over the local password settings. For this local setup, leave it
+unset or point it explicitly to the local Compose database; do not accidentally
+run migrations against Neon.
+
+From the repository root, start PostgreSQL:
+
+```bash
+docker compose up -d db
+```
+
+### Start the backend
+
+From the `backend` directory:
+
+```bash
+uv sync
+uv run alembic upgrade head
+uv run uvicorn main:app --reload --loop db:event_loop
+```
+
+The API listens at `http://127.0.0.1:8000`.
+
+### Start the frontend
+
+In another terminal, from the `frontend` directory:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. The development server proxies `/api` requests to
+the local backend on port 8000 by default.
+
+### Load demo data
+
+From the `backend` directory, the built-in seed command loads a small,
+one-user MVP fixture for development; it does not populate the four-person
+demo profiles:
+
+```bash
+uv run python scripts/seed_data.py
+```
+
+The four-person demo dataset is not included in the repository. Obtain the
+approved synthetic fixture separately, then pass its JSON file to the seed
+command:
+
+```bash
+uv run python scripts/seed_data.py --file PATH_TO_PREKSHA_DATASET_JSON
+```
+
+The optional `--replace` flag clears the local `preksha` database before
+seeding. Use it only when you intend to replace that local database; the script
+rejects replacement of a non-local database.
