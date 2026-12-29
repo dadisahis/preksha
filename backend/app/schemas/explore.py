@@ -14,6 +14,38 @@ class RecommendationContext(BaseModel):
     language: str = Field(default="en-IN", pattern=r"^(en|hi|bn|gu|kn|ml|mr|od|pa|ta|te)-IN$")
 
 
+class LookAheadCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["income_delay", "purchase_postponement", "subscription_pause",
+                  "spending_reduction", "cash_buffer"]
+    horizon_days: int = Field(strict=True, ge=30, le=60)
+    reduction_percentage: int | None = Field(default=None, strict=True, ge=10, le=50)
+    rationale: str = Field(min_length=1, max_length=280)
+
+
+class LookAheadCandidateSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    candidates: list[LookAheadCandidate] = Field(max_length=3)
+
+
+class LookAheadRecommendation(BaseModel):
+    key: str
+    kind: Literal["income_delay", "purchase_postponement", "subscription_pause",
+                  "spending_reduction", "cash_buffer"]
+    title: str
+    rationale: str
+    account_id: UUID
+    horizon_days: int = Field(strict=True, ge=30, le=60)
+    reduction_percentage: int | None = None
+
+
+class LookAheadRecommendations(BaseModel):
+    user_id: UUID
+    reference_date: date
+    source: Literal["model", "fallback", "no_data"]
+    items: list[LookAheadRecommendation]
+
+
 class Candidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     category: SpendingCategory

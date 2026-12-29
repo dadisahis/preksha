@@ -6,7 +6,7 @@
 - [x] Collate the task results into one grounded answer with widgets and visible checks.
 - [x] Keep language/script extraction on Sarvam, route date-scope extraction to GLM-5.3, and distinguish decision dates from historical filters.
 - [ ] Review the career-break conversation with Adithya in a running app; confirm date interpretation, numeric result and language.
-- [ ] Replace the fixed Look Ahead starter cards with at most two AI-proposed future ideas, alongside at most two Look Back suggestions, after this answer flow is reviewed.
+- [x] Replace the fixed Look Ahead starter cards with AI-proposed future ideas based on scoped planned flows and eligible history.
 - [ ] Run requested tests and any approved live model checks. No tests or paid calls were run in this increment.
 
 ## Generic Explore and Look Ahead (current increment)
@@ -15,6 +15,9 @@
 - [x] Gather recommendation evidence in one scoped read and include suitable categories such as subscriptions and travel.
 - [x] Add a read-only Look Ahead endpoint using one account, remaining planned flows, confirmed manual expectations, scenario events and typed event changes.
 - [x] Show baseline and scenario daily cash, minima, and funding gaps in a guided Explore workspace.
+- [x] Replace fixed future cards with scoped AI-suggested Look Ahead scenarios; validate kind, horizon and parameters.
+- [x] Mix Look Back and Look Ahead cards in one Explore grid and keep filters as view controls.
+- [x] Preserve shared recommendation requests across React StrictMode cleanup and suppress AbortError warnings.
 - [ ] Review a Goa trip, income break and subscription pause in the running app with Adithya.
 - [ ] Add conversational Look Ahead interpretation and scenario follow-ups after the guided inputs and result contract are reviewed.
 - [ ] Verify backend service/API and browser behavior when Adithya requests tests; no tests were run in this increment.

@@ -72,6 +72,67 @@ async def test_empty_history_avoids_model_and_concurrent_loads_share_call():
 
 
 @pytest.mark.asyncio
+async def test_look_ahead_model_candidates_are_scoped_and_cached():
+    gateway=SimpleNamespace(complete_json=AsyncMock(return_value={"candidates":[
+        dict(kind="income_delay",horizon_days=30,reduction_percentage=None,
+             rationale="Compare a later receipt with the listed obligations.")
+    ]}))
+    model=ExploreRecommendations(None,gateway)
+    selected=SimpleNamespace(id=UUID(int=2))
+    evidence={
+        "account_count":1,"opening_balance_known":True,"incoming_count":1,"outflow_count":2,
+        "postponable_count":1,"subscription_count":0,"reducible_plan_count":0,
+        "reducible_history_count":0,"available_kinds":{
+            "income_delay":True,"purchase_postponement":True,"subscription_pause":False,
+            "spending_reduction":False,"cash_buffer":True,
+        },
+    }
+    model.look_ahead_evidence=AsyncMock(return_value=(selected,evidence))
+    result=await model.look_ahead_recommend(UUID(int=10),date(2026,7,1))
+    assert result.source=="model"
+    assert result.items[0].kind=="income_delay"
+    assert result.items[0].account_id==UUID(int=2)
+    await model.look_ahead_recommend(UUID(int=10),date(2026,7,1))
+    assert gateway.complete_json.await_count==1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", [
+    {"candidates":[dict(kind="subscription_pause",horizon_days=30,reduction_percentage=20,
+                        rationale="Pause the recurring charge")]},
+    {"candidates":[dict(kind="income_delay",horizon_days=30,reduction_percentage=10,
+                        rationale="Delay 5000 rupees")]},
+    {"candidates":[]},
+])
+async def test_bad_look_ahead_proposals_fall_back(bad):
+    evidence={
+        "account_count":1,"opening_balance_known":True,"incoming_count":1,"outflow_count":1,
+        "postponable_count":1,"subscription_count":0,"reducible_plan_count":0,
+        "reducible_history_count":0,"available_kinds":{
+            "income_delay":True,"purchase_postponement":True,"subscription_pause":False,
+            "spending_reduction":False,"cash_buffer":True,
+        },
+    }
+    gateway=SimpleNamespace(complete_json=AsyncMock(return_value=bad))
+    model=ExploreRecommendations(None,gateway)
+    model.look_ahead_evidence=AsyncMock(return_value=(SimpleNamespace(id=UUID(int=2)),evidence))
+    result=await model.look_ahead_recommend(UUID(int=10),date(2026,7,1))
+    assert result.source=="fallback"
+    assert [item.kind for item in result.items[:2]]==["income_delay","purchase_postponement"]
+
+
+@pytest.mark.asyncio
+async def test_look_ahead_empty_account_history_has_no_data():
+    gateway=SimpleNamespace(complete_json=AsyncMock())
+    model=ExploreRecommendations(None,gateway)
+    model.look_ahead_evidence=AsyncMock(return_value=(None,{}))
+    result=await model.look_ahead_recommend(UUID(int=10),date(2026,7,1))
+    assert result.source=="no_data"
+    assert result.items==[]
+    gateway.complete_json.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_presentation_reuses_registry_and_drops_invented_metrics():
     result=await LookBackService(repository()).run(UUID(int=10),request())
     gateway=SimpleNamespace(complete_json=AsyncMock(return_value={"components":[

@@ -77,7 +77,21 @@ export function ExplorePage() {
   }, [data?.user.id, id, custom, persona, dispatch]);
   if (loading) return <ExplorePageSkeleton />;
   if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
-  if (future) return <LookAheadWorkspace key={data.user.id} user={data.user.id} accounts={data.accounts} asOf={data.overview.as_of} idea={params.get('idea')} question={(location.state as { question?: string } | null)?.question ?? null} />;
+  if (future) {
+    const state = location.state as {
+      question?: string;
+      lookAheadRecommendation?: import('@/api/lookAhead').LookAheadRecommendation;
+    } | null;
+    return <LookAheadWorkspace
+      key={data.user.id}
+      user={data.user.id}
+      accounts={data.accounts}
+      asOf={data.overview.as_of}
+      idea={params.get('idea')}
+      recommendation={state?.lookAheadRecommendation ?? null}
+      question={state?.question ?? null}
+    />;
+  }
   if (!id && !custom) return <ExploreLanding key={data.user.id} user={data.user.id} name={data.user.display_name}
     accountCount={data.accounts.filter(a => ['bank','cash','credit_card'].includes(a.kind) && a.currency_code === 'INR').length}
     asOf={data.overview.as_of} />;

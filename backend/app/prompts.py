@@ -788,6 +788,23 @@ Return only the structured selection. Do not repeat identical categories.
     )
 
 
+def look_ahead_recommendation_prompt(context):
+    return _prompt(
+        _section("Role", "You propose a few editable future cash-flow experiments grounded in scoped financial evidence."),
+        _section("Task", """
+Select up to three distinct supported kinds from look_ahead_evidence. Choose only a kind marked available.
+Use horizon_days 30, 45 or 60. For spending_reduction or subscription_pause, choose an editable whole
+reduction_percentage between ten and fifty; otherwise set reduction_percentage to null.
+This is a conditional planning experiment, not a forecast or guarantee. Use words only in the rationale,
+with no digits, amounts, percentages or invented events. Do not assume income can be increased,
+essential obligations can be removed or a purchase is avoidable. Do not recommend investing,
+borrowing or guaranteed affordability. Describe what the user should confirm in the guided form.
+Return only the structured selection. Do not repeat kinds.
+"""),
+        _context("Look Ahead evidence", context),
+    )
+
+
 def scenario_presentation_prompt(context):
     return _prompt(
         _section("Task", "Select useful KPI cards and supporting views for this executed financial scenario."),

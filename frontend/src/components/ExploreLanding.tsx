@@ -7,6 +7,11 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { useNavigate } from 'react-router-dom';
 import { VoiceInput } from '@/components/VoiceInput';
 import { getRecommendations, executeScenario, type ExploreRecommendations, type ScenarioRecommendation } from '@/api/lookBack';
+import {
+  getLookAheadRecommendations,
+  type LookAheadRecommendation,
+  type LookAheadRecommendations,
+} from '@/api/lookAhead';
 import { money, shortDate } from '@/components/LookBackResults';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { openedScenario, forgetScenario } from '@/store/exploreSlice';
@@ -26,7 +31,9 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
   const language = useAppSelector(state => state.app.language);
   const lang = LANGUAGE_OPTIONS.find(option => option.code === language) ?? LANGUAGE_OPTIONS[0];
   const [data, setData] = useState<ExploreRecommendations | null>(null);
+  const [lookAheadData, setLookAheadData] = useState<LookAheadRecommendations | null>(null);
   const [pending, setPending] = useState(true);
+  const [lookAheadPending, setLookAheadPending] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [filter, setFilter] = useState('all');
@@ -37,12 +44,23 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    setData(null); setPending(true); setError('');
+    setData(null); setLookAheadData(null); setPending(true); setLookAheadPending(true); setError('');
     void getRecommendations(user, asOf, lang.locale, abort.signal).then(result => {
       if (!abort.signal.aborted) setData(result);
     }).catch((cause: unknown) => {
-      if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to prepare suggestions.');
+      if (!abort.signal.aborted && !(cause instanceof DOMException && cause.name === 'AbortError')) {
+        setError(cause instanceof Error ? cause.message : 'Unable to prepare suggestions.');
+      }
     }).finally(() => { if (!abort.signal.aborted) setPending(false); });
+    void getLookAheadRecommendations(user, asOf, lang.locale, abort.signal).then(result => {
+      if (!abort.signal.aborted) setLookAheadData(result);
+    }).catch((cause: unknown) => {
+      if (!abort.signal.aborted && !(cause instanceof DOMException && cause.name === 'AbortError')) {
+        setError(cause instanceof Error ? cause.message : 'Unable to prepare Look Ahead suggestions.');
+      }
+    }).finally(() => {
+      if (!abort.signal.aborted) setLookAheadPending(false);
+    });
     return () => abort.abort();
   }, [user, asOf, lang.locale, retry]);
   async function tryScenario(item: ScenarioRecommendation) {
@@ -85,6 +103,47 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to interpret this scenario.');
     } finally { if (!controller.signal.aborted) setBusy(''); }
   }
+  const lookAheadCards = (filter !== 'past' ? lookAheadData?.items ?? [] : []).map(item => (
+    <Box key={'ahead-' + item.key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.sandBorder, bgcolor: 'rgba(255,255,255,.94)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
+        <Chip size="small" icon={<AutoAwesomeRounded sx={{ fontSize: '11px !important' }} />} label="Look Ahead" sx={{ bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
+        <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{item.horizon_days}-day horizon</Typography>
+      </Stack>
+      <Typography sx={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.25px', mt: 1.2 }}>{item.title}</Typography>
+      <Typography sx={{ fontSize: 11, lineHeight: 1.6, color: 'text.secondary', mt: .8, mb: 1.2 }}>{item.rationale}</Typography>
+      <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={1} sx={{ mt: 'auto', borderTop: '1px solid', borderColor: c.sandBorder, pt: 1 }}>
+        <Button size="small" variant="contained" onClick={() => navigate(
+          '/explore?future=1&recommendation=' + encodeURIComponent(item.key),
+          { state: { lookAheadRecommendation: item } },
+        )} sx={{ borderRadius: 9, fontSize: 9.5, whiteSpace: 'nowrap' }}>
+          Set up scenario
+        </Button>
+      </Stack>
+    </Box>
+  ));
+  const lookBackCards = (filter !== 'future' ? data?.items ?? [] : []).map(item => (
+    <Box key={'back-' + item.key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.sandBorder, bgcolor: 'rgba(255,255,255,.94)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
+        <Chip size="small" icon={<HistoryRounded sx={{ fontSize: '11px !important' }} />} label="Look Back" sx={{ bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
+        <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{item.request.start_date.slice(0, 7)} – {item.request.end_date.slice(0, 7)}</Typography>
+      </Stack>
+      <Typography sx={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.25px', mt: 1.2 }}>{item.title}</Typography>
+      <Typography sx={{ fontSize: 11, lineHeight: 1.6, color: 'text.secondary', mt: .8, mb: 1.2 }}>{item.rationale}</Typography>
+      <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1.5 }}>Recorded net spending {money(item.observed_net_paise)} · {item.purchase_count} purchases</Typography>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mt: 'auto', borderTop: '1px solid', borderColor: c.sandBorder, pt: 1 }}>
+        <Typography sx={{ fontSize: 10 }}>{item.request.percentage}% reduction · {item.request.account_ids.length} accounts</Typography>
+        <Button size="small" variant="contained" disabled={!!busy} onClick={() => void tryScenario(item)} sx={{ borderRadius: 9, fontSize: 9.5, whiteSpace: 'nowrap' }}>
+          {busy === item.key ? 'Preparing…' : 'Try this scenario'}
+        </Button>
+      </Stack>
+    </Box>
+  ));
+  const scenarioCards = filter === 'all'
+    ? Array.from({ length: Math.max(lookAheadCards.length, lookBackCards.length) }, (_, index) => [
+        lookAheadCards[index],
+        lookBackCards[index],
+      ].filter(Boolean)).flat()
+    : filter === 'future' ? lookAheadCards : lookBackCards;
   return <Box sx={{ height: '100%', minHeight: 0, overflowY: 'auto', px: { xs: 2, md: 4 }, pb: 3, display: 'flex', flexDirection: 'column' }}>
     <Stack direction="row" justifyContent="space-between" alignItems="center" pt={2} gap={1}>
       <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>Active persona: <b>{name}</b> · {accountCount} accounts synced</Typography>
@@ -111,40 +170,18 @@ export function ExploreLanding({ user, name, accountCount, asOf }: {
           sx={{ fontSize: 10, borderRadius: 9, bgcolor: filter === key ? c.inkBlack : 'rgba(255,255,255,.9)', color: filter === key ? 'white' : 'text.secondary', px: 1.5, '&:hover': { bgcolor: filter === key ? '#333' : c.softLavender } }}>{title}</Button>)}
       </Stack>
       {error && <Alert severity="warning" sx={{ mb: 2, fontSize: 12 }} action={<Button size="small" onClick={() => setRetry(v => v + 1)}>Retry</Button>}>{error}</Alert>}
-      {filter !== 'past' && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mb: 2 }}>
-        {[
-          ['trip', 'Can I plan a Goa trip?', 'Add the trip date and budget, then compare daily cash and obligations.'],
-          ['break', 'Can I afford a break?', 'Review expected income, reduce or delay it, and check each funding gap.'],
-          ['subscription', 'What if I pause subscriptions?', 'Choose an expected subscription charge and test a lower amount.'],
-        ].map(([key, title, description]) => <Box key={key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.lavenderBorder, background: 'linear-gradient(125deg, #FBFAF5, #F0E9F2)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
-          <Chip size="small" icon={<AutoAwesomeRounded sx={{ fontSize: '11px !important' }} />} label="Look Ahead" sx={{ alignSelf: 'start', bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
-          <Typography sx={{ fontSize: 15, fontWeight: 600, mt: 1.2 }}>{title}</Typography>
-          <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: .8, mb: 1.4 }}>{description}</Typography>
-          <Button size="small" variant="contained" onClick={() => navigate('/explore?future=1&idea=' + key)} sx={{ alignSelf: 'end', mt: 'auto', fontSize: 9.5, borderRadius: 9 }}>Set up scenario</Button>
-        </Box>)}
+      {((filter === 'future' && lookAheadPending) ||
+        (filter === 'past' && pending) ||
+        (filter === 'all' && (pending || lookAheadPending)))
+        ? <ExploreRecommendationSkeletons />
+        : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+          {scenarioCards}
+        </Box>}
+      {!pending && !lookAheadPending && scenarioCards.length === 0 && <Box sx={{ p: 4, bgcolor: 'rgba(255,255,255,.8)', borderRadius: 4, textAlign: 'center' }}>
+        <AutoAwesomeRounded sx={{ color: c.dustyMauve }} />
+        <Typography variant="h4" mt={1}>No supported scenario found</Typography>
+        <Typography variant="body2" color="text.secondary" mt={1}>Use the scenario description or custom controls to start an experiment.</Typography>
       </Box>}
-      {filter === 'future' ? null : pending ? <ExploreRecommendationSkeletons /> :
-        <><Stack direction="row" justifyContent="space-between" mb={1.5} gap={1}><Typography sx={{ fontSize: 10, color: 'text.secondary' }}>
-          {data?.source === 'model' ? 'Suggested by Preksha from your recorded spending' : data?.source === 'fallback' ? 'Data-based suggestions · AI suggestions are temporarily unavailable' : 'Your recent history'}
-        </Typography>{data && <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>{shortDate(data.start_date)} – {shortDate(data.end_date)}</Typography>}</Stack>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-          {data?.items.map(item => <Box key={item.key} sx={{ borderRadius: '17px', border: '1px solid', borderColor: c.sandBorder, bgcolor: 'rgba(255,255,255,.94)', p: 2.2, display: 'flex', flexDirection: 'column' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}><Chip size="small" icon={<HistoryRounded sx={{ fontSize: '11px !important' }} />} label="Look Back" sx={{ bgcolor: c.softLavender, height: 20, fontSize: 9 }} />
-              <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{item.request.start_date.slice(0, 7)} – {item.request.end_date.slice(0, 7)}</Typography></Stack>
-            <Typography sx={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.25px', mt: 1.2 }}>{item.title}</Typography>
-            <Typography sx={{ fontSize: 11, lineHeight: 1.6, color: 'text.secondary', mt: .8, mb: 1.2 }}>{item.rationale}</Typography>
-            <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 1.5 }}>Recorded net spending {money(item.observed_net_paise)} · {item.purchase_count} purchases</Typography>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mt: 'auto', borderTop: '1px solid', borderColor: c.sandBorder, pt: 1 }}>
-              <Typography sx={{ fontSize: 10 }}>{item.request.percentage}% reduction · {item.request.account_ids.length} accounts</Typography>
-              <Button size="small" variant="contained" disabled={!!busy} onClick={() => void tryScenario(item)} sx={{ borderRadius: 9, fontSize: 9.5, whiteSpace: 'nowrap' }}>
-                {busy === item.key ? 'Preparing…' : 'Try this scenario'}
-              </Button>
-            </Stack>
-          </Box>)}
-        </Box>
-        {!data?.items.length && !error && <Box sx={{ p: 4, bgcolor: 'rgba(255,255,255,.8)', borderRadius: 4, textAlign: 'center' }}><AutoAwesomeRounded sx={{ color: c.dustyMauve }} />
-          <Typography variant="h4" mt={1}>No supported spending experiment found</Typography><Typography variant="body2" color="text.secondary" mt={1}>There may be too little eligible spending in this period. Create a custom scenario to choose a different scope.</Typography></Box>}
-        </>}
     </Box>
     <Typography align="center" sx={{ fontSize: 9, color: 'text.secondary' }}>Simulations preserve original transactions. Look Ahead uses recorded plans and amounts you confirm.</Typography>
   </Box>;

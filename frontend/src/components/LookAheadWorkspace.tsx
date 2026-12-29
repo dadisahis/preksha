@@ -15,7 +15,13 @@ import CloseFullscreenRounded from '@mui/icons-material/CloseFullscreenRounded';
 import ViewSidebarRounded from '@mui/icons-material/ViewSidebarRounded';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import { getData, type AccountData, type ScheduledData } from '@/api/financial';
-import { runLookAhead, type FutureChange, type FutureEvent, type LookAheadResult } from '@/api/lookAhead';
+import {
+  runLookAhead,
+  type FutureChange,
+  type FutureEvent,
+  type LookAheadRecommendation,
+  type LookAheadResult,
+} from '@/api/lookAhead';
 import { sendConversationTurn, type ConversationResponse } from '@/api/conversation';
 import { TransactionFormField, TransactionSelector } from '@/components/TransactionControls';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
@@ -61,8 +67,13 @@ interface SideMessage {
   response?: ConversationResponse;
 }
 
-export function LookAheadWorkspace({ user, accounts, asOf, idea, question: initialQuestion }: {
-  user: string; accounts: AccountData[]; asOf: string; idea: string | null; question: string | null;
+export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation, question: initialQuestion }: {
+  user: string;
+  accounts: AccountData[];
+  asOf: string;
+  idea: string | null;
+  recommendation: LookAheadRecommendation | null;
+  question: string | null;
 }) {
   const navigate = useNavigate();
   const language = useAppSelector(state => state.app.language);
@@ -73,10 +84,14 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, question: initi
     () => accounts.filter(a => (a.kind === 'bank' || a.kind === 'cash') && a.currency_code === 'INR'),
     [accounts],
   );
-  const [accountId, setAccountId] = useState(cashAccounts[0]?.id ?? '');
+  const [accountId, setAccountId] = useState(
+    recommendation?.account_id && cashAccounts.some(a => a.id === recommendation.account_id)
+      ? recommendation.account_id
+      : cashAccounts[0]?.id ?? '',
+  );
   const account = cashAccounts.find(a => a.id === accountId);
 
-  const [endDate, setEndDate] = useState(addDays(asOf, 30));
+  const [endDate, setEndDate] = useState(addDays(asOf, recommendation?.horizon_days ?? 30));
   const [opening, setOpening] = useState(
     account?.latest_balance && account.latest_balance.as_of <= asOf
       ? toRupees(account.latest_balance.balance_paise)
@@ -96,7 +111,14 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, question: initi
   const [confirmed, setConfirmed] = useState(false);
 
   const [draftType, setDraftType] = useState<'income' | 'expense'>('expense');
-  const [draftLabel, setDraftLabel] = useState(idea === 'trip' ? 'Goa trip' : 'Additional planned cost');
+  const [draftLabel, setDraftLabel] = useState(
+    recommendation?.kind === 'income_delay' ? 'Delay expected income'
+      : recommendation?.kind === 'purchase_postponement' ? 'Postpone planned purchase'
+        : recommendation?.kind === 'subscription_pause' ? 'Pause subscription'
+          : recommendation?.kind === 'spending_reduction' ? 'Reduce discretionary spending'
+            : recommendation?.kind === 'cash_buffer' ? 'Build a cash buffer'
+              : idea === 'trip' ? 'Goa trip' : 'Additional planned cost',
+  );
   const [draftDate, setDraftDate] = useState(addDays(asOf, 7));
   const [draftAmount, setDraftAmount] = useState('');
 
@@ -381,6 +403,12 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, question: initi
             {idea && ideas[idea] && (
               <Typography sx={{ mt: 0.5, fontSize: 11.5, color: c.dustyMauve }}>
                 Starting idea: {ideas[idea]}
+              </Typography>
+            )}
+            {recommendation && (
+              <Typography sx={{ mt: 0.5, fontSize: 11.5, color: c.dustyMauve }}>
+                Suggested by Preksha: {recommendation.title}
+                {recommendation.reduction_percentage ? ` · ${recommendation.reduction_percentage}% reduction` : ''}
               </Typography>
             )}
             {initialQuestion && (

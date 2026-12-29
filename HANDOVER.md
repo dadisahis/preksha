@@ -598,3 +598,19 @@ After reviewing Adithya's screenshot, changed the account section into a text co
 ## Statement row actions - 29 December 2026
 
 Clarified the review table's action column by splitting it into “Edit” and “Add.” Edit is now a small pencil icon with a tooltip and accessible row label. The checkbox remains available only for ready, nonduplicate rows; its “Add” heading, tooltip and accessible label explain that it controls inclusion in “Approve & add.” Selection behavior and approval payload are unchanged. `git diff --check` passed. Typecheck still reports only the previously known missing MUI icon declarations in other files. No tests or browser review were run. Next: review these columns and their responsive width with Adithya.
+
+## AI-suggested Look Ahead scenarios - 29 December 2026
+
+Replaced the Explore landing's fixed trip, break and subscription cards with a scoped Look Ahead recommendation endpoint. The backend gathers the selected INR bank/cash account, 60-day remaining planned flows and three-month eligible spending history, then asks GLM-5.3 through Sarvam Token Factory to choose up to three supported future experiment kinds. Supported kinds are income delay, purchase postponement, subscription pause, spending reduction and cash buffer. The server validates availability, uniqueness and parameters; provider failures return explicitly labeled data-based fallback suggestions.
+
+Explore cards now open the Look Ahead workspace with the suggested account, horizon and starting label. The user still enters or confirms dates and amounts; no model-supplied financial fact is sent to the deterministic Look Ahead engine.
+
+Verification: 13 focused Explore recommendation tests passed, including model, fallback and no-data paths. The frontend production build passed. `git diff --check` passed. Frontend typecheck still reports the existing missing MUI icon declarations and an existing ExecutionAssets type mismatch outside this increment. Browser/API verification and a live paid Sarvam recommendation call remain pending.
+
+## Mixed Explore grid and StrictMode abort fix - 29 December 2026
+
+Removed the separate stacked Look Ahead section from the Explore landing. All Scenarios now interleaves Look Back and Look Ahead recommendation cards in one two-column grid; Past and Future filters retain Look Back-only and Look Ahead-only views.
+
+Changed Look Ahead recommendation requests so component unmount/StrictMode cleanup only aborts the caller waiter, not the shared provider request. The underlying request remains coalesced and a remounted Explore view receives the same result. AbortError is ignored by the page instead of shown as a warning. This follows the existing Look Back shared-request pattern.
+
+Verification: frontend production build passed and the Explore route returned HTTP 200. A desktop headless screenshot remained in the financial-context loading state while waiting for local API data, so it did not complete visual card verification in this pass. React/AI abort and API browser behavior still need a running review.

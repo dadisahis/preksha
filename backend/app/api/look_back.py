@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 
 from app.api.financial import Repo, ScopedUser
-from app.schemas.explore import RecommendationContext, Recommendations, RevisionRequest, SpeechRequest
+from app.schemas.explore import (
+    LookAheadRecommendations, RecommendationContext, Recommendations, RevisionRequest, SpeechRequest,
+)
 from app.schemas.look_back import LookBackRequest, LookBackResult, SimulationArtifact, ScenarioRun
 from app.services.look_back import LookBackService
 from app.services.conversation import ScenarioConflict, ScenarioUnavailable
@@ -61,6 +63,21 @@ async def recommendations(user_id: UUID, body: RecommendationContext, user: Scop
     # ScopedUser has validated ownership. End the read transaction before hosted inference.
     await repo.session.rollback()
     return await request.app.state.explore_recommendations.recommend(user_id, body.reference_date, body.language)
+
+
+@router.post("/{user_id}/explore/look-ahead-recommendations", response_model=LookAheadRecommendations)
+async def look_ahead_recommendations(
+    user_id: UUID, body: RecommendationContext, user: ScopedUser, repo: Repo, request: Request,
+):
+    from app.dates import current_date_in_india
+    if body.reference_date > current_date_in_india():
+        raise HTTPException(422, "Recommendation reference date must not be in the future")
+    await repo.session.rollback()
+    try:
+        return await request.app.state.explore_recommendations.look_ahead_recommend(
+            user_id, body.reference_date, body.language)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
 
 
 @router.post("/{user_id}/look-back/scenarios/{scenario_id}/presentation", response_model=SimulationArtifact)
