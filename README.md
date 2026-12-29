@@ -148,6 +148,9 @@ transactions have that tag.
 You can also upload a bank statement PDF for extraction and review. Extracted
 rows can be checked and edited, possible duplicates are surfaced, and selected
 rows are added only after you choose an existing account and approve them.
+To try this flow, open **Transactions → Upload & Review Statement** and choose
+one of the seven sample PDFs in [sample-bank-statements/](sample-bank-statements/).
+The samples cover accounts belonging to Ravi, Meera, Asha, and Harpreet.
 
 ![Upload and review statement transactions before approval](readme-assets/upload-statement-ai-gen-category.gif)
 
