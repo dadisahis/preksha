@@ -22,7 +22,7 @@ import {
   type LookAheadRecommendation,
   type LookAheadResult,
 } from '@/api/lookAhead';
-import { sendConversationTurn, type ConversationResponse } from '@/api/conversation';
+import { sendConversationTurn, type ConversationResponse, type LookAheadDraft } from '@/api/conversation';
 import { TransactionFormField, TransactionSelector } from '@/components/TransactionControls';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
 import { SpokenReply } from '@/components/SpokenReply';
@@ -54,6 +54,20 @@ const toPaise = (value: string) => {
 };
 
 const toRupees = (value: number) => (value / 100).toFixed(2);
+
+function parseAmountMention(value: string | null | undefined): string {
+  if (!value) return '';
+  const text = value.trim();
+  if (!text || text.includes('%')) return '';
+  const normalized = text.replace(/,/g, '').replace(/₹/gi, '').trim();
+  const suffix = normalized.match(/(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac|k)?/i);
+  if (!suffix) return '';
+  const multipliers: Record<string, number> = {
+    k: 1000, lakh: 100000, lac: 100000, crore: 10000000, cr: 10000000,
+  };
+  const amount = Number(suffix[1]) * (multipliers[(suffix[2] ?? '').toLowerCase()] ?? 1);
+  return Number.isFinite(amount) ? String(amount) : '';
+}
 const ideas: Record<string, string> = {
   trip: 'Goa trip',
   break: 'Career break',
@@ -67,12 +81,13 @@ interface SideMessage {
   response?: ConversationResponse;
 }
 
-export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation, question: initialQuestion }: {
+export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation, draft, question: initialQuestion }: {
   user: string;
   accounts: AccountData[];
   asOf: string;
   idea: string | null;
   recommendation: LookAheadRecommendation | null;
+  draft: LookAheadDraft | null;
   question: string | null;
 }) {
   const navigate = useNavigate();
@@ -110,17 +125,26 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation,
   const [changes, setChanges] = useState<FutureChange[]>([]);
   const [confirmed, setConfirmed] = useState(false);
 
-  const [draftType, setDraftType] = useState<'income' | 'expense'>('expense');
+  const [draftType, setDraftType] = useState<'income' | 'expense'>(
+    draft?.kind === 'income_delay' ? 'income' : 'expense',
+  );
   const [draftLabel, setDraftLabel] = useState(
-    recommendation?.kind === 'income_delay' ? 'Delay expected income'
+    draft?.kind === 'income_delay' ? 'Delay expected income'
+      : draft?.kind === 'purchase' ? 'New purchase'
+        : draft?.kind === 'purchase_postponement' ? 'Postpone planned purchase'
+          : draft?.kind === 'subscription_pause' ? 'Pause subscription'
+            : draft?.kind === 'spending_reduction' ? 'Reduce discretionary spending'
+              : draft?.kind === 'cash_buffer' ? 'Build a cash buffer'
+      : recommendation?.kind === 'income_delay' ? 'Delay expected income'
       : recommendation?.kind === 'purchase_postponement' ? 'Postpone planned purchase'
         : recommendation?.kind === 'subscription_pause' ? 'Pause subscription'
           : recommendation?.kind === 'spending_reduction' ? 'Reduce discretionary spending'
             : recommendation?.kind === 'cash_buffer' ? 'Build a cash buffer'
               : idea === 'trip' ? 'Goa trip' : 'Additional planned cost',
   );
-  const [draftDate, setDraftDate] = useState(addDays(asOf, 7));
-  const [draftAmount, setDraftAmount] = useState('');
+  const [draftDate, setDraftDate] = useState(addDays(asOf,
+    draft?.delay_days ?? (draft?.kind === 'income_delay' ? 7 : 7)));
+  const [draftAmount, setDraftAmount] = useState(parseAmountMention(draft?.amount_mention));
 
   const [expectedLabel, setExpectedLabel] = useState('');
   const [expectedType, setExpectedType] = useState<'income' | 'expense'>('income');
@@ -622,6 +646,20 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation,
                   />
                 ))}
               </Stack>
+            )}
+            {draft?.amount_mention && (
+              <Chip
+                size="small"
+                label={`From chat: ${draft.amount_mention} · confirm before adding`}
+                sx={{ mb: 1, bgcolor: c.terracottaTint, color: c.terracottaDark }}
+              />
+            )}
+            {draft?.delay_days && (
+              <Chip
+                size="small"
+                label={`Suggested delay: ${draft.delay_days} days · confirm the date`}
+                sx={{ mb: 1, ml: draft?.amount_mention ? 0.75 : 0, bgcolor: c.terracottaTint, color: c.terracottaDark }}
+              />
             )}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.5fr 1fr 1fr 1fr auto' }, gap: 1, alignItems: 'end' }}>
               <TransactionFormField label="New event" value={draftLabel} onChange={setDraftLabel} />

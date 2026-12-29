@@ -33,6 +33,16 @@ AnalystMode = Literal[
 ]
 
 
+WhatIfKind = Literal[
+    "income_delay", "purchase", "purchase_postponement", "subscription_pause",
+    "spending_reduction", "cash_buffer",
+]
+
+
+AnalysisKind = Literal["period_comparison", "savings_rate", "fixed_vs_variable"]
+CompareTo = Literal["previous_period", "same_period_last_year"]
+
+
 class HistoryMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     role: Literal["user", "assistant"]
@@ -261,10 +271,45 @@ class LookBackAction(BaseModel):
     reuse_scope: bool = False
 
 
+class UpcomingAction(BaseModel):
+    action: Literal["upcoming_obligations"]
+    horizon_days: int | None = None
+
+
+class LookAheadAction(BaseModel):
+    action: Literal["look_ahead"]
+    what_if_kind: WhatIfKind
+    what_if_amount_mention: str | None = None
+    delay_days: int | None = None
+    horizon_days: int | None = None
+
+
+class AnalysisAction(BaseModel):
+    action: Literal["financial_analysis"]
+    analysis_kind: AnalysisKind
+    compare_to: CompareTo | None = None
+    category: SpendingCategory | SpendingGroup | None = None
+    category_mention: str | None = None
+
+
+class LookAheadDraft(BaseModel):
+    """Unconfirmed wording to prefill the guided form. Never an engine input."""
+    kind: WhatIfKind
+    question: str
+    amount_mention: str | None = None
+    delay_days: int | None = None
+
+
 class PlanningDecision(BaseModel):
     """Simple provider shape, converted to a strict executable action before use."""
     model_config = ConfigDict(extra="forbid")
-    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "look_back", "explain_scenario", "clarify", "respond", "investigate"]
+    action: Literal["change_visualization", "financial_report", "spending_summary", "spending_breakdown", "look_back", "explain_scenario", "clarify", "respond", "investigate", "upcoming_obligations", "look_ahead", "financial_analysis"]
+    horizon_days: int | None = Field(default=None, strict=True, ge=1, le=365)
+    analysis_kind: AnalysisKind | None = None
+    compare_to: CompareTo | None = None
+    what_if_kind: WhatIfKind | None = None
+    what_if_amount_mention: str | None = Field(default=None, max_length=60)
+    delay_days: int | None = Field(default=None, strict=True, ge=1, le=60)
     scenario_focus: Literal["summary", "cash", "monthly", "gaps", "assumptions"] | None = None
     percentage: int | None = Field(default=None, strict=True, ge=1, le=100)
     merchant: str | None = Field(default=None, min_length=1, max_length=120)
@@ -295,6 +340,11 @@ class PlanningDecision(BaseModel):
     def to_action(self, dates: DateQuery | None = None):
         if self.action == "investigate":
             return InvestigateIntent()
+        if self.action in ("upcoming_obligations", "look_ahead"):
+            contract = UpcomingAction if self.action == "upcoming_obligations" else LookAheadAction
+            return contract.model_validate(self.model_dump(include=set(contract.model_fields)))
+        if self.action == "financial_analysis":
+            return AnalysisAction.model_validate(self.model_dump(include=set(AnalysisAction.model_fields)))
         if self.action == "explain_scenario":
             return ExplainScenarioAction(action=self.action)
         if self.action == "look_back":
@@ -361,6 +411,7 @@ class ConversationResponse(BaseModel):
     components: list[ComponentSelection] = Field(default_factory=list)
     simulation: SimulationArtifact | None = None
     look_back: LookBackResult | None = None
+    look_ahead_draft: LookAheadDraft | None = None
     spending: SpendingSummary | None = None
     report: ReportResult | None = None
     monthly: Breakdown | None = None

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Alert, Box, Button, Card, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, IconButton, InputBase,
-  Pagination, Stack, TextField, Typography,
+  Pagination, Stack, Typography,
 } from '@mui/material';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -28,7 +28,7 @@ import { TransactionTable } from '@/components/TransactionTable';
 import {
   transactionCategoryOptions as categoryOptions,
   transactionCategoryOptionsForKind,
-  transactionLabel as label, TransactionDateField, TransactionGlyph, TransactionPill,
+  transactionLabel as label, TransactionDateField, TransactionFormField, TransactionGlyph, TransactionPill,
   TransactionSelector, TransactionTagPill,
 } from '@/components/TransactionControls';
 
@@ -60,6 +60,7 @@ export function TransactionsPage() {
   const [editCategory, setEditCategory] = useState('');
   const [editTags, setEditTags] = useState<string[]>([]);
   const [tagName, setTagName] = useState('');
+  const [tagDescription, setTagDescription] = useState('');
   const [tagDialog, setTagDialog] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -121,9 +122,9 @@ export function TransactionsPage() {
     if (!data || !tagName.trim()) return;
     setSaving(true);
     try {
-      const created = await createTransactionTag(data.user.id, tagName.trim());
+      const created = await createTransactionTag(data.user.id, tagName.trim(), tagDescription.trim() || null);
       setTags(current => current.some(item => item.id === created.id) ? current : [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
-      setEditTags(current => [...current, created.id]); setTagName(''); setTagDialog(false);
+      setEditTags(current => [...current, created.id]); setTagName(''); setTagDescription(''); setTagDialog(false); setProblem('');
     } catch (cause) { setProblem(cause instanceof Error ? cause.message : 'Unable to create the tag.'); }
     finally { setSaving(false); }
   }
@@ -183,11 +184,32 @@ export function TransactionsPage() {
       <DialogTitle>Organize transaction</DialogTitle><DialogContent><Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{editing?.counterparty_name ?? editing?.description}</Typography>
         <Box sx={{ mt: .7 }}><TransactionSelector label="Category" value={editCategory} options={transactionCategoryOptionsForKind(editing?.kind)} onChange={setEditCategory} minWidth={280} /></Box>
         <Typography variant="subtitle2" sx={{ mt: 2, mb: .5 }}>Custom tags</Typography><Stack direction="row" useFlexGap flexWrap="wrap" gap={.55}>{tags.map(value => <TransactionTagPill key={value.id} name={value.name} selected={editTags.includes(value.id)} onClick={() => setEditTags(current => current.includes(value.id) ? current.filter(id => id !== value.id) : [...current, value.id])} />)}</Stack>
-        <Button size="small" startIcon={<AddRoundedIcon />} sx={{ mt: 1 }} onClick={() => { setTagName(''); setTagDialog(true); }}>Create custom tag</Button>
+        <Button size="small" startIcon={<AddRoundedIcon />} sx={{ mt: 1 }} onClick={() => { setTagName(''); setTagDescription(''); setTagDialog(true); }}>Create custom tag</Button>
         <Typography variant="caption" display="block" sx={{ mt: 1 }}>Recorded date, amount and account stay unchanged.</Typography>
       </DialogContent><DialogActions><Button onClick={() => setEditing(null)} disabled={saving}>Cancel</Button><Button variant="contained" onClick={saveEdit} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button></DialogActions>
     </Dialog>
-    <Dialog open={tagDialog} onClose={() => !saving && setTagDialog(false)} fullWidth maxWidth="xs"><DialogTitle>Create a custom tag</DialogTitle><DialogContent><TextField autoFocus fullWidth label="Tag name" value={tagName} onChange={event => setTagName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void createTag(); }} sx={{ mt: 1 }} helperText="Use a short label, such as tax-deductible or client-work." /></DialogContent><DialogActions><Button onClick={() => setTagDialog(false)}>Cancel</Button><Button variant="contained" onClick={createTag} disabled={!tagName.trim() || saving}>Create</Button></DialogActions></Dialog>
+    <Dialog open={tagDialog} onClose={() => !saving && setTagDialog(false)} fullWidth maxWidth="xs"
+      slotProps={{ paper: { sx: { borderRadius: 3, border: `1px solid ${c.sandBorder}` } } }}>
+      <DialogTitle sx={{ pb: .5, fontSize: 18 }}>Create a custom tag</DialogTitle>
+      <DialogContent sx={{ pt: '12px !important' }}>
+        <Box component="form" id="create-transaction-tag" onSubmit={event => { event.preventDefault(); void createTag(); }}
+          sx={{ display: 'grid', gap: 1.4 }}>
+          <TransactionFormField label="Tag name (required)" value={tagName} onChange={setTagName} maxLength={60} />
+          <Box>
+            <TransactionFormField label="Description (optional)" value={tagDescription} onChange={setTagDescription}
+              multiline maxLength={500} />
+            <Typography variant="caption" sx={{ display: 'block', mt: .6, fontSize: 10.5, lineHeight: 1.45 }}>
+              Add context about what this tag represents. It can help Preksha answer tag-specific questions when tag-aware search is available.
+            </Typography>
+          </Box>
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ px: 2.5, pb: 2 }}>
+        <Button onClick={() => setTagDialog(false)} disabled={saving}>Cancel</Button>
+        <Button type="submit" form="create-transaction-tag" variant="contained"
+          disabled={!tagName.trim() || saving}>{saving ? 'Creating…' : 'Create tag'}</Button>
+      </DialogActions>
+    </Dialog>
   </Box>;
 }
 

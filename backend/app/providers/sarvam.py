@@ -105,6 +105,17 @@ class SarvamGateway:
             raise StructuredResponseError("Sarvam structured content must be an object")
         return result
 
+    async def translate(self, text: str, source: str, target: str, *, romanized: bool = False) -> str:
+        options = {"output_script": "roman"} if romanized else {}
+        response = await self.client.text.translate(
+            input=text, source_language_code=source, target_language_code=target,
+            model="mayura:v1", numerals_format="international",
+            request_options={"max_retries": 0}, **options,
+        )
+        if not response.translated_text:
+            raise StructuredResponseError("Sarvam returned no translation")
+        return response.translated_text
+
     async def synthesize(self, text: str, language_code: str) -> tuple[bytes, ...]:
         response = await self.client.text_to_speech.convert(
             text=text, language_code=language_code, model=self.voice_model,

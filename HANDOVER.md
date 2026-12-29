@@ -1,5 +1,23 @@
 # Preksha handover
 
+## Optional custom tag descriptions — 29 December 2026
+
+The custom-tag dialog now collects a required name and an optional description.
+Descriptions are trimmed, limited to 500 characters and stored as nullable text
+on each user's tag. The new Alembic revision is `4d58c9a1f2b7`; it is applied
+to the Neon database (`neondb`). `DATABASE_URL` takes precedence over
+`PREKSHA_DB`, so the earlier upgrade command with `PREKSHA_DB=preksha_test`
+also targeted Neon. Alembic reports the database at the local head. The form
+uses the shared transaction fields and the product's
+warm, rounded dialog styling. Its helper copy explains that tag context can help
+Preksha answer tag-specific questions when tag-aware search is available.
+
+Adithya chose form and persistence only for this increment. Ask Preksha does not
+yet search by tag name or description. Focused tag tests passed (4), the
+frontend build passed, and `git diff --check` passed. Next: review the updated
+dialog, then agree on a separate tag-aware query contract before connecting
+descriptions to AI search.
+
 ## Connected question planning — 29 December 2026
 
 Adithya selected a combined answer before AI-generated Look Ahead cards.
@@ -622,6 +640,20 @@ Added i18next/react-i18next setup and a locale catalog for English, Hindi, Hingl
 Explore static labels now use i18n keys for title, filters, placeholders, card actions, statuses and footnotes. Look Back and Look Ahead recommendation titles are localized on the backend from the selected locale and Hinglish script style before the card is rendered. Rationale prompts explicitly request the selected language and script.
 
 Recommendation requests now include script_style and cache keys distinguish native Hindi from romanized Hinglish. 13 focused recommendation tests passed before the localization assertions were added. Frontend production build passed. Live native-script browser review and a broader app-shell translation pass remain pending.
+
+## Chat Look Ahead draft handoff - 29 December 2026
+
+The conversation response now exposes `look_ahead_draft.kind`, `question`, `amount_mention` and `delay_days` to the frontend. The `explore_runway` follow-up no longer assumes a runway spending change: it carries the current response's draft into the Look Ahead workspace. The form maps draft kinds to expense/income scenario labels, applies `delay_days` to the suggested date, parses common rupee shorthand for the amount field and shows the original chat wording beside the confirm controls.
+
+All chat-prefilled values remain editable and must be added/confirmed before simulation. The user is not committing the suggested amount or delay automatically.
+
+UI result fixes:
+- Percent metric formatting now shows decimal percentage values as percentages, rather than treating them as rupee values.
+- Negative KPI and table values retain their sign.
+- Execution-based analysis responses continue to render KPI cards and breakdown tables without `report` or `presentation`.
+- `no_data` answers have a dedicated state instead of generic spending wording.
+
+Verification: 11 backend Look Ahead and analysis tests passed and the frontend production build passed. Browser review of savings-rate formatting, negative tables, execution-only tables and no-data rendering remains pending.
 
 ## Home question auto-submit - 29 December 2026
 

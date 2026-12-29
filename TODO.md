@@ -1,5 +1,12 @@
 # Preksha todo
 
+## Custom tag descriptions
+
+- [x] Add an optional tag description to the transaction-management form.
+- [x] Persist nullable descriptions through the API and database migration.
+- [x] Style the dialog using the transaction form fields and product surfaces.
+- [ ] Agree on and implement tag-aware Ask Preksha search as a separate increment; descriptions are not used in AI queries yet.
+
 ## Connected Ask Preksha investigation (current increment)
 
 - [x] Add a bounded ordered plan of financial reads, a cash snapshot and deterministic runway arithmetic.
@@ -23,6 +30,8 @@
 - [x] Localize Explore static labels and AI recommendation titles; pass Hindi script style and selected locale to the provider.
 - [ ] Review a Goa trip, income break and subscription pause in the running app with Adithya.
 - [ ] Add conversational Look Ahead interpretation and scenario follow-ups after the guided inputs and result contract are reviewed.
+- [x] Prefill the Look Ahead form from chat look_ahead_draft and route explore_runway follow-ups to the draft-aware form.
+- [x] Format percentage execution metrics as percentages and add a dedicated no_data spending state.
 - [ ] Verify backend service/API and browser behavior when Adithya requests tests; no tests were run in this increment.
 
 ## Loading states

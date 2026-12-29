@@ -108,7 +108,15 @@ export function AskPrekshaPage() {
 
   const handleSend = async (followUp?: { key?: string; question: string; index: number }) => {
     if (followUp?.key === 'explore_runway') {
-      navigate('/explore?future=1', { state: { question: followUp.question } });
+      const draft = followUp.index >= 0
+        ? messages[followUp.index]?.response?.look_ahead_draft ?? null
+        : null;
+      navigate('/explore?future=1', {
+        state: {
+          question: followUp.question,
+          lookAheadDraft: draft,
+        },
+      });
       return;
     }
     const text = (followUp?.question ?? draft).trim();

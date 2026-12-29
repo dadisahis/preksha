@@ -9,6 +9,7 @@ from app.categories import TRANSACTION_CATEGORIES
 
 class TagCreate(BaseModel):
     name: str = Field(min_length=1, max_length=60)
+    description: str | None = Field(default=None, max_length=500)
 
     @field_validator("name")
     @classmethod
@@ -18,10 +19,18 @@ class TagCreate(BaseModel):
             raise ValueError("Enter a tag name without the # prefix")
         return value
 
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
 
 class TagRead(BaseModel):
     id: UUID
     name: str
+    description: str | None
 
     model_config = ConfigDict(from_attributes=True)
 

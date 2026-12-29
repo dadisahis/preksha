@@ -106,15 +106,15 @@ export function TransactionSelector({ label, value, options, onChange, minWidth 
   </>;
 }
 
-export function TransactionFormField({ label, value, onChange, type = 'text', inputMode, multiline = false }: {
+export function TransactionFormField({ label, value, onChange, type = 'text', inputMode, multiline = false, maxLength }: {
   label: string; value: string; onChange: (value: string) => void; type?: string;
-  inputMode?: 'text' | 'decimal' | 'numeric'; multiline?: boolean;
+  inputMode?: 'text' | 'decimal' | 'numeric'; multiline?: boolean; maxLength?: number;
 }) {
   const id = useId();
   return <Box sx={{ display: 'grid', gap: .55, minWidth: 0 }}>
     <Typography component="label" htmlFor={id} sx={{ fontSize: 11, fontWeight: 600, color: c.warmGrey }}>{label}</Typography>
     <InputBase id={id} type={type} value={value} onChange={event => onChange(event.target.value)}
-      inputMode={inputMode} multiline={multiline} minRows={multiline ? 2 : undefined} fullWidth
+      inputMode={inputMode} inputProps={{ maxLength }} multiline={multiline} minRows={multiline ? 2 : undefined} fullWidth
       sx={{ minHeight: multiline ? 68 : 36, px: 1.2, py: multiline ? .8 : 0, bgcolor: c.pureWhite,
         border: `1px solid ${c.sandBorder}`, borderRadius: 2, fontFamily: '"Commissioner", sans-serif', fontSize: 12.5,
         '&.Mui-focused': { borderColor: c.dustyMauve }, '& input, & textarea': { p: 0 } }} />

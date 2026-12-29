@@ -16,8 +16,11 @@ from unicodedata import category as unicode_category
 
 from app.services.scenario_presentation import calculated_presentation
 from app.services.financial_query import Granularity, METRICS, query_catalogue
-from app.services.answer_details import follow_ups, suggested_question, verify
+from app.services.answer_details import follow_ups, suggested_question, verify, suggested_labels
 from app.services.investigation import investigate
+from app.services.upcoming import upcoming_obligations
+from app.prompts import upcoming_prompt, analysis_prompt
+from app.services.analysis import analyse
 from app.schemas.investigation import InvestigationAction
 from app.services.visualization import spending_components, spending_execution, translated_components
 from app.tools.visualization import ViewContext, display_command
@@ -26,7 +29,8 @@ from app.tools.report import ReportResult
 from app.schemas.look_back import LookBackResult, SimulationArtifact, ScenarioPresentation
 from app.schemas.visualization import ExecutionResult, ExecutionContext, Metric, Dataset, DailyPoint, ComponentSelection
 from app.tools.breakdown import MonthlyScope
-from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision, InvestigationNarration, FollowUp
+from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision, InvestigationNarration, FollowUp, LookAheadDraft
+from app.services.translation import from_english, to_english
 from app.prompts import language_extraction_prompt, date_extraction_prompt, interpreter_prompt, look_back_prompt, look_back_fallback
 from app.categories import SpendingCategory, SpendingGroup
 from app.dates import DatePeriod, DateQuery
@@ -51,6 +55,7 @@ logger = logging.getLogger(__name__)
 def planner_messages(request, turn, reply_context, registry, previous_spec):
     context = {
         **reply_context,
+        "mode": turn.mode,
         "reference_date": request.reference_date.isoformat(),
         "date_mention": turn.date_mention,
         "financial_catalogue": query_catalogue(),
@@ -190,6 +195,11 @@ def validate_narration_language(template: str, language: str, script_style: str)
             raise ValueError("Narration did not use the requested native script")
 
 
+def narration_attempts(language: str) -> int:
+    """Translated templates get one corrective retry before the fallback text."""
+    return 1 if language == "en-IN" else 2
+
+
 class ScenarioConflict(ValueError):
     pass
 
@@ -212,9 +222,9 @@ class ConversationService:
         self._views = OrderedDict()
         self._scenarios = OrderedDict()
 
-    async def _structured(self, messages, model, validate, *, stage, task=None, recover=None):
+    async def _structured(self, messages, model, validate, *, stage, task=None, recover=None, attempts=2):
         schema = model.model_json_schema()
-        for attempt in range(2):
+        for attempt in range(attempts):
             output = parsed = None
             try:
                 output = await self.gateway.complete_json(messages, schema, task=task or stage)
@@ -226,8 +236,8 @@ class ConversationService:
                               for item in error.errors(include_input=False, include_context=False)]
                 else:
                     issues = [{"type": type(error).__name__, "reason": str(error)}]
-                logger.warning("%s rejected (attempt %s/2): %s", model.__name__, attempt + 1, issues)
-                if attempt == 1:
+                logger.warning("%s rejected (attempt %s/%s): %s", model.__name__, attempt + 1, attempts, issues)
+                if attempt == attempts - 1:
                     if recover is not None and parsed is not None:
                         return recover(parsed)
                     raise StructuredResponseError(f"Invalid {model.__name__} response") from error
@@ -299,7 +309,7 @@ class ConversationService:
             previous_view = ConversationResponse(
                 id=active.id, status="answered", answer="", reference_date=active.reference_date,
                 language=request.language, simulation=active, look_back=active.result)
-        response = await self._answer(user_id, request, previous_view)
+        response = await self._translated_answer(user_id, request, previous_view)
         if active:
             # Check again after provider and database awaits, including explanation-only turns.
             self.require_scenario(user_id, active.id, active.revision)
@@ -416,16 +426,19 @@ class ConversationService:
                                    "Unrecovered at period end" if timeline.gaps else "No recovery needed")}
         status = "generated"
         try:
-            output = await self.gateway.complete_json([
+            def check(narration):
+                answer = render_report(narration.template, fields)
+                validate_narration_language(narration.template, locale["language"], locale["script_style"])
+                return answer
+
+            answer = await self._structured([
                 {"role": "system", "content": look_back_prompt({
                     **locale, "facts": list(fields), "assumptions": result.request.model_dump(mode="json",
                     exclude={"account_ids", "replay_account_id"}), "notes": result.notes, "cash_replay_available": bool(result.replay), "focus": focus,
                     "fact_descriptions": {name: name.replace("_", " ") for name in fields}})},
                 {"role": "user", "content": request.text},
-            ], LookBackNarration.model_json_schema(), task="narration")
-            narration = LookBackNarration.model_validate(output)
-            answer = render_report(narration.template, fields)
-            validate_narration_language(answer, locale["language"], locale["script_style"])
+            ], LookBackNarration, check, stage="narration", task="narration",
+                attempts=narration_attempts(locale["language"]))
         except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
             logger.warning("Look Back narration fallback (%s)", str(error))
             answer = look_back_fallback(locale["language"], locale["script_style"], fields, focus)
@@ -442,6 +455,74 @@ class ConversationService:
                     detail=replay_name, status="completed" if result.replay else "limited"),
             ], assumptions=list(result.notes)), **locale)
 
+    async def _upcoming(self, user_id, request, plan, requested_dates, locale):
+        try:
+            outcome = await upcoming_obligations(
+                user_id=user_id, reference=request.reference_date, account_ids=request.account_ids,
+                horizon_days=plan.horizon_days, requested_dates=requested_dates,
+                session_factory=self.session_factory)
+        except ValueError as error:
+            return ConversationResponse(id=uuid4(), status="clarification", answer=str(error),
+                                        reference_date=request.reference_date, **locale)
+        return await self._fact_response(request, outcome, locale, upcoming_prompt, outcome.has_items)
+
+    async def _analysis(self, user_id, request, plan, requested_dates, locale):
+        category = plan.category
+        if category:
+            phrase = (plan.category_mention or category.value.replace("_", " ")).strip()
+            if not re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", request.text, re.I):
+                category = None
+        try:
+            outcome = await analyse(
+                plan.analysis_kind, user_id=user_id, reference=request.reference_date,
+                account_ids=request.account_ids, requested_dates=requested_dates,
+                compare_to=plan.compare_to or "previous_period", category=category,
+                registry=self.registry, session_factory=self.session_factory)
+        except ValueError as error:
+            return ConversationResponse(id=uuid4(), status="clarification", answer=str(error),
+                                        reference_date=request.reference_date, **locale)
+        return await self._fact_response(request, outcome, locale, analysis_prompt, outcome.has_data)
+
+    async def _fact_response(self, request, outcome, locale, prompt, has_data):
+        """The model arranges computed sentences; it never writes a figure."""
+        context = {**locale, "required_placeholders": ["{" + key + "}" for key in outcome.facts]}
+        status = "generated"
+        try:
+            def check(narration):
+                validate_narration_language(narration.template, locale["language"], locale["script_style"])
+                return render_investigation(narration.template, outcome.facts)
+
+            answer = await self._structured([
+                {"role": "system", "content": prompt(context)},
+                {"role": "user", "content": request.text},
+            ], LookBackNarration, check, stage="narration", task="narration",
+                attempts=narration_attempts(locale["language"]))
+        except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
+            logger.warning("Fact narration fallback (%s)", type(error).__name__)
+            answer, status = ". ".join(outcome.facts.values()) + ".", "fallback"
+        return ConversationResponse(
+            id=uuid4(), status="answered" if has_data else "no_data", answer=answer,
+            reference_date=request.reference_date, execution=outcome.execution,
+            components=outcome.components, verification=outcome.verification,
+            narration_status=status, **locale)
+
+    async def _look_ahead_handoff(self, request, plan, locale):
+        """Chat never runs a future simulation: the user confirms inputs in the form."""
+        mention = plan.what_if_amount_mention
+        if mention and mention.casefold() not in request.text.casefold():
+            mention = None
+        draft = LookAheadDraft(kind=plan.what_if_kind, question=request.text,
+                               amount_mention=mention, delay_days=plan.delay_days)
+        reply = await self._reply_result(request, {
+            **locale, "intent": "look_ahead_handoff", "what_if_kind": plan.what_if_kind,
+            "beyond_form_limit": bool(plan.horizon_days and plan.horizon_days > 60)})
+        response = ConversationResponse(
+            id=uuid4(), status="answered", answer=reply.answer, look_ahead_draft=draft,
+            reference_date=request.reference_date, **locale)
+        label = request.text.strip()[:180]
+        response.follow_ups = [FollowUp(key="explore_runway", label=label, question=label)]
+        return response
+
     async def _render(self, user_id, result, execution, display, params):
         context = ViewContext(user_id, execution.context.reference_date, result=result, execution=execution)
         rendered = await self.registry.execute("render_visualization",
@@ -450,7 +531,79 @@ class ConversationService:
                     display, rendered.display, rendered.fallback)
         return rendered
 
-    async def _answer(self, user_id, request, previous_view):
+    async def _extract_language(self, request):
+        def validate_language(language):
+            if language.explicit_language and not language.language:
+                raise ValueError("Explicit language is missing")
+            if request.language_mode == "auto" and language.language is None and any(
+                character.isalpha() for character in request.text
+            ):
+                raise ValueError("Identify the language of this written message")
+            return language
+
+        return await self._structured([
+            {"role": "system", "content": language_extraction_prompt()},
+            {"role": "user", "content": request.text},
+        ], LanguageExtraction, validate_language, stage="language_extraction", task="language_extraction")
+
+    async def _translated_answer(self, user_id, request, previous_view):
+        """Run the pipeline in English and translate only the question and the answer."""
+        if not hasattr(self.gateway, "translate"):
+            return await self._answer(user_id, request, previous_view)
+        english_turn = LanguageExtraction(language="en-IN", script_style="native", explicit_language=False)
+        key, locale = suggested_question(request.text)
+        if key and key == request.follow_up_key:
+            # Catalogue questions already have an exact English wording.
+            if locale == "en-IN":
+                return await self._answer(user_id, request, previous_view)
+            target = "hi-IN" if locale == "hinglish" else locale
+            style = "romanized" if locale == "hinglish" else "native"
+            text = suggested_labels("en-IN")[key]
+            language = None
+        else:
+            language = await self._extract_language(request)
+            if language.explicit_language:
+                target, style = language.language, language.script_style
+            elif request.language_mode == "selected" or language.language is None:
+                target, style = request.language, request.script_style
+            else:
+                target, style = language.language, language.script_style
+            source = language.language or "en-IN"
+            if source == "en-IN" and target == "en-IN":
+                return await self._answer(user_id, request, previous_view, language)
+            text = request.text if source == "en-IN" else await to_english(self.gateway, request.text, source)
+            if text is None:
+                # Translation is unavailable: keep the native-language route.
+                return await self._answer(user_id, request, previous_view, language)
+
+        english = request.model_copy(update={
+            "text": text, "language": "en-IN", "script_style": "native"})
+        response = await self._answer(user_id, english, previous_view, english_turn)
+        if target == "en-IN":
+            return response
+        answer = await from_english(self.gateway, response.answer, target, style)
+        if answer is None:
+            return response
+
+        update = {"answer": answer, "language": target, "script_style": style}
+        if response.look_ahead_draft:
+            update["look_ahead_draft"] = response.look_ahead_draft.model_copy(
+                update={"question": request.text})
+        response = response.model_copy(update=update)
+        labels = suggested_labels("hinglish" if (target, style) == ("hi-IN", "romanized") else target)
+        chips = []
+        for chip in response.follow_ups:
+            label = labels.get(chip.key) or await from_english(self.gateway, chip.label, target, style)
+            chips.append(chip.model_copy(update={"label": label, "question": label}) if label else chip)
+        response.follow_ups = chips
+        components = []
+        for item in response.components:
+            label = item.label and await from_english(self.gateway, item.label, target, style)
+            components.append(item.model_copy(update={"label": label}) if label else item)
+        response.components = type(response.components)(components)
+        return response
+
+    async def _answer(self, user_id, request, previous_view, language=None):
         # Close the database transaction before any model request.
         async with self.session_factory() as session:
             repository = FinancialRepository(session)
@@ -497,19 +650,7 @@ class ConversationService:
             response_language, script_style = turn.response_locale(request)
             requested_dates = None
         else:
-            def validate_language(language):
-                if language.explicit_language and not language.language:
-                    raise ValueError("Explicit language is missing")
-                if request.language_mode == "auto" and language.language is None and any(
-                    character.isalpha() for character in request.text
-                ):
-                    raise ValueError("Identify the language of this written message")
-                return language
-
-            language = await self._structured([
-                {"role": "system", "content": language_extraction_prompt()},
-                {"role": "user", "content": request.text},
-            ], LanguageExtraction, validate_language, stage="language_extraction", task="language_extraction")
+            language = language or await self._extract_language(request)
 
             def merged_turn(date_part):
                 return TurnExtraction.model_validate({**language.model_dump(), **date_part.model_dump()})
@@ -748,6 +889,12 @@ class ConversationService:
                 response.follow_ups = [FollowUp(key="explore_runway", label=explore_question,
                                                question=explore_question)]
             return response
+        if plan.action == "upcoming_obligations":
+            return await self._upcoming(user_id, request, plan, requested_dates, reply_context)
+        if plan.action == "financial_analysis":
+            return await self._analysis(user_id, request, plan, requested_dates, reply_context)
+        if plan.action == "look_ahead":
+            return await self._look_ahead_handoff(request, plan, reply_context)
         if plan.action == "change_visualization":
             if previous_view and previous_view.look_back:
                 return previous_view.model_copy(update={"id": uuid4(), "answer": view_message("changed", response_language, script_style)})
@@ -822,11 +969,14 @@ class ConversationService:
                     "required_placeholders": ["{" + name + "}" for name in fields],
                     "components": [item.model_dump() for item in components],
                 })
-                reply = InterpreterReply.model_validate(await self.gateway.complete_json(
+                def check(reply):
+                    validate_narration_language(reply.answer, response_language, script_style)
+                    return reply, render_report(reply.answer, fields)
+
+                reply, answer = await self._structured(
                     [{"role": "system", "content": prompt}, {"role": "user", "content": REPORT_REQUEST}],
-                    InterpreterReply.model_json_schema(), task="narration"))
-                validate_narration_language(reply.answer, response_language, script_style)
-                answer = render_report(reply.answer, fields)
+                    InterpreterReply, check, stage="narration", task="narration",
+                attempts=narration_attempts(response_language))
                 components = translated_components(components, execution, reply.components)
                 suggested_keys = reply.follow_up_keys
             except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
@@ -897,12 +1047,15 @@ class ConversationService:
         }
         narration_status = "generated"
         try:
-            narration = Narration.model_validate(await self.gateway.complete_json(
+            def check(narration):
+                validate_narration_language(narration.template, response_language, script_style)
+                return narration, render_narration(narration.template, summary)
+
+            narration, answer = await self._structured(
                 [{"role": "system", "content": narration_prompt(facts)},
                  {"role": "user", "content": NARRATION_REQUEST}],
-                Narration.model_json_schema(), task="narration"))
-            validate_narration_language(narration.template, response_language, script_style)
-            answer = render_narration(narration.template, summary)
+                Narration, check, stage="narration", task="narration",
+                attempts=narration_attempts(response_language))
             suggestions = narration.components
             suggested_keys = narration.follow_up_keys
         except (ValueError, ApiError, httpx.HTTPError, TimeoutError, IndexError) as error:

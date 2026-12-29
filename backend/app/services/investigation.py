@@ -1,12 +1,13 @@
 """Execute a small ordered investigation with scoped reads and exact arithmetic."""
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import UUID
 
 from app.dates import DateQuery, resolve_period
 from app.repositories.financial import FinancialRepository
+from app.schemas.financial import ListFilters
 from app.schemas.conversation import Verification, VerificationStep
 from app.schemas.investigation import InvestigationAction
 from app.schemas.visualization import ComponentSelection, Dataset, ExecutionContext, ExecutionResult, GroupPoint, Metric
@@ -123,22 +124,34 @@ async def investigate(action: InvestigationAction, *, user_id: UUID, reference: 
                 steps.append(VerificationStep(key=task.id, label=task.question,
                     detail=f"Needs {reason}", status="limited"))
                 continue
-            monthly = (Decimal(report.total) / Decimal(months)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            async with session_factory() as session:
+                repository = FinancialRepository(session)
+                principal = await repository.loan_principal_paid(user_id, start, end, account_ids)
+                planned = await repository.planned_cash_flows(user_id, ListFilters(
+                    start_date=reference, end_date=reference + timedelta(days=29), as_of=reference),
+                    paginate=False, currency_code="INR")
+            scheduled = sum(item.remaining_amount_paise for item in planned if item.direction == "outflow"
+                            and (account_ids is None or item.account_id in account_ids))
+            history = (Decimal(report.total + principal) / Decimal(months)).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP)
+            # Scheduled payments are a floor: cash cannot last as if they were smaller.
+            monthly = max(history, Decimal(scheduled))
             monthly_paise = int(monthly)
             runway = (Decimal(cash) / monthly).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
             execution.metrics[task.id + "_monthly"] = Metric(
-                label="Average monthly net spending", unit="INR_paise", value=monthly_paise)
+                label="Monthly cash need", unit="INR_paise", value=monthly_paise)
             execution.metrics[task.id + "_months"] = Metric(
                 label="Runway at current cash", unit="months", value=str(runway), basis="projected")
             components.extend((ComponentSelection(type="kpi_card", metric_ref=task.id + "_monthly"),
                                ComponentSelection(type="kpi_card", metric_ref=task.id + "_months")))
             month_word = "month" if months == 1 else "months"
-            statement = (f"Average monthly net spending over {months} complete {month_word} was {currency(monthly_paise)}; "
-                         f"today's cash covers about {runway} months at that rate, assuming no income. "
+            basis = (f"scheduled payments of {currency(scheduled)} due in the next 30 days" if scheduled > history
+                     else f"average spending plus loan principal over {months} complete {month_word}")
+            statement = (f"At a monthly cash need of {currency(monthly_paise)}, based on {basis}, "
+                         f"today's cash covers about {runway} months, assuming no income. "
                          "The cash available when a future break starts is not yet known")
             if task.duration_months is not None:
-                needed = int((Decimal(report.total) * task.duration_months / months).quantize(
-                    Decimal("1"), rounding=ROUND_HALF_UP))
+                needed = monthly_paise * task.duration_months
                 difference = cash - needed
                 statement += (f". A {task.duration_months}-month break would need about {currency(needed)}; "
                               + (f"current cash exceeds that by {currency(difference)}" if difference >= 0
@@ -147,7 +160,7 @@ async def investigate(action: InvestigationAction, *, user_id: UUID, reference: 
                     label="Cash needed for the break", unit="INR_paise", value=needed, basis="projected")
             facts[task.id] = statement
             steps.append(VerificationStep(key=task.id, label=task.question,
-                detail=f"Current cash ÷ average of {months} complete months; zero break income assumed"))
+                detail=f"Current cash ÷ the larger of average spending plus loan principal ({months} months) and the next 30 days of scheduled payments; zero income assumed"))
 
     return InvestigationOutcome(execution=execution, components=components[:8],
         verification=Verification(steps=steps, assumptions=execution.context.assumptions),

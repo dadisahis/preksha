@@ -81,6 +81,7 @@ export function ExplorePage() {
     const state = location.state as {
       question?: string;
       lookAheadRecommendation?: import('@/api/lookAhead').LookAheadRecommendation;
+      lookAheadDraft?: import('@/api/conversation').LookAheadDraft;
     } | null;
     return <LookAheadWorkspace
       key={data.user.id}
@@ -89,6 +90,7 @@ export function ExplorePage() {
       asOf={data.overview.as_of}
       idea={params.get('idea')}
       recommendation={state?.lookAheadRecommendation ?? null}
+      draft={state?.lookAheadDraft ?? null}
       question={state?.question ?? null}
     />;
   }

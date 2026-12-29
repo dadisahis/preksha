@@ -26,6 +26,10 @@ _QUESTIONS = {
 }
 
 
+def suggested_labels(locale: str) -> dict[str, str]:
+    return dict(zip(_KEYS, _QUESTIONS[locale], strict=True))
+
+
 def suggested_question(text: str):
     """Identify a complete catalogue question, never part of a longer dated request."""
     normalized = text.strip().rstrip("?.!").casefold()

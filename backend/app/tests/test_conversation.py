@@ -63,9 +63,13 @@ def extraction(**overrides):
 def turn(plan, language="en-IN", script_style="native"):
     """Build separate provider responses from a compact test fixture."""
     dates = {"date_mention", *DateQuery.model_fields}
+    date_part = extraction(**{k: v for k, v in plan.items() if k in dates})
+    for key in ("language", "script_style", "explicit_language"):
+        date_part.pop(key)
     return [
-        extraction(language=language, script_style=script_style,
-                   **{k: v for k, v in plan.items() if k in dates}),
+        {"language": language, "script_style": script_style,
+         "explicit_language": plan.get("explicit_language", False)},
+        date_part,
         {"plan": {k: v for k, v in plan.items() if k not in dates}},
     ]
 
@@ -324,6 +328,7 @@ async def test_english_narration_cannot_override_native_response_language():
     application, tool, gateway = service([
         {"language": "ml-IN", "script_style": "native", "plan": PLAN},
         {"template": TEMPLATE},
+        {"template": TEMPLATE},  # the corrective retry is also English
     ])
     result = await application.answer(UUID(int=1), ConversationRequest(text="Groceries last month"))
     assert result.language == "ml-IN"

@@ -63,9 +63,16 @@ export interface FollowUp {
   label: string;
   question: string;
 }
+export interface LookAheadDraft {
+  kind: 'income_delay' | 'purchase' | 'purchase_postponement' | 'subscription_pause' | 'spending_reduction' | 'cash_buffer';
+  question: string;
+  amount_mention: string | null;
+  delay_days: number | null;
+}
 export interface ConversationResponse {
   simulation?: import('./lookBack').SimulationArtifact | null;
   look_back?: import('./lookBack').LookBackResult | null;
+  look_ahead_draft?: LookAheadDraft | null;
   follow_ups?: FollowUp[];
   confidence?: {
     score: number;

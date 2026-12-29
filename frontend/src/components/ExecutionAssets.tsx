@@ -21,7 +21,7 @@ export function ExecutionAssets({ responseId, execution, components, language, s
   const formatMetric = (metric: FinancialMetric) => {
     if (metric.value === null) return metric.unavailable_reason ?? 'Unavailable';
     if (metric.unit === 'date') return date(String(metric.value));
-    if (metric.unit === 'percent') return new Intl.NumberFormat(language, {style:'percent',maximumFractionDigits:2}).format(Number(metric.value)/100);
+    if (metric.unit === 'percent') return `${new Intl.NumberFormat(language,{maximumFractionDigits:2}).format(Number(metric.value))}%`;
     if (metric.unit === 'months') return `${number(Number(metric.value))} months`;
     return metric.unit === 'INR_paise' ? money(Number(metric.value)) : number(Number(metric.value));
   };

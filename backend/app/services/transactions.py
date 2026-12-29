@@ -31,8 +31,13 @@ class TransactionManagementService:
         existing = await self.session.scalar(select(Tag).where(
             Tag.user_id == user_id, Tag.normalized_name == normalized))
         if existing:
+            if request.description is not None and existing.description != request.description:
+                existing.description = request.description
+                await self.session.commit()
+                await self.session.refresh(existing)
             return existing
-        tag = Tag(user_id=user_id, name=name, normalized_name=normalized)
+        tag = Tag(user_id=user_id, name=name, description=request.description,
+                  normalized_name=normalized)
         self.session.add(tag)
         await self.session.commit()
         await self.session.refresh(tag)

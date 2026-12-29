@@ -16,6 +16,7 @@ class Tag(Entity, Base):
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(60))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     normalized_name: Mapped[str] = mapped_column(String(60))
 
 

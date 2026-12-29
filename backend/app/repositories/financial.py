@@ -122,6 +122,17 @@ class FinancialRepository:
             statement = statement.where(column <= filters.as_of)
         return statement
 
+    async def loan_principal_paid(self, user_id, start_date, end_date, account_ids=None) -> int:
+        """Principal leaving bank or cash. The loan-side entry is skipped to avoid counting twice."""
+        statement = select(func.coalesce(func.sum(-LedgerEntry.amount_paise), 0)).join(
+            Account, LedgerEntry.account_id == Account.id).where(
+            Account.user_id == user_id, Account.currency_code == "INR", Account.kind.in_(("bank", "cash")),
+            LedgerEntry.kind == "transfer", LedgerEntry.category == "loan_principal",
+            LedgerEntry.amount_paise < 0, LedgerEntry.occurred_on.between(start_date, end_date))
+        if account_ids is not None:
+            statement = statement.where(Account.id.in_(account_ids))
+        return int((await self.session.execute(statement)).scalar_one())
+
     async def planned_cash_flows(self, user_id: UUID, filters: ListFilters, *, paginate=True, currency_code=None):
         settled = select(func.coalesce(func.sum(LedgerEntry.amount_paise), 0)).where(
             LedgerEntry.planned_cash_flow_id == PlannedCashFlow.id).correlate(PlannedCashFlow)

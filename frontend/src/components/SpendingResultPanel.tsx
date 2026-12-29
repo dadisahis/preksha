@@ -26,6 +26,12 @@ export function SpendingResultPanel({ response, pending = false }: {
   </CardContent></Card>;
   if (response?.execution) return <ExecutionAssets responseId={response.id} execution={response.execution}
     components={response.components ?? []} language={response.language} />;
+  if (response?.status === 'no_data') return <Card sx={{ height: '100%' }}><CardContent sx={{ p: 3.5 }}>
+    <Typography variant="h3" mb={1.5}>No recorded data found</Typography>
+    <Typography color="text.secondary">
+      Preksha found no matching ledger entries for this question and period. Try another date or broaden the scope.
+    </Typography>
+  </CardContent></Card>;
   if (response?.report) {
     const report = response.report;
     const dimension = report.spec.dimension.replaceAll('_', ' ');

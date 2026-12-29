@@ -1,6 +1,6 @@
 import { apiFetch } from './api';
 
-export interface TransactionTag { id: string; name: string }
+export interface TransactionTag { id: string; name: string; description: string | null }
 export interface ManagedTransaction {
   id: string;
   account_id: string;
@@ -62,9 +62,9 @@ async function checkedJson<T>(response: Response, fallback: string): Promise<T> 
 export async function getTransactionTags(user: string, signal: AbortSignal) {
   return checkedJson<TransactionTag[]>(await apiFetch(`/api/users/${user}/transaction-tags`, { signal }), 'Unable to load tags.');
 }
-export async function createTransactionTag(user: string, name: string) {
+export async function createTransactionTag(user: string, name: string, description?: string | null) {
   return checkedJson<TransactionTag>(await apiFetch(`/api/users/${user}/transaction-tags`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, description }),
   }), 'Unable to create tag.');
 }
 export async function getManagedTransactions(user: string, query: URLSearchParams, signal: AbortSignal) {
