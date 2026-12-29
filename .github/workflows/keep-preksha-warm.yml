@@ -1,0 +1,18 @@
+name: Keep Preksha API warm
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Render health endpoint
+        run: python3 scripts/keep_render_warm.py --once

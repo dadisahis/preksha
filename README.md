@@ -344,3 +344,37 @@ uv run python scripts/seed_data.py --file PATH_TO_PREKSHA_DATASET_JSON
 The optional `--replace` flag clears the local `preksha` database before
 seeding. Use it only when you intend to replace that local database; the script
 rejects replacement of a non-local database.
+
+## Optional: keep the Render API warm
+
+Render's [free web services](https://render.com/docs/free#spinning-down-on-idle)
+spin down after 15 minutes without inbound traffic.
+The API exposes a lightweight `/health` endpoint, so the keep-warm script uses
+that instead of reading a user's financial data or querying Neon.
+
+From the repository root, run it on a laptop:
+
+```bash
+python scripts/keep_render_warm.py
+```
+
+It checks every two minutes by default and continues until stopped with
+Ctrl+C. The loop stops if the laptop sleeps or loses connectivity. Change the
+interval if preferred, or run one check for a scheduler:
+
+```bash
+python scripts/keep_render_warm.py --interval-seconds 600
+python scripts/keep_render_warm.py --once
+```
+
+For a hosted option, [`.github/workflows/keep-preksha-warm.yml`](.github/workflows/keep-preksha-warm.yml)
+runs the one-shot check every 10 minutes and can also be started manually from
+the GitHub Actions tab. Push the workflow to the repository's default branch
+to enable it. It needs no API secret. GitHub may delay scheduled runs, so this
+is not an uptime guarantee.
+
+Keeping a free instance continuously active may use about 720 instance-hours
+in a 30-day month, close to Render's 750 free instance-hours per workspace;
+other services share that allowance. Check Render usage before enabling a
+continuous schedule. A paid instance is the more reliable option if the API
+must remain available without cold starts.
