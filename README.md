@@ -2,6 +2,8 @@
 
 **Financial foresight, in your language.**
 
+**Live app:** [preksha-ui.onrender.com](https://preksha-ui.onrender.com/)
+
 Preksha is a conversational financial decision simulator for people in India.
 It helps you understand your recorded money history, test possible decisions,
 and compare what could happen next. Ask in text or voice, or explore scenarios
@@ -10,6 +12,15 @@ suggested from your financial activity.
 Preksha is a decision-support tool, not a bank or an autonomous money manager.
 It does not change your recorded transactions or make financial decisions for
 you.
+
+## Tech stack and hosting
+
+- **Frontend:** React and TypeScript, with Material UI, Redux Toolkit, and
+  i18next; built with Rsbuild.
+- **Backend:** Python and FastAPI, with Pydantic for API contracts and async
+  SQLAlchemy/Alembic for database access and migrations.
+- **Database:** PostgreSQL hosted on Neon.
+- **Deployment:** The frontend and backend are hosted on Render.
 
 ![Preksha Home with balances, AI-suggested scenarios, and question ideas](readme-assets/home-overview.png)
 
@@ -165,6 +176,21 @@ Sarvam services.
 ![Ask Preksha answering in Hindi](readme-assets/hindi-answer.png)
 
 ![Ask Preksha responding in Malayalam](readme-assets/preksha-malayalam-response.gif)
+
+## Sarvam products and how Preksha uses them
+
+Sarvam powers language, voice, planning, and document extraction. It does not
+calculate financial results; validated application code runs the reports and
+cash-flow simulations.
+
+| Sarvam product or model | How Preksha uses it |
+| --- | --- |
+| **Saaras v4** | Transcribes a spoken question into editable text. The user reviews the transcript before sending it to Ask Preksha. |
+| **Mayura v1** | Translates questions into English for the planning pipeline, then translates answers and related labels back to the requested language and script. Preksha checks that translated figures match the verified answer. |
+| **Sarvam 105B** | Handles structured language extraction, response interpretation, and narration of calculated results. |
+| **Sarvam Token Factory — GLM-5.3 Flash** | Plans supported question/tool paths and extracts date scope by default. It selects what the app should calculate; it does not calculate the financial result. |
+| **Sarvam Document AI** | Extracts transaction rows and suggested categories from uploaded bank-statement PDFs. Users review and approve rows before they enter the ledger. |
+| **Bulbul v3** | Produces an optional spoken version of an answer when the user selects Listen. |
 
 ## Demo personas and synthetic data
 
