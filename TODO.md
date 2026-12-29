@@ -1,11 +1,43 @@
 # Preksha todo
 
+## Launch video
+
+- [x] Render a 100-second first cut from the supplied script and available Preksha assets.
+- [ ] Replace stills with fresh R1–R9 screen recordings, including Highlights, tags and a completed Look Ahead result.
+- [ ] Add narration and soft instrumental WAVs, rerender with audio, and review the launch master.
+
+## Tag scope in AI chat
+
+- [x] Pass the latest answer's scope, including tags, through Ask and Explore chat follow-ups.
+- [x] Show read-only tag pills by the chart title and omit empty follow-up rows.
+- [x] Check tag scope through chat history restoration and chart changes with focused tests.
+- [ ] Review a tagged answer and its follow-up in the running app.
+
+## Capability documentation
+
+- [x] Update README for Ask Preksha question families, Explore suggestions and tag-based history search.
+- [ ] Review the documented question examples in the running app, including a tag keyword and a guided future scenario.
+
+## Conversation answer highlights
+
+- [x] Render optional backend highlights after answer results in assistant cards.
+- [x] Preserve highlights in speech, chart changes and restored threads.
+- [x] Add translated heading and focused frontend tests.
+- [ ] Visually review the answer card at a narrow width, with and without a chart.
+
+## Home scenario loading
+
+- [x] Track Explore recommendation loading separately from financial data loading.
+- [x] Show compact design-system skeletons inside the Home scenarios card while suggestions load.
+- [ ] Visually review the Home loading and empty states in the running app.
+
 ## Custom tag descriptions
 
 - [x] Add an optional tag description to the transaction-management form.
 - [x] Persist nullable descriptions through the API and database migration.
 - [x] Style the dialog using the transaction form fields and product surfaces.
-- [ ] Agree on and implement tag-aware Ask Preksha search as a separate increment; descriptions are not used in AI queries yet.
+- [x] Add literal tag-name and comma-separated description-keyword matching for historical Ask Preksha net-spending reports (currently uncommitted).
+- [ ] Review tag question behavior in the running app and run its focused tests when requested.
 
 ## Connected Ask Preksha investigation (current increment)
 
@@ -15,7 +47,7 @@
 - [ ] Review the career-break conversation with Adithya in a running app; confirm date interpretation, numeric result and language.
 - [x] Replace the fixed Look Ahead starter cards with AI-proposed future ideas based on scoped planned flows and eligible history.
 - [ ] Run requested tests and any approved live model checks. No tests or paid calls were run in this increment.
-- [x] Auto-submit text questions handed from Home; keep ordinary Ask page visits draft-only.
+- [x] Auto-submit text questions handed from Home after StrictMode's effect replay; keep ordinary Ask page visits draft-only.
 
 ## Generic Explore and Look Ahead (current increment)
 
@@ -45,6 +77,10 @@
 
 ## Current: report follow-ups and Auto response language
 
+- [x] Remove the sidebar language selector and Profile's manual response-language override; keep Auto as the response mode.
+- [x] Document Sarvam Translate (Mayura v1) and preserve exact saved `@` tag mentions through translation.
+- [x] On failed answer translation, try the native-language route and reject a mismatched-language answer.
+- [ ] Review English, Hindi, Hinglish, Tamil and Malayalam questions in the running app after live provider approval.
 - [x] Preserve report measure, grouping and filters when a follow-up supplies only a new period.
 - [x] Return report scope metadata to the frontend for the next turn.
 - [x] In Auto mode, default an unrecognized Latin-script first message to English rather than the profile preference.
@@ -56,7 +92,7 @@
 
 - [x] Centralize model prompts and personality in backend/app/prompts.py.
 - [x] Route greetings, capabilities and general financial concepts to direct replies.
-- [x] Add Auto language matching and explicit language selection.
+- [x] Match each new question's language automatically; remove manual language selection.
 - [x] Carry the interpreted language into narration and localized fallbacks.
 - [x] Reject English-only narration when native-script output is requested.
 - [x] Simplify the provider plan and validate each executable action separately.
@@ -109,7 +145,7 @@ Category metadata is supplied by the seed/data source. Query interpretation may 
 - [ ] Support Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu, plus English.
 - [ ] Use a shared language catalogue with explicit provider-code mappings where needed.
 - [ ] Keep application locale and conversation language separately configurable, with a shared initial preference.
-- [x] Expand the response-language selector to ten Indian languages plus English, retaining Hinglish style.
+- [x] Support ten Indian response languages, English and Hinglish style through automatic question-language detection.
 - [ ] Localize application text through i18next/react-i18next.
 - [ ] Add local translation resources, English fallback, plurals and interpolation.
 - [ ] Format INR values and dates using the selected locale.
@@ -361,7 +397,7 @@ The interactive form runs deterministic Python against the ledger. AI integratio
 - [x] Register a validated Look Back tool that calls the same service.
 - [x] Route historical what-if requests through GLM Flash on Token Factory.
 - [x] Clarify missing assumptions and validate dates, account scope, category and percentage before execution.
-- [x] Narrate computed comparisons with Sarvam 105B in the selected language.
+- [x] Narrate computed comparisons with Sarvam 105B in the detected response language.
 - [x] Render Look Back comparisons in Ask Preksha and Assets.
 - [x] Add the scenario-aware Ask Preksha panel and preserve explicit Explore account selection in its requests.
 - [x] Support conversational assumption edits while retaining unchanged parameters.
@@ -451,7 +487,7 @@ These are backlog candidates outside the current Look Back increment.
 
 - [x] Show a compact animated thinking indicator only while the Ask Preksha request is pending.
 - [x] Rotate illustrative phrases without implying live backend progress.
-- [x] Use English in Auto mode and the selected language, including romanized Hinglish, otherwise.
+- [x] Use English illustrative phrases while Auto is detecting the current question's language.
 - [x] Respect reduced motion and expose an accessible response status.
 - [ ] Adithya and Codex review the localized thinking indicator in the running chat, including several phrase changes and reduced-motion mode.
 
@@ -463,6 +499,9 @@ These are backlog candidates outside the current Look Back increment.
 - [ ] Verify Explore recommendations in a running frontend/backend and inspect request count.
 
 ## Transaction management and statement imports
+
+- [x] Add saved-tag `@` selection to Ask Preksha and exact user-scoped mention matching in chat.
+- [ ] Verify a selected-tag Ask answer and period follow-up against the live provider after paid-call approval.
 
 - [x] Add a transaction management page with search, account/kind/category/tag/date filters and pagination.
 - [x] Add custom tags and category/tag edits for existing transactions while preserving recorded facts.

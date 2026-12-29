@@ -30,6 +30,7 @@ interface LoadState {
 interface ContextValue {
   data: FinancialData | null;
   recommendations: ExploreRecommendations | null;
+  recommendationsLoading: boolean;
   error: string | null;
   loading: boolean;
   reload: () => void;
@@ -80,6 +81,7 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const [recommendationState, setRecommendationState] = useState<{ key: string; data: ExploreRecommendations } | null>(null);
+  const [recommendationResolvedKey, setRecommendationResolvedKey] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setState(null);
@@ -124,6 +126,8 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
       if (!controller.signal.aborted) setRecommendationState({ key: recommendationKey, data: result });
     }).catch(() => {
       // Home keeps its starter questions when suggestions are unavailable.
+    }).finally(() => {
+      if (!controller.signal.aborted) setRecommendationResolvedKey(recommendationKey);
     });
     return () => controller.abort();
   }, [userId, asOf, locale, scriptStyle, hasTransactions, recommendationKey]);
@@ -131,6 +135,8 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
     <FinancialContext.Provider value={{
       data: current?.data ?? null, error: current?.error ?? null,
       recommendations: recommendationState?.key === recommendationKey ? recommendationState.data : null,
+      recommendationsLoading: Boolean(hasTransactions && recommendationKey &&
+        recommendationResolvedKey !== recommendationKey),
       loading: current === null, reload: () => setRevision((value) => value + 1),
     }}>
       {children}

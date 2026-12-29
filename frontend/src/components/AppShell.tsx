@@ -25,18 +25,15 @@ import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
-import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { BrandMark } from '@/components/PrekshaMark';
 import { WorkspaceLoader } from '@/components/LoadingStates';
 import { useFinancialData } from '@/context/FinancialData';
-import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { PERSONAS, PERSONA_IDS, type PersonaId } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setLanguage, setLanguageMode, setPersona } from '@/store/appSlice';
+import { setPersona } from '@/store/appSlice';
 import { resetConversation, selectThread } from '@/store/conversationSlice';
 import { prekshaColors } from '@/theme';
 import { formatINR } from '@/utils/format';
@@ -67,8 +64,6 @@ export function AppShell({ children }: AppShellProps) {
   const dispatch = useAppDispatch();
 
   const personaId = useAppSelector((s) => s.app.personaId);
-  const language = useAppSelector((s) => s.app.language);
-  const languageMode = useAppSelector((s) => s.app.languageMode ?? 'auto');
   const threads = useAppSelector((s) => s.conversation.threadsByPersona[personaId]);
   const activeThreadId = useAppSelector((s) => s.conversation.activeThreadIdByPersona[personaId]);
 
@@ -84,11 +79,9 @@ export function AppShell({ children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [personaAnchor, setPersonaAnchor] = useState<null | HTMLElement>(null);
-  const [langAnchor, setLangAnchor] = useState<null | HTMLElement>(null);
 
   const isCollapsed = !isMobile && !sidebarOpen;
 
-  const activeLang = LANGUAGE_OPTIONS.find((l) => l.code === language) ?? LANGUAGE_OPTIONS[0];
 
   const isActivePath = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -356,61 +349,12 @@ export function AppShell({ children }: AppShellProps) {
         </>
       )}
 
-      {/* Bottom: Language Selector + Persona Account Switcher */}
+      {/* Bottom: Persona Account Switcher */}
       <Stack
         spacing={1.25}
         alignItems={isCollapsed ? 'center' : 'stretch'}
         sx={{ pt: 2, mt: 'auto', width: isCollapsed ? 'auto' : '100%' }}
       >
-        {isCollapsed ? (
-          <Tooltip
-            title={`Language: ${languageMode === 'auto' ? 'Auto' : activeLang.label}`}
-            placement="right"
-          >
-            <IconButton
-              aria-label="Select language"
-              onClick={(e) => setLangAnchor(e.currentTarget)}
-              sx={{
-                width: 40,
-                height: 40,
-                bgcolor: prekshaColors.warmIvory,
-                border: `1px solid ${prekshaColors.sandBorder}`,
-                '&:hover': { borderColor: prekshaColors.dustyMauve },
-              }}
-            >
-              <PublicRoundedIcon sx={{ fontSize: 18, color: prekshaColors.warmGrey }} />
-            </IconButton>
-          </Tooltip>
-        ) : (
-          <ButtonBase
-            onClick={(e) => setLangAnchor(e.currentTarget)}
-            sx={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              px: 1.5,
-              py: 0.85,
-              borderRadius: 9999,
-              bgcolor: prekshaColors.warmIvory,
-              border: `1px solid ${prekshaColors.sandBorder}`,
-              fontSize: '0.78rem',
-              fontWeight: 500,
-              color: prekshaColors.inkBlack,
-              '&:hover': { borderColor: prekshaColors.dustyMauve },
-            }}
-          >
-            <PublicRoundedIcon sx={{ fontSize: 16, color: prekshaColors.warmGrey }} />
-            <Typography
-              variant="caption"
-              sx={{ flex: 1, textAlign: 'left', fontWeight: 500, color: prekshaColors.inkBlack }}
-            >
-              {languageMode === 'auto' ? 'Auto' : activeLang.short}
-            </Typography>
-            <KeyboardArrowDownRoundedIcon sx={{ fontSize: 16, color: prekshaColors.warmGrey }} />
-          </ButtonBase>
-        )}
-
         {isCollapsed ? (
           <Tooltip title={`${shortName} · ${balanceText}`} placement="right">
             <IconButton
@@ -448,56 +392,6 @@ export function AppShell({ children }: AppShellProps) {
           </ButtonBase>
         )}
       </Stack>
-
-      {/* Language Menu */}
-      <Menu
-        anchorEl={langAnchor}
-        open={Boolean(langAnchor)}
-        onClose={() => setLangAnchor(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            sx: {
-              mb: 1,
-              borderRadius: 3,
-              border: `1px solid ${prekshaColors.sandBorder}`,
-              minWidth: 210,
-              boxShadow: '0 8px 24px rgba(23,23,23,0.08)',
-            },
-          },
-        }}
-      >
-        <MenuItem
-          onClick={() => {
-            dispatch(setLanguageMode('auto'));
-            setLangAnchor(null);
-          }}
-          sx={{ fontSize: '0.85rem', py: 1, gap: 1 }}
-        >
-          <Typography variant="body2" sx={{ flex: 1 }}>
-            Auto - Match my message
-          </Typography>
-          {languageMode === 'auto' && <CheckRoundedIcon fontSize="small" color="primary" />}
-        </MenuItem>
-        {LANGUAGE_OPTIONS.map((lang) => (
-          <MenuItem
-            key={lang.code}
-            onClick={() => {
-              dispatch(setLanguage(lang.code));
-              setLangAnchor(null);
-            }}
-            sx={{ fontSize: '0.85rem', py: 1, gap: 1 }}
-          >
-            <Typography variant="body2" sx={{ flex: 1 }}>
-              {lang.label}
-            </Typography>
-            {languageMode === 'selected' && lang.code === language && (
-              <CheckRoundedIcon fontSize="small" color="primary" />
-            )}
-          </MenuItem>
-        ))}
-      </Menu>
 
       {/* Persona Menu */}
       <Menu

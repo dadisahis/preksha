@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardContent,
-  Chip,
   Divider,
   Stack,
   Typography,
@@ -17,7 +16,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import { PERSONAS, PERSONA_IDS, type LanguageCode, type PersonaId } from '@/data/personas';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { setLanguage, setPersona } from '@/store/appSlice';
+import { setPersona } from '@/store/appSlice';
 import { prekshaColors } from '@/theme';
 import { formatINR } from '@/utils/format';
 
@@ -26,8 +25,6 @@ const LANGUAGE_LABELS = Object.fromEntries(LANGUAGE_OPTIONS.map((option) => [opt
 export function ProfilePage() {
   const dispatch = useAppDispatch();
   const personaId = useAppSelector((s) => s.app.personaId);
-  const language = useAppSelector((s) => s.app.language);
-  const languageMode = useAppSelector((s) => s.app.languageMode ?? 'auto');
   const { data, loading, error } = useFinancialData();
   const persona = data?.persona ?? PERSONAS[personaId];
 
@@ -119,38 +116,28 @@ export function ProfilePage() {
                 Language preferences
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', mb: 2 }}>
-                Ordered preference used for Sarvam intent interpretation and response language.
+                Your saved preferences. Ask Preksha detects the language of each question automatically.
               </Typography>
               <Stack spacing={1}>
                 {data.user.preferred_languages.map((tag, idx) => {
                   const code = LANGUAGE_OPTIONS.find((option) => option.locale === tag && option.scriptStyle === 'native')?.code ?? null;
-                  const active = languageMode === 'selected' && code === language;
                   return (
                     <Stack
                       key={tag}
                       direction="row"
                       justifyContent="space-between"
                       alignItems="center"
-                      onClick={() => { if (code) dispatch(setLanguage(code)); }}
                       sx={{
-                        cursor: code ? 'pointer' : 'default',
                         px: 2,
                         py: 1.25,
                         borderRadius: 3,
-                        bgcolor: active ? prekshaColors.softLavender : prekshaColors.warmIvory,
-                        border: `1px solid ${active ? prekshaColors.dustyMauve : prekshaColors.sandBorder}`,
+                        bgcolor: prekshaColors.warmIvory,
+                        border: `1px solid ${prekshaColors.sandBorder}`,
                       }}
                     >
                       <Typography variant="subtitle2">
                         {idx + 1}. {code ? LANGUAGE_LABELS[code] : tag}
                       </Typography>
-                      {active && (
-                        <Chip
-                          size="small"
-                          label="Active"
-                          sx={{ bgcolor: prekshaColors.inkBlack, color: prekshaColors.pureWhite }}
-                        />
-                      )}
                     </Stack>
                   );
                 })}

@@ -11,6 +11,7 @@ from app.services.financial_query import (
 
 
 class MonthlyScope(BaseModel):
+    tags: tuple[str, ...] = ()
     model_config = ConfigDict(extra="forbid")
     operation: Literal["list_months", "monthly_totals", "highest_month", "financial_report"]
     category: SpendingCategory | SpendingGroup | None = None

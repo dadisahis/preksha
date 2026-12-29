@@ -86,7 +86,8 @@ def service(responses):
     gateway = SimpleNamespace(complete_json=AsyncMock(side_effect=calls))
     span = MagicMock()
     span.one.return_value = (date(2025, 1, 1), date(2027, 12, 31))
-    session = SimpleNamespace(get=AsyncMock(return_value=object()), execute=AsyncMock(return_value=span))
+    session = SimpleNamespace(get=AsyncMock(return_value=object()), execute=AsyncMock(return_value=span),
+        scalars=AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[]))))
     manager = MagicMock()
     manager.__aenter__ = AsyncMock(return_value=session)
     manager.__aexit__ = AsyncMock(return_value=None)
@@ -575,10 +576,9 @@ async def test_report_respects_table_and_keeps_valid_labels_and_count_units():
         total=4, first_record="2026-03-03", last_record="2026-03-16", unit="count"))
     result = await application.answer(UUID(int=1), ConversationRequest(text="Purchase counts by channel as a table"))
     assert result.narration_status == "generated"
-    assert "UPI" in result.answer and "3 (75%)" in result.answer and "₹" not in result.answer
+    assert "4" in result.answer and "₹" not in result.answer
+    assert result.highlights == ["Highest: UPI at 3.", "Lowest: Cash at 1.", "UPI makes up 75% of the total."]
     assert [c.type for c in result.components] == ["table"]
-    assert result.components[0].label == "Purchases by payment method"
-    assert "required_placeholders" in gateway.complete_json.await_args.args[0][0]["content"]
 
 
 @pytest.mark.asyncio

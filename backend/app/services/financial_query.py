@@ -10,7 +10,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.sql import Select
 
 from app.categories import SpendingCategory, SpendingGroup, resolve_categories
-from app.models import Account, LedgerEntry
+from app.models import Account, LedgerEntry, LedgerEntryTag
 
 Ordering = Literal["value_desc", "value_asc", "group_asc"]
 Unit = Literal["INR_paise", "count"]
@@ -124,6 +124,7 @@ class ReportRequest(ReportSpec):
     start_date: date | None = None
     end_date: date | None = None
     account_ids: tuple[UUID, ...] | None = None
+    tag_ids: tuple[UUID, ...] | None = None
 
     @model_validator(mode="after")
     def validate_interval(self):
@@ -176,6 +177,10 @@ class FinancialQueryService:
             Account.user_id == user_id, Account.currency_code == "INR", LedgerEntry.kind.in_(metric.kinds))
         if spec.account_ids is not None:
             statement = statement.where(Account.id.in_(spec.account_ids))
+        if spec.tag_ids is not None:
+            # A subquery counts an entry once, even when it carries several of the tags.
+            statement = statement.where(LedgerEntry.id.in_(
+                select(LedgerEntryTag.ledger_entry_id).where(LedgerEntryTag.tag_id.in_(spec.tag_ids))))
         if spec.start_date:
             statement = statement.where(day.between(spec.start_date, spec.end_date))
         if spec.category:

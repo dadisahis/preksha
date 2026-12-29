@@ -404,6 +404,7 @@ class ConversationResponse(BaseModel):
     id: UUID
     status: Literal["answered", "clarification", "unsupported", "no_data"]
     answer: str
+    highlights: list[str] = Field(default_factory=list, max_length=3)
     reference_date: date
     language: Language
     script_style: Literal["native", "romanized"] = "native"

@@ -30,6 +30,9 @@ import { sendConversationTurn } from '@/api/conversation';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { VoiceInput } from '@/components/VoiceInput';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
+import { AnswerHighlights } from '@/components/AnswerHighlights';
+import { spokenAnswer } from '@/utils/answerPresentation';
+import { previousScope } from '@/utils/conversationScope';
 import { LookBackResults, categoryLabels, shortDate, money } from '@/components/LookBackResults';
 import { TransactionFormField } from '@/components/TransactionControls';
 import { prekshaColors as c } from '@/theme';
@@ -167,6 +170,7 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
     try {
       const response = await sendConversationTurn(user, {
         text: query, scenario_id: artifact.id, scenario_revision: artifact.revision, reference_date: reference,
+        previous_scope: previousScope(workspace.messages),
         language: lang.locale, script_style: lang.scriptStyle, language_mode: mode,
         history: workspace.messages.slice(-8).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 4000) })),
       }, controller.signal);
@@ -281,10 +285,11 @@ function ExploreWorkspace({ user, name, accounts, asOf, workspace }: {
         {workspace.messages.map(message => <Box key={message.id} sx={{ ml: message.sender === 'user' ? 2 : 0, mb: 1.5, p: 1.5, borderRadius: 3, bgcolor: message.sender === 'user' ? c.inkBlack : 'rgba(255,255,255,.95)', color: message.sender === 'user' ? 'white' : 'text.primary', border: '1px solid', borderColor: message.sender === 'user' ? '#DDCEE2' : c.sandBorder }}>
           {message.sender === 'preksha' && <Stack direction="row" alignItems="center" justifyContent="space-between" mb={.7}>
             <Typography sx={{ fontSize: 10, fontWeight: 600, color: c.dustyMauve }}><AutoAwesomeRounded sx={{ fontSize: 11, verticalAlign: 'middle', mr: .4 }} />Preksha</Typography>
-            <SpokenReply user={user} text={message.text} language={message.response?.language ?? lang.locale} />
+            <SpokenReply user={user} text={spokenAnswer(message.text, message.response)} language={message.response?.language ?? lang.locale} />
           </Stack>}
           <Typography sx={{ fontSize: 11.5, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
           {message.response?.execution && !message.response.look_back && <SpendingResultPanel response={message.response} />}
+          {message.sender === 'preksha' && <AnswerHighlights response={message.response} />}
         </Box>)}
         {workspace.pending && <Stack direction="row" spacing={1}><CircularProgress size={12} /><Typography sx={{ fontSize: 11 }}>Checking your question…</Typography></Stack>}
         <div ref={end} />

@@ -15,7 +15,7 @@ import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import MicNoneRoundedIcon from '@mui/icons-material/MicNoneRounded';
 import { FinancialDataStatus, RecentTransactions } from '@/components/FinancialDataPanels';
-import { WorkspaceLoader } from '@/components/LoadingStates';
+import { HomeScenarioSkeletons, WorkspaceLoader } from '@/components/LoadingStates';
 import { HeroDoodles, PrekshaEyeIllustration } from '@/components/PrekshaMark';
 import { useFinancialData } from '@/context/FinancialData';
 import { PERSONAS } from '@/data/personas';
@@ -30,7 +30,7 @@ export function HomePage() {
   const personaId = useAppSelector((s) => s.app.personaId);
   const language = useAppSelector((s) => s.app.language);
   const languageMode = useAppSelector((s) => s.app.languageMode ?? 'auto');
-  const { data, recommendations, loading, error } = useFinancialData();
+  const { data, recommendations, recommendationsLoading, loading, error } = useFinancialData();
   const persona = data?.persona ?? PERSONAS[personaId];
   const firstName = persona.name.split(' ')[0];
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
@@ -313,7 +313,7 @@ export function HomePage() {
               </Typography>
             </Stack>
 
-            {suggestedScenarios.length ? <Stack spacing={1.25}>
+            {recommendationsLoading ? <HomeScenarioSkeletons /> : suggestedScenarios.length ? <Stack spacing={1.25}>
               <Typography variant="caption">Based on your recorded spending</Typography>
               {suggestedScenarios.map((item) => (
                   <Stack

@@ -177,8 +177,16 @@ const translations: Record<string, typeof en> = {
   }),
 };
 
+const highlightHeadings: Record<string, string> = {
+  en: 'Highlights', hi: 'मुख्य बातें', hinglish: 'Khaas baatein',
+  bn: 'মূল বিষয়গুলি', gu: 'મુખ્ય મુદ્દાઓ', kn: 'ಮುಖ್ಯಾಂಶಗಳು',
+  ml: 'പ്രധാന കാര്യങ്ങൾ', mr: 'ठळक मुद्दे', od: 'ମୁଖ୍ୟ ବିଷୟଗୁଡ଼ିକ',
+  pa: 'ਮੁੱਖ ਗੱਲਾਂ', ta: 'முக்கிய குறிப்புகள்', te: 'ముఖ్యాంశాలు',
+};
+
 i18n.use(initReactI18next).init({
-  resources: Object.fromEntries(Object.entries(translations).map(([locale, resource]) => [locale, { translation: resource }])),
+  resources: Object.fromEntries(Object.entries(translations).map(([locale, resource]) => [locale,
+    { translation: { ...resource, answer: { highlights: highlightHeadings[locale] } } }])),
   lng: 'en',
   fallbackLng: 'en',
   supportedLngs: ['en', 'hi', 'hinglish', 'bn', 'gu', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te'],

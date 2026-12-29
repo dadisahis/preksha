@@ -25,7 +25,7 @@ export function SpendingResultPanel({ response, pending = false }: {
     <Typography>Checking recorded spending for the requested period...</Typography>
   </CardContent></Card>;
   if (response?.execution) return <ExecutionAssets responseId={response.id} execution={response.execution}
-    components={response.components ?? []} language={response.language} />;
+    components={response.components ?? []} language={response.language} tags={response.scope?.tags} />;
   if (response?.status === 'no_data') return <Card sx={{ height: '100%' }}><CardContent sx={{ p: 3.5 }}>
     <Typography variant="h3" mb={1.5}>No recorded data found</Typography>
     <Typography color="text.secondary">

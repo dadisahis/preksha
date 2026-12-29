@@ -28,6 +28,9 @@ import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
 import { SpokenReply } from '@/components/SpokenReply';
 import { VoiceInput } from '@/components/VoiceInput';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
+import { AnswerHighlights } from '@/components/AnswerHighlights';
+import { spokenAnswer } from '@/utils/answerPresentation';
+import { previousScope } from '@/utils/conversationScope';
 import { money, shortDate } from '@/components/LookBackResults';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppSelector } from '@/store';
@@ -358,6 +361,7 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation,
     try {
       const response = await sendConversationTurn(user, {
         text: query,
+        previous_scope: previousScope(messages),
         reference_date: asOf,
         language: lang.locale,
         script_style: lang.scriptStyle,
@@ -874,7 +878,7 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation,
                       <AutoAwesomeRounded sx={{ fontSize: 11, verticalAlign: 'middle', mr: 0.4 }} />
                       Preksha
                     </Typography>
-                    <SpokenReply user={user} text={message.text} language={message.response?.language ?? lang.locale} />
+                    <SpokenReply user={user} text={spokenAnswer(message.text, message.response)} language={message.response?.language ?? lang.locale} />
                   </Stack>
                 )}
                 <Typography sx={{ fontSize: 11.5, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -883,6 +887,7 @@ export function LookAheadWorkspace({ user, accounts, asOf, idea, recommendation,
                 {message.response?.execution && !message.response.look_back && (
                   <SpendingResultPanel response={message.response} />
                 )}
+                {message.sender === 'preksha' && <AnswerHighlights response={message.response} />}
               </Box>
             ))}
             {chatBusy && (

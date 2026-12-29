@@ -39,6 +39,22 @@ export function ExploreRecommendationSkeletons() {
   </Box>;
 }
 
+export function HomeScenarioSkeletons() {
+  return <Stack role="status" aria-label="Loading scenario suggestions" spacing={1.25}>
+    <Line width={205} height={10} />
+    {Array.from({ length: 3 }, (_, index) => <Box key={index} aria-hidden="true" sx={{
+      minHeight: 62, display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25,
+      bgcolor: c.pureWhite, border: `1px solid ${c.sandBorder}`, borderRadius: 3.5,
+    }}>
+      <Skeleton animation="wave" variant="circular" width={34} height={34} sx={skeletonSx} />
+      <Box sx={{ flex: 1, display: 'grid', gap: .7 }}>
+        <Line width="68%" height={10} />
+        <Line width="88%" height={8} />
+      </Box>
+    </Box>)}
+  </Stack>;
+}
+
 export function TransactionRowSkeleton() {
   return <Stack aria-hidden="true" direction="row" spacing={1.3} alignItems="center" sx={{ py: 1.1 }}>
     <Skeleton animation="wave" variant="circular" width={30} height={30} sx={skeletonSx} />

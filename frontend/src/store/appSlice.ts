@@ -20,15 +20,8 @@ const appSlice = createSlice({
     setPersona(state, action: PayloadAction<PersonaId>) {
       state.personaId = action.payload;
     },
-    setLanguageMode(state, action: PayloadAction<'auto' | 'selected'>) {
-      state.languageMode = action.payload;
-    },
-    setLanguage(state, action: PayloadAction<LanguageCode>) {
-      state.language = action.payload;
-      state.languageMode = 'selected';
-    },
   },
 });
 
-export const { setPersona, setLanguage, setLanguageMode } = appSlice.actions;
+export const { setPersona } = appSlice.actions;
 export default appSlice.reducer;

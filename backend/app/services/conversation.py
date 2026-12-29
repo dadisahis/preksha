@@ -30,6 +30,8 @@ from app.schemas.look_back import LookBackResult, SimulationArtifact, ScenarioPr
 from app.schemas.visualization import ExecutionResult, ExecutionContext, Metric, Dataset, DailyPoint, ComponentSelection
 from app.tools.breakdown import MonthlyScope
 from app.schemas.conversation import ChangeVisualization, InterpreterReply, Presentation, PlanningDecision, InvestigationNarration, FollowUp, LookAheadDraft
+from app.services.tag_search import explicit_tags, match_tags, tag_dimension
+from app.services.insights import day, report_insights
 from app.services.translation import from_english, to_english
 from app.prompts import language_extraction_prompt, date_extraction_prompt, interpreter_prompt, look_back_prompt, look_back_fallback
 from app.categories import SpendingCategory, SpendingGroup
@@ -253,6 +255,11 @@ class ConversationService:
 
         def validate(reply):
             validate_narration_language(reply.answer, context["language"], context["script_style"])
+            # A free reply has no ledger behind it, so it must not recite results.
+            if "execution" not in context and (
+                    re.search(r"\b20\d\d-\d\d\b", reply.answer)
+                    or len(re.findall(r"₹\s?\d", reply.answer)) > 2):
+                raise ValueError("Do not list amounts or months from earlier answers")
             return reply
 
         # Monthly results share the reply schema but require financial narration.
@@ -575,6 +582,12 @@ class ConversationService:
             if text is None:
                 # Translation is unavailable: keep the native-language route.
                 return await self._answer(user_id, request, previous_view, language)
+            if source != "en-IN" and "@" in request.text:
+                selected = explicit_tags(request.text, await self._user_tags(user_id))
+                if selected:
+                    # Mayura may translate a user's tag name. Keep the exact
+                    # server-validated mentions for the scoped tag query.
+                    text += " " + " ".join("@" + tag.name for tag in selected)
 
         english = request.model_copy(update={
             "text": text, "language": "en-IN", "script_style": "native"})
@@ -583,6 +596,8 @@ class ConversationService:
             return response
         answer = await from_english(self.gateway, response.answer, target, style)
         if answer is None:
+            # The verified English answer remains useful when Mayura cannot
+            # preserve its text or figures in the requested language.
             return response
 
         update = {"answer": answer, "language": target, "script_style": style}
@@ -596,11 +611,62 @@ class ConversationService:
             label = labels.get(chip.key) or await from_english(self.gateway, chip.label, target, style)
             chips.append(chip.model_copy(update={"label": label, "question": label}) if label else chip)
         response.follow_ups = chips
+        highlights = []
+        for line in response.highlights:
+            highlights.append(await from_english(self.gateway, line, target, style) or line)
+        response.highlights = highlights
         components = []
         for item in response.components:
             label = item.label and await from_english(self.gateway, item.label, target, style)
             components.append(item.model_copy(update={"label": label}) if label else item)
         response.components = type(response.components)(components)
+        return response
+
+    async def _user_tags(self, user_id):
+        async with self.session_factory() as session:
+            return await FinancialRepository(session).user_tags(user_id)
+
+    async def _tag_report(self, user_id, request, tags, requested_dates, reply_context):
+        context = ToolContext(user_id, reference_date=request.reference_date)
+        dates = requested_dates or DateQuery(period=DatePeriod.THIS_YEAR)
+        resolved = await self.registry.execute("resolve_date_range", dates.model_dump(mode="json"), context)
+        start, end = resolved.start_date, resolved.end_date
+        async with self.session_factory() as session:
+            span = await FinancialRepository(session).ledger_span(user_id, request.account_ids)
+
+        async def query(chosen, dimension):
+            return await self.registry.execute("financial_report", {
+                "measure": "net_spending", "dimension": dimension,
+                "ordering": "group_asc" if dimension == "month" else "value_desc",
+                "start_date": start, "end_date": end, "account_ids": request.account_ids,
+                "tag_ids": tuple(tag.id for tag in chosen)}, context)
+
+        dimension = tag_dimension(request.text)
+        names = tuple(tag.name for tag in tags)
+        subject = " and ".join(names)
+        result = await query(tags, dimension)
+        execution = spending_execution(result, request.reference_date, start=start, end=end)
+        answer, highlights = report_insights(result, measure="net_spending", dimension=dimension,
+                                             category=f"'{subject}' tagged", start=start, end=end)
+        if len(tags) > 1:
+            totals = [f"{tag.name}: ₹{Decimal((await query([tag], 'total')).total) / 100:,.2f}"
+                      for tag in tags[:3]]
+            highlights = [*totals, *highlights][:3]
+        rendered = await self._render(user_id, result, execution, None, {})
+        components = type(rendered.components)(
+            item.model_copy(update={"label": f"{subject} by {dimension.replace('_', ' ')}"})
+            if item.label else item for item in rendered.components)
+        response = ConversationResponse(
+            id=uuid4(), status="answered", answer=answer, highlights=highlights, report=result,
+            execution=execution, components=components, reference_date=request.reference_date,
+            **reply_context,
+            scope=MonthlyScope(operation="financial_report", measure="net_spending", dimension=dimension,
+                               ordering=result.spec.ordering, start_date=start, end_date=end, tags=names),
+            presentation=Presentation(type=rendered.display, dataset="report", x_key="label",
+                                      y_key="value", unit=result.unit) if rendered.display else None)
+        verify(response, span, "explicit" if requested_dates else "default", request.account_ids)
+        if response.confidence.level == "insufficient":
+            response.status = "no_data"
         return response
 
     async def _answer(self, user_id, request, previous_view, language=None):
@@ -615,6 +681,7 @@ class ConversationService:
                     raise LookupError("Account not found")
                 if any(account.currency_code != "INR" for account in accounts):
                     raise InvalidAccountSelection("Selected accounts must use INR")
+
 
         key, locale = suggested_question(request.text)
         # A stale or mismatched key must never override typed text.
@@ -666,6 +733,12 @@ class ConversationService:
             ], DateExtraction, lambda date_part: extract(merged_turn(date_part)),
                 stage="date_extraction", task="date_extraction", recover=unresolved_date)
         reply_context = {"language": response_language, "script_style": script_style}
+        previous_tags = request.previous_scope.tags if request.previous_scope else ()
+        tags = []
+        if not key and not turn.requires_date_clarification:
+            tags = match_tags(request.text, await self._user_tags(user_id), previous_tags)
+        if tags:
+            return await self._tag_report(user_id, request, tags, requested_dates, reply_context)
         previous_spec = (previous_view.report.spec.model_dump(mode="json") if previous_view.report
                          else {"dimension": "month"}) if previous_view else None
         messages = planner_messages(request, turn, reply_context, self.registry, previous_spec)
@@ -919,11 +992,24 @@ class ConversationService:
                     key="view", label="Changed display", detail="Reused previous figures without a new lookup"))
             return changed
         if plan.action == "respond":
-            reply = await self._reply_result(request, {**reply_context, "intent": plan.kind,
-                                                 "available_tools": self.registry.catalogue()})
-            response = ConversationResponse(id=uuid4(), status="unsupported" if plan.kind == "unsupported" else "answered", answer=reply.answer,
+            previous = request.previous_scope
+            try:
+                reply = await self._reply_result(request, {**reply_context, "intent": plan.kind,
+                    "previous_scope": previous.model_dump(mode="json") if previous else None,
+                    "available_tools": self.registry.catalogue()})
+                text, keys = reply.answer.strip("` \n"), reply.follow_up_keys
+            except ValueError:
+                if previous is None:
+                    raise
+                subject = previous.category.replace("_", " ") if previous.category else "all categories"
+                if previous.tags:
+                    subject = "the tags " + ", ".join(previous.tags)
+                period = (f", from {day(previous.start_date)} to {day(previous.end_date)}"
+                          if previous.start_date and previous.end_date else "")
+                text, keys = f"The previous result covered {subject}{period}.", []
+            response = ConversationResponse(id=uuid4(), status="unsupported" if plan.kind == "unsupported" else "answered", answer=text,
                 reference_date=request.reference_date, **reply_context)
-            response.follow_ups = follow_ups(response, reply.follow_up_keys)
+            response.follow_ups = follow_ups(response, keys)
             return response
         if plan.action == "clarify":
             return ConversationResponse(id=uuid4(), status="clarification",
@@ -960,32 +1046,43 @@ class ConversationService:
             fields = report_fields(result)
             rendered = await self._render(user_id, result, execution, plan.display, decision.params)
             components, display = rendered.components, rendered.display
-            status = "generated"
-            try:
-                # The narrator needs fact roles, never raw paise or amounts in prior turns.
-                prompt = report_prompt({
-                    **reply_context, "empty": not result.rows,
-                    "dimension": plan.dimension, "measure": plan.measure,
-                    "required_placeholders": ["{" + name + "}" for name in fields],
-                    "components": [item.model_dump() for item in components],
-                })
-                def check(reply):
-                    validate_narration_language(reply.answer, response_language, script_style)
-                    return reply, render_report(reply.answer, fields)
+            status, highlights = "generated", []
+            if response_language == "en-IN" and script_style == "native":
+                # Translated turns arrive here in English too.
+                answer, highlights = report_insights(
+                    result, measure=plan.measure, dimension=plan.dimension,
+                    category=args["category"], start=start, end=end)
+                if args["category"] is not None:
+                    subject = args["category"].replace("_", " ").capitalize()
+                    components = type(components)(
+                        item.model_copy(update={"label": f"{subject} by {plan.dimension.replace('_', ' ')}"})
+                        if item.label else item for item in components)
+            else:
+                try:
+                    # The narrator needs fact roles, never raw paise or amounts in prior turns.
+                    prompt = report_prompt({
+                        **reply_context, "empty": not result.rows,
+                        "dimension": plan.dimension, "measure": plan.measure,
+                        "required_placeholders": ["{" + name + "}" for name in fields],
+                        "components": [item.model_dump() for item in components],
+                    })
+                    def check(reply):
+                        validate_narration_language(reply.answer, response_language, script_style)
+                        return reply, render_report(reply.answer, fields)
 
-                reply, answer = await self._structured(
-                    [{"role": "system", "content": prompt}, {"role": "user", "content": REPORT_REQUEST}],
-                    InterpreterReply, check, stage="narration", task="narration",
-                attempts=narration_attempts(response_language))
-                components = translated_components(components, execution, reply.components)
-                suggested_keys = reply.follow_up_keys
-            except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
-                logger.warning("Grouped report narration unavailable (%s)", type(error).__name__)
-                template = report_fallback(response_language, script_style, plan.measure, plan.dimension, fields)
-                answer, status = template.format_map(fields), "fallback"
+                    reply, answer = await self._structured(
+                        [{"role": "system", "content": prompt}, {"role": "user", "content": REPORT_REQUEST}],
+                        InterpreterReply, check, stage="narration", task="narration",
+                    attempts=narration_attempts(response_language))
+                    components = translated_components(components, execution, reply.components)
+                    suggested_keys = reply.follow_up_keys
+                except (ValueError, ApiError, httpx.HTTPError, TimeoutError) as error:
+                    logger.warning("Grouped report narration unavailable (%s)", type(error).__name__)
+                    template = report_fallback(response_language, script_style, plan.measure, plan.dimension, fields)
+                    answer, status = template.format_map(fields), "fallback"
             if rendered.fallback in ("shares", "single"):
                 answer += " " + view_message(rendered.fallback, response_language, script_style)
-            return financial_answer(id=uuid4(), status="answered", answer=answer, report=result, execution=execution, components=components,
+            return financial_answer(id=uuid4(), status="answered", answer=answer, highlights=highlights, report=result, execution=execution, components=components,
                 reference_date=request.reference_date, **reply_context, narration_status=status,
                 scope=MonthlyScope(operation="financial_report", category=args["category"],
                     measure=args["measure"], dimension=args["dimension"], ordering=args["ordering"],

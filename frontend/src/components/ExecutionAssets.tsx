@@ -11,10 +11,11 @@ interface Props {
   execution: ExecutionResult;
   components: FinancialComponent[];
   language: string;
+  tags?: string[];
   showAssumptions?: boolean;
 }
 
-export function ExecutionAssets({ responseId, execution, components, language, showAssumptions = true }: Props) {
+export function ExecutionAssets({ responseId, execution, components, language, tags, showAssumptions = true }: Props) {
   const money = (value: number) => new Intl.NumberFormat(language, { style: 'currency', currency: 'INR', minimumFractionDigits: value % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(value / 100);
   const number = (value: number) => new Intl.NumberFormat(language, {maximumFractionDigits: 2}).format(value);
   const date = (value: string) => new Intl.DateTimeFormat(language, {day:'numeric',month:'short',year:'numeric', timeZone:'UTC'}).format(new Date(value));
@@ -102,9 +103,9 @@ export function ExecutionAssets({ responseId, execution, components, language, s
       if (!dataset || !Object.hasOwn(registry, component.type)) return null;
       if (component.type !== 'cash_flow' && component.type !== 'scenario_comparison' &&
           component.type !== 'commitments_timeline') {
-        const View = registry[component.type];
+        const View = BreakdownCard;
         return <View key={index} id={responseId + '-' + index} component={component} dataset={dataset}
-          context={execution.context} language={language} format={value => formatValue(dataset, value)} />;
+          context={execution.context} language={language} tags={tags} format={value => formatValue(dataset, value)} />;
       }
       return <Card key={index} sx={{bgcolor:colors.pureWhite,border:'1px solid',borderColor:colors.lavenderBorder}}>
         <CardContent><Typography variant="h4" mb={1}>{component.label??dataset.label}</Typography>

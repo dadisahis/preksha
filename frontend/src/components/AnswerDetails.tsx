@@ -74,6 +74,7 @@ export function AnswerHeading({ response, action }: { response?: ConversationRes
 export function FollowUpPills({ items, disabled, onSend }: {
   items: FollowUp[]; disabled: boolean; onSend: (item: FollowUp) => void;
 }) {
+  if (!items.length) return null;
   return <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.75} mt={1} aria-label="Follow-up questions">
     {items.map(item => <Button key={item.key} disabled={disabled} variant="outlined" size="small"
       onClick={() => onSend(item)} endIcon={<NorthEastRounded />}

@@ -12,10 +12,11 @@ import { BrandMark } from '@/components/PrekshaMark';
 import { VoiceInput } from '@/components/VoiceInput';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, Chip, InputBase, IconButton, Tooltip,
+  Alert, Box, Button, Chip, IconButton, Tooltip,
   Stack, Typography,
 } from '@mui/material';
 import { AnswerHeading, FollowUpPills } from '@/components/AnswerDetails';
+import { AskTagComposer } from '@/components/AskTagComposer';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import WidgetsOutlinedIcon from '@mui/icons-material/WidgetsOutlined';
@@ -24,21 +25,15 @@ import { sendConversationTurn } from '@/api/conversation';
 import { FinancialDataStatus } from '@/components/FinancialDataPanels';
 import { SpendingResultPanel } from '@/components/SpendingResultPanel';
 import { ChatResponseLoader } from '@/components/LoadingStates';
+import { AnswerHighlights } from '@/components/AnswerHighlights';
+import { FinancialText } from '@/components/FinancialText';
+import { spokenAnswer } from '@/utils/answerPresentation';
+import { previousScope } from '@/utils/conversationScope';
 import { useFinancialData } from '@/context/FinancialData';
 import { LANGUAGE_OPTIONS } from '@/data/languages';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { addMessage, resetConversation, setDraft } from '@/store/conversationSlice';
 import { prekshaColors } from '@/theme';
-
-function FinancialText({ text }: { text: string }) {
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
-    minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  return text.split(/((?:\u20b9|INR)\s*-?\d(?:[\d,]*\d)?(?:\.\d{1,2})?|\d+(?:\.\d+)?%)/g).map((part, i) => {
-    if (i % 2 === 0) return part;
-    const value = Number(part.replace(/\u20b9|INR|,|\s/g, ''));
-    return <strong key={i}>{Number.isFinite(value) ? money.format(value) : part}</strong>;
-  });
-}
 
 export function AskPrekshaPage() {
   const navigate = useNavigate();
@@ -129,11 +124,7 @@ export function AskPrekshaPage() {
     const selectedLanguage = LANGUAGE_OPTIONS.find((option) => option.code === language)!;
     const fallbackLanguage = LANGUAGE_OPTIONS.find((option) =>
       option.locale === data.user.preferred_languages[0] && option.scriptStyle === 'native') ?? selectedLanguage;
-    const previous = [...context].reverse().find(message => message.response)?.response;
-    const requestedLanguage = languageMode === 'selected' ? selectedLanguage : {
-      locale: previous?.language ?? fallbackLanguage.locale,
-      scriptStyle: previous?.script_style ?? fallbackLanguage.scriptStyle,
-    };
+    const requestedLanguage = languageMode === 'selected' ? selectedLanguage : fallbackLanguage;
     const userId = data.user.id;
     const messageId = crypto.randomUUID();
     requestThread.current = activeThreadId ?? messageId;
@@ -143,7 +134,7 @@ export function AskPrekshaPage() {
       const response = await sendConversationTurn(userId, {
         text, reference_date: data.overview.as_of, follow_up_key: followUp?.key,
         previous_result_id: [...context].reverse().find(m => m.response?.execution)?.response?.id,
-        previous_scope: [...context].reverse().find(m => m.response?.scope)?.response?.scope,
+        previous_scope: previousScope(context),
         language: requestedLanguage.locale, language_mode: languageMode,
         script_style: requestedLanguage.scriptStyle,
         history: context.slice(-10).map((message) => ({
@@ -172,9 +163,14 @@ export function AskPrekshaPage() {
     if (!routeState?.autoSubmit || !draft.trim() || !data || pending || voiceBusy) return;
     const key = `${location.key}:${draft}`;
     if (autoSubmitKey.current === key) return;
-    autoSubmitKey.current = key;
-    navigate(location.pathname, { replace: true, state: null });
-    void handleSend();
+    // Let StrictMode's mount cleanup replay finish before starting an abortable request.
+    const timer = window.setTimeout(() => {
+      if (autoSubmitKey.current === key) return;
+      autoSubmitKey.current = key;
+      navigate(location.pathname, { replace: true, state: null });
+      void handleSend();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [location.key, location.pathname, location.state, draft, data, pending, voiceBusy, personaId]);
 
   if (loading || dataError || !data) return <FinancialDataStatus />;
@@ -182,8 +178,9 @@ export function AskPrekshaPage() {
     {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
           <Box component="form" onSubmit={(event) => { event.preventDefault(); void handleSend(); }}
             sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, pl: 2, borderRadius: 999, bgcolor: 'background.paper', border: '1px solid', borderColor: prekshaColors.lavenderBorder }}>
-            <InputBase fullWidth value={draft} onChange={(event) => dispatch(setDraft(event.target.value))}
-              placeholder="Ask about your spending…" inputProps={{ 'aria-label': 'Question', maxLength: 2000 }} disabled={pending || voiceBusy} />
+            <AskTagComposer user={data.user.id} value={draft} onChange={value => dispatch(setDraft(value))}
+              openAbove={!isWelcome}
+              disabled={pending || voiceBusy} />
           <VoiceInput key={personaId + '-' + voiceGeneration} disabled={pending}
             language={languageMode === 'auto' ? 'unknown' : LANGUAGE_OPTIONS.find(option => option.code === language)!.locale}
             scriptStyle={languageMode === 'selected' ? LANGUAGE_OPTIONS.find(option => option.code === language)!.scriptStyle : 'native'}
@@ -256,7 +253,7 @@ export function AskPrekshaPage() {
           border: message.sender === 'preksha' && !message.response?.look_back ? '1px solid' : 'none', borderColor: 'divider',
         }}>
           {message.response?.look_back ? <LookBackAnswer response={message.response} accounts={data.accounts}
-            speechAction={<SpokenReply user={data.user.id} text={message.text} language={message.response.language} />}
+            speechAction={<SpokenReply user={data.user.id} text={spokenAnswer(message.text, message.response)} language={message.response.language} />}
             disabled={pending || voiceBusy}
             onQuestion={question => void handleSend({ question, index })}
             onOpen={() => {
@@ -265,7 +262,7 @@ export function AskPrekshaPage() {
               dispatch(openedScenario({ artifact, persona: personaId, threadId: activeThreadId, response: message.response }));
               navigate('/explore?scenario=' + encodeURIComponent(artifact.id));
             }} /> : <>          {message.sender === 'preksha' && <AnswerHeading response={message.response}
-              action={message.response && <SpokenReply user={data.user.id} text={message.text} language={message.response.language} />} />}
+              action={message.response && <SpokenReply user={data.user.id} text={spokenAnswer(message.text, message.response)} language={message.response.language} />} />}
           <Typography variant="body2" sx={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
             '& strong': { fontWeight: 600 } }}>
             {message.response?.execution ? <FinancialText text={message.text} /> : message.text}
@@ -285,7 +282,9 @@ export function AskPrekshaPage() {
                 dispatch(openedScenario({ artifact, persona: personaId, threadId: activeThreadId }));
                 navigate('/explore?scenario=' + encodeURIComponent(artifact.id));
               }}>Open Simulation</Button>}
-          </>}</>}
+          </>}
+          <AnswerHighlights response={message.response} />
+          </>}
 
         </Box>
         {!!message.response?.follow_ups?.length && <FollowUpPills

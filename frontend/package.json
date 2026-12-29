@@ -8,7 +8,9 @@
     "build": "rsbuild build",
     "preview": "rsbuild preview",
     "typecheck": "tsc --noEmit",
-    "test:explore": "node --test scripts/test-explore-state.mjs"
+    "test:explore": "node --test scripts/test-explore-state.mjs",
+    "test:highlights": "node --test scripts/test-answer-highlights.mjs",
+    "test:chat-tags": "node --test scripts/test-chat-tags.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

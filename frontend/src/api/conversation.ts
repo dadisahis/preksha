@@ -18,6 +18,7 @@ export interface SpendingResult {
 }
 export interface MonthlyScope {
   operation: 'list_months' | 'monthly_totals' | 'highest_month' | 'financial_report';
+  tags?: string[];
   category: string | null;
   measure?: string | null;
   dimension?: string | null;
@@ -94,6 +95,7 @@ export interface ConversationResponse {
   id: string;
   status: 'answered' | 'clarification' | 'unsupported' | 'no_data';
   answer: string;
+  highlights?: string[];
   reference_date: string;
   language: string;
   script_style?: 'native' | 'romanized';

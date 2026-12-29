@@ -20,6 +20,11 @@ class FinancialRepository:
         return (await self.session.scalars(
             select(User).order_by(User.display_name, User.id).limit(limit).offset(offset))).all()
 
+    async def user_tags(self, user_id):
+        from app.models import Tag
+
+        return (await self.session.scalars(select(Tag).where(Tag.user_id == user_id))).all()
+
     async def user(self, user_id: UUID):
         return await self.session.get(User, user_id)
 

@@ -1,5 +1,64 @@
 # Preksha handover
 
+## Launch video first cut — 29 December 2026
+
+The supplied 100-second launch script has a reviewable 1920×1080 MP4 first cut
+at `launch-video/preksha-launch-first-cut.mp4`. `launch-video/render.py` creates
+ten editable scene stills from current Preksha screenshots, with slow push-ins,
+soft fades, lateral wipes, ivory/lavender backgrounds and editorial type inspired
+by the user's reference frames. The local export was checked at exactly 100
+seconds and 24 fps. It is silent: this workspace could generate Sound music and
+narration, but could not materialize their WAVs into the project for mixing.
+The current screenshots also predate the Highlights and tag-answer layouts;
+the Look Ahead scene uses setup steps because no result recording was supplied.
+Next: capture the nine live product actions in the script, add dry narration and
+music WAVs to `launch-video/assets`, rerender, and review the result together.
+
+## Tag scope in AI chat — 29 December 2026
+
+The frontend conversation scope type includes optional tag names. Ask Preksha
+and the Explore conversation panels send the latest assistant response's scope
+unchanged as `previous_scope`, so a newer answer without scope does not revive
+an older tag filter. Full responses already live in message and thread state;
+restored history keeps the tags. Grouped result cards show read-only transaction
+tag pills under the chart title when scope tags exist. Empty follow-ups produce
+no row. Focused chat tag tests passed (3). Frontend typecheck still reports
+existing missing MUI icon declarations; the adjacent grouped-card type error
+was resolved in this increment. Browser review of a tagged answer is open.
+
+## Capability README — 29 December 2026
+
+README.md now describes the implemented Ask Preksha report, analysis, connected
+question and scenario paths; AI-proposed Explore cards and guided Look Ahead;
+and literal tag-based historical spending reports. Examples distinguish a
+calculated answer from a guided future setup. The provider table reflects
+Sarvam language handling and GLM-5.3 date extraction. This was a documentation
+increment; no application code or tests changed. Tag search is present in the
+current uncommitted code, but live behavior and the full test suite remain
+unverified in this increment.
+
+## Conversation answer highlights — 29 December 2026
+
+Assistant answer cards now show the backend's optional highlights after the chart/table,
+or after the summary when there is no result panel. The full response remains in
+conversation and Explore workspace message state, so chart switches and restored
+threads keep the list. Listen reads summary then highlights; the heading follows
+each response's language and script style. The existing numeric text formatter is
+shared with highlights. Focused frontend tests passed (4), `git diff --check`
+passed. Frontend typecheck still reports pre-existing errors in `ExecutionAssets`
+and several MUI icon declarations. The build was blocked while copying a locked
+`dist/images/ananya.png` file. Browser review at a narrow width remains open.
+Next: review an answer with and without a chart in the app.
+
+## Home Explore suggestion loading — 29 December 2026
+
+The Home "Scenarios to explore" card now shows compact skeleton rows while its
+recommendation request is pending. `FinancialDataProvider` exposes a separate
+recommendation-loading state keyed by user, date and locale, so the skeleton
+does not replace the rest of the dashboard and the empty state still appears
+after a failed or empty response. The frontend build passed; browser visual
+review remains open.
+
 ## Optional custom tag descriptions — 29 December 2026
 
 The custom-tag dialog now collects a required name and an optional description.
@@ -12,11 +71,11 @@ uses the shared transaction fields and the product's
 warm, rounded dialog styling. Its helper copy explains that tag context can help
 Preksha answer tag-specific questions when tag-aware search is available.
 
-Adithya chose form and persistence only for this increment. Ask Preksha does not
-yet search by tag name or description. Focused tag tests passed (4), the
-frontend build passed, and `git diff --check` passed. Next: review the updated
-dialog, then agree on a separate tag-aware query contract before connecting
-descriptions to AI search.
+Adithya chose form and persistence only for that increment. A later uncommitted
+change now adds literal tag name and comma-separated description keyword matching
+for historical net-spending reports; see the capability README above. Focused
+form tests passed (4) in the earlier increment. Live tag question behavior has
+not yet been reviewed.
 
 ## Connected question planning — 29 December 2026
 
@@ -659,4 +718,25 @@ Verification: 11 backend Look Ahead and analysis tests passed and the frontend p
 
 Home now routes text questions into Ask Preksha with an `autoSubmit` navigation state. Ask Preksha waits until financial context and the Redux draft are available, then sends the question once and removes the route state. This applies to the Home input and persona question cards. The voice button and ordinary Ask Preksha navigation remain draft-only.
 
+The auto-submit effect now defers the request until after React StrictMode's
+development-only effect cleanup replay. This prevents the first mount cleanup
+from aborting the request after its one-shot guard has already been consumed.
+Frontend build passed; a running-browser submission check remains open.
+
 Verification: frontend production build passed and 5 existing Explore Redux state tests passed. No browser test was run for the Home-to-Ask route.
+
+## Ask Preksha saved-tag mentions - 29 December 2026
+
+Typing `@` in the Ask composer now loads the active user's saved transaction tags and offers a compact keyboard-accessible picker. Selecting a tag inserts its exact saved name into the question, such as `@junk-food`; Arrow keys, Enter and Escape work in the list. The request shape is unchanged. The backend gives exact `@` mentions priority over loose name and description keyword matches, then uses its existing user-scoped tag query. Historical tag follow-ups still carry scope tags through the existing chat state.
+
+Verification: 5 focused frontend tests and 4 focused backend tests passed. Local browser review showed Meera's `junk-food` and `south-indian` options and confirmed selecting `junk-food` inserted it in the composer without sending a provider request. Frontend typecheck reported only the existing missing MUI icon declaration errors. A production build was blocked by an EPERM unlink on the existing `frontend/dist/images/ananya.png`; the running development page rebuilt and rendered the picker. A live Ask answer using a selected tag remains unverified because it would make a provider call.
+
+README updated with the `@` picker workflow, exact-match priority, example questions and the requirement to apply tags to transactions. Documentation-only review used `git diff --check`; no additional tests were run for this README update.
+
+## Automatic chat language and Sarvam Translate documentation - 29 December 2026
+
+Removed the sidebar language selector in expanded and collapsed layouts. Profile still displays stored language preferences but no longer turns them into a response-language override. The application store starts in Auto and no UI action switches to selected mode. Ask Preksha no longer uses the previous answer language as its Auto fallback; the backend's Sarvam language extraction determines each current question's target language. The README now names Sarvam Translate (Mayura v1) and describes the English planning route, translated output and figure checks.
+
+When Mayura cannot translate an answer, the backend tries its existing native-language response route and rejects a mismatched-language result instead of returning the English financial answer. Exact saved `@` tag names are appended to the translated planning text after checking against the active user's tags, so a translated question retains the selected tag. No financial query contract changed.
+
+Verification: local desktop browser capture showed the sidebar without the selector. Eleven focused mocked translation/tag tests passed. Frontend typecheck still reports the previously known missing MUI icon declaration errors, with no new errors in these files. A live multilingual provider check and narrow-screen sidebar review remain open; no paid provider call was made.

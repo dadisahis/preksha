@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { setChartView } from '@/store/conversationSlice';
 import { prekshaColors as colors } from '@/theme';
 import { ShareChart } from './ShareChart';
+import { TransactionTagPill } from '../TransactionControls';
 
 const choices = [
   ['bar', 'Bar chart', BarChartRounded],
@@ -28,10 +29,11 @@ interface Props {
   dataset: FinancialDataset;
   context: ExecutionResult['context'];
   language: string;
+  tags?: string[];
   format: (value: number) => string;
 }
 
-export function BreakdownCard({ id, component, dataset, context, language, format }: Props) {
+export function BreakdownCard({ id, component, dataset, context, language, tags, format }: Props) {
   const dispatch = useAppDispatch();
   const selected = useAppSelector(state => state.conversation.views?.[id]);
   const view = selected ?? (component.type as BreakdownView);
@@ -58,6 +60,9 @@ export function BreakdownCard({ id, component, dataset, context, language, forma
     <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} mb={1.5}>
       <Box sx={{ flex: '1 1 180px' }}>
         <Typography sx={{ fontWeight: 600, fontSize: '1rem', lineHeight: 1.4 }}>{title}</Typography>
+        {!!tags?.length && <Stack direction="row" useFlexGap flexWrap="wrap" gap={.4} mt={.5} aria-label="Tags counted">
+          {tags.map(tag => <TransactionTagPill key={tag} name={tag} />)}
+        </Stack>}
         {period && <Typography variant="caption" color="text.secondary">{period}</Typography>}
       </Box>
       <Stack direction="row" role="group" aria-label="Chart type" sx={{

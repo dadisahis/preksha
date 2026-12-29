@@ -16,3 +16,5 @@ backend/evals/*.local.json
 preksha_dataset*
 docs/
 *.zip
+launch-video/*
+Preksha launch video script and capture list.md

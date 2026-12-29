@@ -92,8 +92,8 @@ def test_presentation_shortcut_requires_an_unambiguous_complete_command(text):
 @pytest.mark.asyncio
 async def test_new_period_with_chart_still_queries_the_ledger():
     plan = {"action": "financial_report", "date_mention": None, "dimension": "category"}
-    app, _, _ = service([plan, TimeoutError(),
-        {**plan, "period": "last_month", "date_mention":"last month", "display": "pie"}, TimeoutError()])
+    app, _, _ = service([plan,
+        {**plan, "period": "last_month", "date_mention":"last month", "display": "pie"}])
     fetch = stub_report(app, report([100, 50]))
     first = await app.answer(UUID(int=1), ConversationRequest(text="Show my spending by category"))
     changed = await app.answer(UUID(int=1), ConversationRequest(text="Show last month's spending as a pie chart",
