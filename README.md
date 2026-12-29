@@ -2,306 +2,147 @@
 
 **Financial foresight, in your language.**
 
-Preksha is a multilingual conversational financial decision simulator for Indian
-consumers. It helps people understand where their money went and explore what
-could happen under different income or spending decisions.
+Preksha is a conversational financial decision simulator for people in India.
+It helps you understand your recorded money history, test possible decisions,
+and compare what could happen next. Ask in text or voice, or explore scenarios
+suggested from your financial activity.
 
-The app combines recorded financial history, transparent what-if scenarios,
-conversational explanations and regional-language voice and text support.
+Preksha is a decision-support tool, not a bank or an autonomous money manager.
+It does not change your recorded transactions or make financial decisions for
+you.
 
-![Preksha cover](readme-assets/preksha-cover.png)
+![Preksha Home with balances, AI-suggested scenarios, and question ideas](readme-assets/home-overview.png)
 
-## Why Preksha
+## What problem does Preksha solve?
 
-Bank statements and transaction lists explain the past, but they do not make the
-next decision easy. People need to answer questions such as:
+Transaction lists can show what already happened, but they do not always help
+answer the next question:
 
-- Could I handle a ten-day salary or client-payment delay?
-- How much did I spend on food delivery or fuel?
-- Would reducing discretionary spending improve my cash position?
-- Which past purchase or household cost created a funding gap?
-- Can I afford a purchase without missing an EMI or school fee?
+- Could I manage if my salary or a client payment arrived late?
+- How has my spending changed over the last few months?
+- What if I reduced food delivery or another flexible expense?
+- Can I fit a planned purchase around upcoming bills and EMIs?
+- Which options might help me avoid a cash shortfall?
 
-Preksha answers with recorded account data and deterministic calculations.
-Hypothetical scenarios remain separate from observed transactions, and original
-ledger entries are never changed.
+Preksha uses recorded transactions and explicit scenario assumptions to answer
+these questions. It separates hypothetical events from the original ledger and
+shows the assumptions and limitations behind its results.
 
-## Core capabilities
+## Ask Preksha
 
-### Ask Preksha
+Ask by text or voice. Preksha finds the relevant financial history and
+calculations, then explains the results. Simple questions use a direct report.
+Answers can include a summary, chart or table, calculated highlights, and
+suggested follow-ups. “What Preksha checked” shows the evidence, filters, and
+limitations behind an answer.
 
-Ask by text or voice. The planner breaks a question into the financial reads and
-calculations it needs, then combines their verified results into one answer.
-Simple questions use a direct report. Answers can contain a summary, a chart or
-table with a view switcher, up to three calculated highlights, and suggested
-follow-ups. “What Preksha checked” shows the evidence used and its limits.
+Ask Preksha can help with:
 
-The supported question families are:
+- Spending, income, refunds, and transaction totals or breakdowns
+- Trends and comparisons across days, months, categories, merchants, and accounts
+- Savings rate, fixed versus variable spending, and cash runway
+- Historical what-ifs, such as reducing an eligible expense category
+- Questions about saved transaction tags
+- Upcoming commitments and future decisions, with missing assumptions confirmed
+  in the guided Look Ahead form
 
-| Question | What Ask Preksha uses |
-| --- | --- |
-| Totals and breakdowns | Recorded income, purchases, refunds, net spending, savings (income minus net spending), and transaction counts, grouped by date, category, merchant, account, institution or payment channel |
-| Trends and comparisons | Daily, weekly, monthly, quarterly or yearly reports; period comparisons and rankings over available history |
-| Financial analysis | Savings rate, fixed versus variable spending, and comparisons between periods |
-| Connected questions | An ordered set of scoped reports and calculations, such as current spendable cash, complete-month spending and estimated runway |
-| Custom-tag history | Net spending on transactions assigned a saved tag, with optional month, merchant, category or payment-channel breakdowns |
-| Historical what-ifs | A validated Look Back percentage reduction for a supported expense category and period, with baseline versus hypothetical results |
-| Upcoming obligations and future decisions | Recorded upcoming commitments, or a handoff to the guided Look Ahead form to confirm missing dates, amounts and expected flows |
-| General questions | Greetings, product capabilities and general financial concepts without a ledger query |
-
-Examples of totals and breakdowns:
+For example:
 
 ```text
 How much did I spend on food delivery last month?
-Show my spending by category as a pie chart.
-What were my total purchases and refunds last quarter?
-How much did I spend on fuel this year?
-Show income by account for March.
-How many purchases did I make by payment method?
+Compare my spending this month with last month.
+What did I spend on @junk-food?
+What if my client payment arrived ten days late?
 ```
 
-Examples of trend and period questions:
+Reports can use KPI cards, charts, or tables; switching views does not change
+the calculated data. For voice input, review the transcription before sending.
 
-```text
-Show monthly spending for the last six months.
-Which month had the highest spending?
-Show the trend in groceries for the last year.
-Compare this month with the previous month.
-```
-
-Examples of comparison questions:
-
-```text
-Did I spend more on groceries or dining out last month?
-Which category took the largest share of my spending?
-How did my income compare with spending in April?
-Compare fuel spending with food delivery spending.
-Which account had the highest spending?
-```
-
-Examples of analysis and connected questions:
-
-```text
-What was my savings rate last quarter?
-How much of my spending was fixed versus variable?
-What changed in my spending compared with last month?
-What were my spending, current cash balance and estimated runway?
-```
-
-Examples of cash-flow and balance questions:
-
-```text
-What is my current spendable bank and cash balance?
-What is my average monthly spending over the last six complete months?
-At that rate, how long might my current cash last?
-Could I plan a six-month career break? What else would you need to know?
-Which recorded obligations are coming up?
-```
-
-Examples of what-if and decision questions:
-
-```text
-What if I spent 20 percent less on food delivery?
-What if I had spent 20 percent less on subscriptions last quarter?
-What if I had reduced travel spending by 15 percent last quarter?
-What if a client payment arrived ten days late? (opens guided Look Ahead)
-Could I afford a trip next month? (confirms cost and dates in Look Ahead)
-```
-
-Reports can appear as KPI cards, pie or donut charts, bar or line charts, and
-tables. Chart and table views use the same calculated data. Historical scenario
-answers can show recorded versus hypothetical cash and funding gaps. Available
-history, selected accounts and confirmed assumptions determine what an answer
-can support; Preksha asks for missing essentials instead of inventing them.
+![Ask Preksha conversation from question to answer](readme-assets/ask-preksha-screen-video.gif)
 
 | Account breakdown | Monthly trend |
 | --- | --- |
-| ![Ask Preksha account spending](readme-assets/ask-account-breakdown.png) | ![Ask Preksha monthly trend](readme-assets/ask-monthly-trend.png) |
-| The answer compares net spending by account and exposes chart and table views. | The answer plots net spending across months and keeps follow-up questions nearby. |
+| ![Ask Preksha account spending](readme-assets/ask-account-breakdown.png) | ![Ask Preksha monthly spending trend](readme-assets/ask-preksha-trend-answer.png) |
+| Compare spending across accounts and inspect chart or table views. | Follow category spending over time with highlights and follow-up prompts. |
 
-| Verified trend analysis | Conversational follow-up |
+![Switch between chart and table views for a calculated answer](readme-assets/answer-kpi-chart-change.gif)
+
+| Evidence and assumptions | Conversational follow-up |
 | --- | --- |
-| ![Ask Preksha trend with evidence](readme-assets/ask-trend-and-checks.png) | ![Ask Preksha follow-up conversation](readme-assets/ask-conversational-followup.png) |
-| Food-delivery analysis shows the report period, matching history, filters and assumptions. | Follow-up questions refine category, period or what-if assumptions without starting over. |
+| ![Evidence, filters, and assumptions used for an answer](readme-assets/evidence-and-assumptions.png) | ![Ask Preksha follow-up conversation](readme-assets/ask-conversational-followup.png) |
+| See the report period, filters, matching history, and limitations. | Refine the question without starting a new conversation. |
 
-Ask Preksha can refine an answer in a follow-up conversation without changing
-the user's original ledger.
+Connected questions can combine current spendable cash with completed months of
+spending to estimate a cash runway. The estimate depends on available balances,
+history, and confirmed assumptions; it is not a forecast or guarantee. For
+future cash flow, Look Ahead covers 1–60 days and asks you to confirm expected
+income, obligations, and other events.
 
-For a connected runway question, the planner reads current bank/cash balance
-and completed months of net spending, then application code estimates the
-average monthly rate and how many months that balance could cover. It keeps
-period savings separate from spendable cash. A future break remains conditional
-on the balance, income and costs at its start. The guided Look Ahead simulator
-currently covers 1–60 days, so it does not produce a six-month cash-flow
-forecast. Sarvam identifies response language and script; GLM-5.3 handles
-historical date-scope extraction by default.
+![Ask Preksha estimating cash runway from spending and upcoming commitments](readme-assets/cash-runway-answer.png)
 
-### Ask Preksha with custom tags
+## Explore scenarios
 
-Create a tag and apply it to transactions on the Transactions page, then type
-`@` in the Ask Preksha question box to load the active user's saved tags.
-Type more of a name to filter the list, then click a tag or use the arrow keys
-and Enter to insert its exact name. Escape closes the list. The picker uses the
-existing question text; it adds no request field.
+Explore brings historical and future experiments together. AI suggestions are
+proposals to investigate, not guaranteed outcomes. You review the assumptions
+before a calculation runs.
 
-Users can also ask historical questions using an exact tag name without the
-picker, or use a keyword from a tag's optional comma-separated description.
-For example, a `South Indian` tag described as `idli, dosa` can match “What did
-I spend on dosa?” if matching transactions carry that tag.
+![AI-suggested scenarios based on recorded spending](readme-assets/explore-recommendations.png)
 
-```text
-How much did I spend on @junk-food this year?
-Show @south-indian spending by merchant last month.
-What did I spend on dosa? (when “dosa” is a description keyword)
-Compare @junk-food and @south-indian spending.
-What about last month? (keeps the previous tag filter)
-```
+### Look Back
 
-Tag questions currently report **net spending** on matching tagged entries,
-default to this year when no period is supplied, and can break results down by
-month, merchant, category or payment channel. Multiple matched tags include
-entries carrying any of those tags; each entry is counted once. Tag names and
-description keywords are matched literally, so descriptions do not make the
-assistant infer unrelated concepts. Hypothetical and future questions go through
-the regular scenario planner rather than this historical tag-report path.
-An explicit `@` mention takes priority over incidental name or description
-matches. A tag must be applied to transactions before it has tagged spending to
-report. The picker and local tag routing have been checked; a live provider
-answer using a selected tag remains to be verified.
+Replay a supported change against recorded history, using the same account,
+period, and opening balance for the baseline and hypothetical comparison.
+Suggestions can highlight flexible spending such as food delivery, dining out,
+or shopping. You can adjust the category, period, and reduction percentage.
+Recorded obligations are protected, and postponing an expense is not presented
+as a realized saving.
 
-### Explore, Look Back and Look Ahead
+![Configure and review a Look Back spending scenario](readme-assets/explore-look-back-test-scenario.gif)
 
-Explore offers two paths over the same financial data: **Look Back** replays a
-historical change, while **Look Ahead** compares dated future cash flows. Home
-and Explore can show AI-proposed scenario cards based on the current user's
-eligible history and upcoming commitments. Suggestions are scoped to that user,
-date and language, cached briefly, and limited to up to three per path in
-Explore. Home previews historical suggestions. Cards may fall back to supported
-evidence-based templates if model generation
-fails. A suggestion is an invitation to set up or run a scenario, not a tested
-outcome or a claim that an expense is unnecessary.
+### Look Ahead
 
-Look Back accepts any supported expense category, including subscriptions and
-travel, with an optional exact merchant filter. The comparison preserves recorded
-entries and protects linked obligations that disallow reduction. AI suggestions
-draw from a smaller set of flexible spending categories with eligible recorded
-transactions. Their percentages remain editable.
+Compare dated expected cash flows over a guided 1–60 day horizon. The shared
+daily cash-flow engine calculates balances and funding gaps for the baseline and
+the scenario. Suggested experiments may include:
 
-Users can:
+- Delaying expected income
+- Postponing a planned purchase
+- Pausing a subscription
+- Reducing flexible spending
+- Exploring a cash buffer
 
-- Choose an expense category
-- Set a spending reduction percentage
-- Select a date period and account
-- Compare recorded spending with hypothetical spending
-- Replay a scenario through a daily account balance
-- Inspect funding gaps, monthly reductions and changed transactions
-- Edit assumptions and run the comparison again
+The form asks you to review or enter the relevant dates, amounts, account,
+starting balance, and future income and obligations. The user confirms the
+inputs before running the scenario; the AI does not supply financial results.
 
-Example scenarios:
+![Set up a Look Ahead cash-flow scenario](readme-assets/explore-look-ahead-scenario.gif)
 
-- Cut food delivery spending by 30 percent
-- Reduce dining-out spending over three months
-- Compare a smaller subscription bill for one merchant
-- Check whether a 15 percent reduction avoids a historical cash gap
+## Transaction Management
 
-The calculation engine computes the same result for Explore, direct questions and
-scenario follow-ups. Sarvam can interpret or explain the scenario, but it does not
-invent financial results.
+The Transactions workspace helps you find and organize recorded entries across
+accounts. You can search and filter transactions, update categories, and apply
+custom tags without changing a transaction's recorded date, amount, or account.
 
-| Explore scenario workspace | Home dashboard |
-| --- | --- |
-| ![Look Back dining-out scenario](readme-assets/look-back-dining-out.png) | ![Preksha Home dashboard](readme-assets/home-dashboard.png) |
-| Editable category, reduction, period and replay account with recorded-versus-hypothetical results. | Recorded balances and cash flow, plus scenario and question cards for continuing the conversation. |
+Create a tag with a name and an optional description. Description keywords can
+help match tag-specific questions in Ask Preksha. For example, a tag described
+with “idli, dosa” can help answer “What did I spend on dosa?” when matching
+transactions have that tag.
 
-Look Ahead is available from Explore as a guided 1–60 day comparison. Select one
-INR bank or cash account, confirm its available balance, review remaining dated
-income and obligations, and add any missing expected flows. Then add a trip cost
-or another hypothetical event, or change the date or amount of an expected flow
-(for example, delayed income or a paused subscription). The same daily cash-flow
-engine returns baseline and decision balances, lowest balances and funding gaps.
-If today's recorded balance is missing or stale, the user must supply the opening
-amount. Unlisted future flows are excluded; a subscription's actual usage cannot
-be inferred from bank transactions. Look Ahead currently uses an explicit form.
-After selecting the Look Ahead filter, a free-text question is carried into that
-form for the user to fill in missing amounts and dates.
+![Ask Preksha answering a question about tagged spending](readme-assets/tag-aware-answer.png)
 
-AI-proposed Look Ahead cards use the selected account's recorded balance,
-remaining planned flows and eligible history to suggest supported kinds such as
-income delay, purchase postponement, subscription pause, spending reduction or
-a cash buffer. A card opens the guided setup; the user reviews its dates,
-amounts, income and commitments before calculation. The AI proposes a type of
-experiment, while the daily cash-flow engine computes the comparison.
+![Transaction Management with account balances, filters, and tags](readme-assets/transaction-management-latest.png)
 
-### Transaction Management
+![Create a custom tag with an optional description](readme-assets/optional-tag-description.png)
 
-The Transactions workspace lets users search, filter and organize their ledger.
+You can also upload a bank statement PDF for extraction and review. Extracted
+rows can be checked and edited, possible duplicates are surfaced, and selected
+rows are added only after you choose an existing account and approve them.
 
-Users can:
+![Upload and review statement transactions before approval](readme-assets/upload-statement-ai-gen-category.gif)
 
-- Search merchant names, descriptions, categories and references
-- Filter by account, transaction kind, category, tag or date
-- Browse transactions in paginated results
-- Create custom tags with an optional description for comma-separated search keywords
-- Add or change category and tags on existing transactions
-- Use those saved tags in Ask Preksha through the `@` question picker
-- Preserve the recorded date, amount and account
+## Supported languages
 
-Example:
-
-```text
-Find food delivery transactions for last month.
-Tag a group of purchases as work-related.
-Change a merchant's category to groceries.
-```
-
-![Transaction Management](readme-assets/transactions-management.png)
-
-### Statement Import and Review
-
-Users can upload a bank statement PDF and review extracted transactions before
-anything is added to the ledger.
-
-The flow is:
-
-1. Upload a PDF statement of up to 20 MB
-2. Extract transactions in a queued background job
-3. Review or edit dates, amounts, transaction kinds and categories
-4. Add custom tags
-5. Check possible duplicate transactions
-6. Choose the existing bank or card account
-7. Approve selected ready rows
-
-Review rows are paginated. The compact edit form includes income categories such
-as Salary and Client payment, and approval takes place beside the existing-account
-selector after review. A detected statement account may suggest an existing bank
-account; the user confirms the destination before approved rows enter the ledger.
-
-PDF bytes are deleted after the provider accepts the import job. Observed balance
-snapshots are not overwritten or automatically reconstructed.
-
-![Statement review](readme-assets/statement-review.png)
-
-## Sarvam products
-
-Preksha uses different Sarvam capabilities for different jobs:
-
-| Product | Use in Preksha |
-| --- | --- |
-| **Saaras v4** | Transcribes 25-second browser recordings into editable text |
-| **Sarvam 105B** | Identifies the current question's language and script, generates direct replies and narrates computed results |
-| **Sarvam Translate (Mayura v1)** | Translates non-English questions into English for the planning pipeline, then translates answers, highlights and follow-up labels back into the question's language; translated figures are checked against the originals |
-| **Sarvam Token Factory — GLM-5.3 Flash** | Interprets historical date scope, plans structured questions and proposes Explore scenarios |
-| **Sarvam Document AI** | Extracts transaction drafts from uploaded bank statement PDFs |
-| **Bulbul v3** | Generates optional spoken replies; the backend adapter is connected |
-
-Sarvam does not perform money calculations or create financial facts. Preksha
-validates model output before running scoped financial tools. Token Factory
-recommendations are proposals, and Document AI extraction always requires user
-review.
-
-## Languages
-
-Preksha supports:
+Ask Preksha supports:
 
 - English
 - Hindi
@@ -316,32 +157,82 @@ Preksha supports:
 - Tamil
 - Telugu
 
-**Auto** is the default response mode. Ask Preksha detects the language and script of each new question and replies in the same one. You can also ask for another supported language in the question, such as "Reply in Tamil". Sarvam Mayura translates the question into English for planning and calculation, then translates the reply back. If translating the answer fails, or its figures don't match the English original, Preksha shows the English answer. A highlight, chart title or follow-up label that fails to translate can stay in English by itself. If translating the question fails, Preksha processes it in its original language. The sidebar has no language selector. Saved language preferences remain visible on Profile but do not force the response language. The app shell and some chart labels remain partly in English. Saved @ tag names are preserved through translation so they still select the intended transactions.
+In Auto mode, Ask Preksha responds in the language and script of the question
+when translation is available. You can also request another supported language
+directly. Voice transcription and optional spoken replies are available through
+Sarvam services.
 
-| English | Hindi |
-| --- | --- |
-| ![English answer](readme-assets/en.png) | ![Hindi answer](readme-assets/hi.png) |
+![Ask Preksha answering in Hindi](readme-assets/hindi-answer.png)
 
-| Malayalam | Tamil |
-| --- | --- |
-| ![Malayalam answer](readme-assets/ml.png) | ![Tamil answer](readme-assets/ta.png) |
+![Ask Preksha responding in Malayalam](readme-assets/preksha-malayalam-response.gif)
 
-## Financial safeguards
+## Demo personas and synthetic data
 
-- Recorded transactions and hypothetical changes are kept separate
-- Calculations use integer paise or exact decimal arithmetic
-- Historical and scenario comparisons use the same account, period and opening
-  balance
-- End-of-day netting and inclusive dates are used for daily replay
-- Negative balances represent unmet funding requirements
-- Imports never modify existing transaction dates, amounts or accounts
-- Scenario results show assumptions and limitations rather than guaranteed outcomes
+The demo has four fictional users with different account structures and income
+patterns. Their profiles help demonstrate how Preksha handles salaried,
+gig-based, small-business, and home-business finances. All names, accounts,
+balances, transactions, and planned events are synthetic; no real bank
+statements or personal financial records are included.
 
-## Current demo personas
+### Ravi Kumar
 
-| Persona | Example decisions |
-| --- | --- |
-| Ravi Kumar, gig delivery worker | Fuel trends, late payments and spending reductions |
-| Meera Nair, salaried professional | Food delivery, dining, groceries and salary-delay scenarios |
-| Asha Patil, kirana store owner | Customer receipts, inventory costs and uneven cash flow |
-| Harpreet Kaur, home bakery owner | Customer receipts, household costs and school-fee planning |
+29, gig delivery worker in Delhi NCR. Profile language order: Hindi, then
+English.
+
+- **Accounts:** SBI Savings Account, Cash wallet, Two-wheeler loan.
+- **Data:** Variable platform payouts and delayed settlements; fuel, bike
+  maintenance, loan payments, family support, household costs, and medical
+  expenses. Includes low-cash periods and future repair or purchase scenarios.
+
+### Meera Nair
+
+28, salaried software professional in Bengaluru. Profile language order:
+Malayalam, English, then Kannada.
+
+- **Accounts:** HDFC Salary Account, SBI Emergency Savings, ICICI Credit Card,
+  Zerodha Investment Account, EPF Account, SBI Fixed Deposit.
+- **Data:** Salary and bonus income; rent, utilities, groceries, food delivery
+  and other discretionary spending; card purchases and repayments, investment
+  contributions, savings, refunds, and planned purchases.
+
+### Asha Patil
+
+43, kirana store owner in Pune. Profile language order: Marathi, Hindi, then
+English.
+
+- **Accounts:** Kirana Current Account, Personal Savings Account, Shop and
+  household cash, Shop working capital loan.
+- **Data:** Daily cash and UPI sales, customer credit (“khata”) collections,
+  wholesale inventory, working-capital borrowing, mixed household expenses,
+  school fees, seasonal changes, late collections, and shop repairs.
+
+### Harpreet Kaur
+
+35, home bakery owner in Ludhiana. Profile language order: Punjabi, Hindi, then
+English.
+
+- **Accounts:** Home Bakery Savings Account, Bakery and home cash, Household
+  Savings Account.
+- **Data:** Order advances and final customer payments, ingredients and
+  packaging costs, cancellations and returned advances, seasonal demand, late
+  or unpaid receipts, household costs, school fees, and equipment purchases.
+
+The fixture contains **16 accounts**, **6,562 ledger entries**, **224 balance
+snapshots**, and **2,339 planned cash flows** (1,512 historical expected flows
+and 827 future plans). It covers one year of recorded synthetic history and 90
+days of anticipated flows, in INR. Planned flows are assumptions, not observed
+transactions; account balances are dated snapshots, not live balances.
+
+## How it works
+
+- **AI helps interpret and explain.** It can identify the question, suggest
+  supported experiments, and present findings in the user's language.
+- **Deterministic application code calculates money results.** Scenario inputs
+  are validated, then the same cash-flow and comparison logic is used to
+  calculate balances, spending totals, and funding gaps.
+- **You stay in control.** The app shows assumptions and limitations, keeps
+  hypothetical results separate from recorded history, and never initiates
+  payments.
+
+Preksha is not investment, tax, or credit-product advice, and its scenarios are
+not promises of future outcomes.
