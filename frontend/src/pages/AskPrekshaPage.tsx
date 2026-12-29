@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { openedScenario } from '@/store/exploreSlice';
 import { LookBackAnswer } from '@/components/LookBackAnswer';
 import { WelcomeTitle } from '@/components/WelcomeTitle';
@@ -43,6 +43,7 @@ function FinancialText({ text }: { text: string }) {
 export function AskPrekshaPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const location = useLocation();
   const personaId = useAppSelector((state) => state.app.personaId);
   const language = useAppSelector((state) => state.app.language);
   const languageMode = useAppSelector((state) => state.app.languageMode ?? 'auto');
@@ -58,6 +59,7 @@ export function AskPrekshaPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
+  const autoSubmitKey = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const activeThreadId = useAppSelector(state => state.conversation.activeThreadIdByPersona[personaId]);
   const requestThread = useRef<string | null>(null);
@@ -156,6 +158,16 @@ export function AskPrekshaPage() {
       }
     }
   };
+
+  useEffect(() => {
+    const routeState = location.state as { autoSubmit?: boolean } | null;
+    if (!routeState?.autoSubmit || !draft.trim() || !data || pending || voiceBusy) return;
+    const key = `${location.key}:${draft}`;
+    if (autoSubmitKey.current === key) return;
+    autoSubmitKey.current = key;
+    navigate(location.pathname, { replace: true, state: null });
+    void handleSend();
+  }, [location.key, location.pathname, location.state, draft, data, pending, voiceBusy, personaId]);
 
   if (loading || dataError || !data) return <FinancialDataStatus />;
   const composer = <Box sx={{ width: '100%', flexShrink: 0, pt: 1, pb: 1.5 }}>

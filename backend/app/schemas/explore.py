@@ -12,6 +12,7 @@ from app.visualizations.registry import ComponentType
 class RecommendationContext(BaseModel):
     reference_date: date
     language: str = Field(default="en-IN", pattern=r"^(en|hi|bn|gu|kn|ml|mr|od|pa|ta|te)-IN$")
+    script_style: Literal["native", "romanized"] = "native"
 
 
 class LookAheadCandidate(BaseModel):

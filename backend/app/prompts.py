@@ -795,6 +795,8 @@ def look_ahead_recommendation_prompt(context):
 Select up to three distinct supported kinds from look_ahead_evidence. Choose only a kind marked available.
 Use horizon_days 30, 45 or 60. For spending_reduction or subscription_pause, choose an editable whole
 reduction_percentage between ten and fifty; otherwise set reduction_percentage to null.
+Write the rationale in the requested language and script from the context. English is en-IN,
+Hindi uses hi-IN, Hinglish uses hi-IN romanized, and all listed Indian locales use native script.
 This is a conditional planning experiment, not a forecast or guarantee. Use words only in the rationale,
 with no digits, amounts, percentages or invented events. Do not assume income can be increased,
 essential obligations can be removed or a purchase is avoidable. Do not recommend investing,

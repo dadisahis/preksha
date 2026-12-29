@@ -64,14 +64,15 @@ export function getLookAheadRecommendations(
   reference: string,
   language: string,
   signal: AbortSignal,
+  scriptStyle: 'native' | 'romanized' = 'native',
 ): Promise<LookAheadRecommendations> {
-  const key = JSON.stringify([user, reference, language]);
+  const key = JSON.stringify([user, reference, language, scriptStyle]);
   let promise = lookAheadRecommendationRequests.get(key);
   if (!promise) {
     promise = apiFetch('/api/users/' + user + '/explore/look-ahead-recommendations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reference_date: reference, language }),
+      body: JSON.stringify({ reference_date: reference, language, script_style: scriptStyle }),
     }).then(async response => {
       if (!response.ok) {
         const payload = await response.json().catch(() => null);

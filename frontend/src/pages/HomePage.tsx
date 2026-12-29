@@ -42,6 +42,8 @@ export function HomePage() {
     const query = (text ?? question).trim();
     if (query) {
       dispatch(setDraft(query));
+      navigate('/ask', { state: { autoSubmit: true } });
+      return;
     }
     navigate('/ask');
   };

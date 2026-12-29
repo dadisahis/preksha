@@ -8,6 +8,7 @@
 - [ ] Review the career-break conversation with Adithya in a running app; confirm date interpretation, numeric result and language.
 - [x] Replace the fixed Look Ahead starter cards with AI-proposed future ideas based on scoped planned flows and eligible history.
 - [ ] Run requested tests and any approved live model checks. No tests or paid calls were run in this increment.
+- [x] Auto-submit text questions handed from Home; keep ordinary Ask page visits draft-only.
 
 ## Generic Explore and Look Ahead (current increment)
 
@@ -18,6 +19,8 @@
 - [x] Replace fixed future cards with scoped AI-suggested Look Ahead scenarios; validate kind, horizon and parameters.
 - [x] Mix Look Back and Look Ahead cards in one Explore grid and keep filters as view controls.
 - [x] Preserve shared recommendation requests across React StrictMode cleanup and suppress AbortError warnings.
+- [x] Add i18next setup and locale metadata for the twelve supported response languages.
+- [x] Localize Explore static labels and AI recommendation titles; pass Hindi script style and selected locale to the provider.
 - [ ] Review a Goa trip, income break and subscription pause in the running app with Adithya.
 - [ ] Add conversational Look Ahead interpretation and scenario follow-ups after the guided inputs and result contract are reviewed.
 - [ ] Verify backend service/API and browser behavior when Adithya requests tests; no tests were run in this increment.

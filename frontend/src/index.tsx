@@ -5,6 +5,7 @@ import { CssBaseline, ThemeProvider } from '@mui/material';
 import { store } from '@/store';
 import { theme } from '@/theme';
 import { App } from '@/App';
+import '@/i18n';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

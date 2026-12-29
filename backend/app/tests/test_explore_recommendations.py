@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 
-from app.services.explore import ExploreRecommendations
+from app.services.explore import ExploreRecommendations, localized_look_back_title, localized_look_ahead_title
 from app.services.scenario_presentation import ScenarioPresentationService
 from app.services.look_back import LookBackService
 from app.tests.test_look_back import repository, request
@@ -130,6 +130,14 @@ async def test_look_ahead_empty_account_history_has_no_data():
     assert result.source=="no_data"
     assert result.items==[]
     gateway.complete_json.assert_not_awaited()
+
+
+def test_recommendation_titles_follow_language_and_script():
+    assert "कम" in localized_look_back_title("dining_out",20,"hi-IN","native")
+    assert "less" not in localized_look_back_title("dining_out",20,"hi-IN","romanized").lower()
+    assert "কম" in localized_look_back_title("dining_out",20,"bn-IN","native")
+    assert "என்ன" in localized_look_ahead_title("income_delay","ta-IN","native")
+    assert "Agar" in localized_look_ahead_title("income_delay","hi-IN","romanized")
 
 
 @pytest.mark.asyncio

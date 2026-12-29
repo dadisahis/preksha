@@ -7,8 +7,26 @@ import { ExplorePage } from '@/pages/ExplorePage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { TransactionsPage } from '@/pages/TransactionsPage';
 import { StatementImportPage } from '@/pages/StatementImportPage';
+import { useEffect } from 'react';
+import { useAppSelector } from '@/store';
+import { LANGUAGE_OPTIONS } from '@/data/languages';
+import { setFrontendLocale } from '@/i18n';
+import { PERSONAS } from '@/data/personas';
 
 export function App() {
+  const language = useAppSelector(state => state.app.language);
+  const languageMode = useAppSelector(state => state.app.languageMode);
+  const personaId = useAppSelector(state => state.app.personaId);
+  useEffect(() => {
+    const persona = PERSONAS[personaId];
+    const selected = languageMode === 'selected'
+      ? LANGUAGE_OPTIONS.find(option => option.code === language)
+      : LANGUAGE_OPTIONS.find(option => option.code === persona.languageOrder[0]) ?? LANGUAGE_OPTIONS[0];
+    setFrontendLocale(
+      languageMode === 'selected' ? selected?.locale ?? 'en-IN' : 'en-IN',
+      languageMode === 'selected' ? selected?.scriptStyle ?? 'native' : 'native',
+    );
+  }, [language, languageMode, personaId]);
   return (
     <FinancialDataProvider>
       <BrowserRouter>

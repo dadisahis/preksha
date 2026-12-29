@@ -614,3 +614,17 @@ Removed the separate stacked Look Ahead section from the Explore landing. All Sc
 Changed Look Ahead recommendation requests so component unmount/StrictMode cleanup only aborts the caller waiter, not the shared provider request. The underlying request remains coalesced and a remounted Explore view receives the same result. AbortError is ignored by the page instead of shown as a warning. This follows the existing Look Back shared-request pattern.
 
 Verification: frontend production build passed and the Explore route returned HTTP 200. A desktop headless screenshot remained in the financial-context loading state while waiting for local API data, so it did not complete visual card verification in this pass. React/AI abort and API browser behavior still need a running review.
+
+## i18n and localized recommendation titles - 29 December 2026
+
+Added i18next/react-i18next setup and a locale catalog for English, Hindi, Hinglish and the ten Indian native-script languages. App startup synchronizes i18n with the selected or persona-default locale and updates the HTML lang attribute.
+
+Explore static labels now use i18n keys for title, filters, placeholders, card actions, statuses and footnotes. Look Back and Look Ahead recommendation titles are localized on the backend from the selected locale and Hinglish script style before the card is rendered. Rationale prompts explicitly request the selected language and script.
+
+Recommendation requests now include script_style and cache keys distinguish native Hindi from romanized Hinglish. 13 focused recommendation tests passed before the localization assertions were added. Frontend production build passed. Live native-script browser review and a broader app-shell translation pass remain pending.
+
+## Home question auto-submit - 29 December 2026
+
+Home now routes text questions into Ask Preksha with an `autoSubmit` navigation state. Ask Preksha waits until financial context and the Redux draft are available, then sends the question once and removes the route state. This applies to the Home input and persona question cards. The voice button and ordinary Ask Preksha navigation remain draft-only.
+
+Verification: frontend production build passed and 5 existing Explore Redux state tests passed. No browser test was run for the Home-to-Ask route.

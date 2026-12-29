@@ -62,7 +62,8 @@ async def recommendations(user_id: UUID, body: RecommendationContext, user: Scop
         raise HTTPException(422, "Recommendation reference date must not be in the future")
     # ScopedUser has validated ownership. End the read transaction before hosted inference.
     await repo.session.rollback()
-    return await request.app.state.explore_recommendations.recommend(user_id, body.reference_date, body.language)
+    return await request.app.state.explore_recommendations.recommend(
+        user_id, body.reference_date, body.language, body.script_style)
 
 
 @router.post("/{user_id}/explore/look-ahead-recommendations", response_model=LookAheadRecommendations)
@@ -75,7 +76,7 @@ async def look_ahead_recommendations(
     await repo.session.rollback()
     try:
         return await request.app.state.explore_recommendations.look_ahead_recommend(
-            user_id, body.reference_date, body.language)
+            user_id, body.reference_date, body.language, body.script_style)
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
 

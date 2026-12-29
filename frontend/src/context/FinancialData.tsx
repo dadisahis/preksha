@@ -115,17 +115,18 @@ export function FinancialDataProvider({ children }: { children: ReactNode }) {
   const asOf = current?.data?.overview.as_of;
   const hasTransactions = Boolean(current?.data?.transactions.length);
   const locale = LANGUAGE_OPTIONS.find((option) => option.code === language)?.locale ?? LANGUAGE_OPTIONS[0].locale;
-  const recommendationKey = userId && asOf ? JSON.stringify([userId, asOf, locale]) : null;
+  const scriptStyle = LANGUAGE_OPTIONS.find((option) => option.code === language)?.scriptStyle ?? 'native';
+  const recommendationKey = userId && asOf ? JSON.stringify([userId, asOf, locale, scriptStyle]) : null;
   useEffect(() => {
     if (!userId || !asOf || !hasTransactions || !recommendationKey) return;
     const controller = new AbortController();
-    void getRecommendations(userId, asOf, locale, controller.signal).then((result) => {
+    void getRecommendations(userId, asOf, locale, controller.signal, scriptStyle).then((result) => {
       if (!controller.signal.aborted) setRecommendationState({ key: recommendationKey, data: result });
     }).catch(() => {
       // Home keeps its starter questions when suggestions are unavailable.
     });
     return () => controller.abort();
-  }, [userId, asOf, locale, hasTransactions, recommendationKey]);
+  }, [userId, asOf, locale, scriptStyle, hasTransactions, recommendationKey]);
   return (
     <FinancialContext.Provider value={{
       data: current?.data ?? null, error: current?.error ?? null,

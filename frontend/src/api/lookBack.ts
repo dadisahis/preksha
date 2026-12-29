@@ -114,8 +114,14 @@ function waitForRecommendation(promise: Promise<ExploreRecommendations>, signal:
   });
 }
 
-export function getRecommendations(user: string, reference: string, language: string, signal: AbortSignal): Promise<ExploreRecommendations> {
-  const key = JSON.stringify([user, reference, language]);
+export function getRecommendations(
+  user: string,
+  reference: string,
+  language: string,
+  signal: AbortSignal,
+  scriptStyle: 'native' | 'romanized' = 'native',
+): Promise<ExploreRecommendations> {
+  const key = JSON.stringify([user, reference, language, scriptStyle]);
   let entry = recommendationRequests.get(key);
   if (entry && entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
     recommendationRequests.delete(key);
@@ -126,7 +132,7 @@ export function getRecommendations(user: string, reference: string, language: st
     const promise = (async () => {
       const response = await apiFetch('/api/users/' + user + '/explore/recommendations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference_date: reference, language }),
+        body: JSON.stringify({ reference_date: reference, language, script_style: scriptStyle }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
