@@ -316,16 +316,7 @@ Preksha supports:
 - Tamil
 - Telugu
 
-**Auto** is the default response mode. Ask Preksha detects the language and
-script of each new question, so an English question is answered in English and
-a question in a supported Indian language is answered in that language when
-translation succeeds. The sidebar has no language selector. Saved language
-preferences remain visible on Profile but do not force the response language.
-Sarvam Mayura handles translation around the English planning pipeline. If
-answer translation fails, Preksha tries its native-language response path and
-returns an error if it cannot produce the detected language. The app shell and
-some chart labels remain partly in English. Saved `@` tag names are preserved
-through translation so they still select the intended transactions.
+**Auto** is the default response mode. Ask Preksha detects the language and script of each new question and replies in the same one. You can also ask for another supported language in the question, such as "Reply in Tamil". Sarvam Mayura translates the question into English for planning and calculation, then translates the reply back. If translating the answer fails, or its figures don't match the English original, Preksha shows the English answer. A highlight, chart title or follow-up label that fails to translate can stay in English by itself. If translating the question fails, Preksha processes it in its original language. The sidebar has no language selector. Saved language preferences remain visible on Profile but do not force the response language. The app shell and some chart labels remain partly in English. Saved @ tag names are preserved through translation so they still select the intended transactions.
 
 | English | Hindi |
 | --- | --- |
