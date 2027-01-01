@@ -18,6 +18,8 @@ import {
 import { formatINR } from '@/utils/format';
 import { prekshaColors as c } from '@/theme';
 import { WorkspaceLoader } from '@/components/LoadingStates';
+import { FinancialDataStatus } from '@/components/FinancialDataPanels';
+import { ErrorScreen } from '@/components/ErrorScreen';
 import {
   transactionCategories as categories, transactionCategoryOptionsForKind,
   TransactionAccountPill, TransactionFormField, TransactionGlyph, TransactionPill, TransactionSelector, TransactionTagPill,
@@ -39,6 +41,7 @@ export function StatementImportPage() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [jobRetry, setJobRetry] = useState(0);
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<ImportRow | null>(null);
   const [editDate, setEditDate] = useState('');
@@ -69,6 +72,7 @@ export function StatementImportPage() {
 
   useEffect(() => {
     if (!data || !jobId) { setJob(null); return; }
+    setProblem('');
     let active = true;
     const controller = new AbortController();
     const poll = async () => {
@@ -90,7 +94,7 @@ export function StatementImportPage() {
     };
     void poll();
     return () => { active = false; controller.abort(); if (pollTimer.current !== null) window.clearTimeout(pollTimer.current); };
-  }, [data?.user.id, jobId]);
+  }, [data?.user.id, jobId, jobRetry]);
 
   useEffect(() => {
     if (!data || !jobId || !accountId || job?.status !== 'review') return;
@@ -106,10 +110,18 @@ export function StatementImportPage() {
   }, [data?.user.id, jobId, accountId, job?.status]);
 
   if (loading) return <WorkspaceLoader title="Loading statement" subtitle="Opening your account details..." />;
-  if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (error || !data) return <FinancialDataStatus />;
   if (jobId && !job) return problem
-    ? <Box sx={{ maxWidth: 960, mx: 'auto', p: 3 }}><Alert severity="error" action={<Button component={Link} to="/transactions">Back to transactions</Button>}>{problem}</Alert></Box>
+    ? <ErrorScreen title="We couldn't open this statement"
+      description="The review could not be loaded. Try again to check the import job."
+      detail={problem} onRetry={() => setJobRetry(value => value + 1)}
+      onBack={() => navigate('/transactions')} backLabel="Back to transactions" />
     : <WorkspaceLoader title="Opening statement review" subtitle="Loading extracted transactions..." />;
+  if (jobId && job?.id === jobId && job.status === 'failed') return <ErrorScreen title="We couldn't process this statement"
+    description="Please check the PDF and upload it again to start a new review."
+    detail={job.error_message} onRetry={() => navigate('/transactions/upload')}
+    retryLabel="Upload another statement" onBack={() => navigate('/transactions')}
+    backLabel="Back to transactions" />;
 
   async function startUpload() {
     if (!file || !data) return;
@@ -208,7 +220,6 @@ export function StatementImportPage() {
     {problem && <Alert severity="error" sx={{ mb: 1 }}>{problem}</Alert>}
     {notice && <Alert severity="success" sx={{ mb: 1 }} action={<Button color="inherit" size="small" onClick={() => navigate('/transactions')}>View transactions</Button>}>{notice}</Alert>}
     {isWorking && <Card sx={{ mb: 1.2, p: 2, borderRadius: 3, bgcolor: 'rgba(255,255,255,.9)' }}><Stack direction="row" alignItems="center" gap={1.4}><CircularProgress size={22} sx={{ color: c.dustyMauve }} /><Box><Typography variant="subtitle2">Extracting statement transactions</Typography><Typography variant="caption">This happens in the background. You can keep this page open while the job finishes.</Typography></Box></Stack></Card>}
-    {job.status === 'failed' && <Alert severity="error" sx={{ mb: 1.2 }}>{job.error_message ?? 'This statement could not be processed.'}</Alert>}
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 1.2, mb: 1.2 }}>
       <Card sx={{ p: 1.5, borderRadius: 3, bgcolor: 'rgba(255,255,255,.92)' }}><Stack direction="row" alignItems="center" gap={1.2}><Box sx={{ width: 42, height: 42, borderRadius: 2, bgcolor: c.softLavender, display: 'grid', placeItems: 'center' }}><FileUploadOutlinedIcon /></Box><Box sx={{ minWidth: 0, flex: 1 }}><Typography variant="subtitle2" noWrap>{job.original_filename}</Typography><Typography variant="caption">{job.institution_name ?? 'Bank not identified'}{job.account_suffix ? ` · account ending ${job.account_suffix}` : ''} · {job.rows.length} rows found</Typography></Box>{job.status !== 'completed' && <Button component={Link} to="/transactions/upload" size="small" variant="outlined">Upload another</Button>}</Stack></Card>
       <Card sx={{ p: 1.5, borderRadius: 3, bgcolor: 'rgba(255,255,255,.92)' }}><Stack direction="row" alignItems="center" gap={1.2}><Box sx={{ width: 42, height: 42, borderRadius: 2, bgcolor: '#E3EFDF', display: 'grid', placeItems: 'center' }}><AutoAwesomeRoundedIcon /></Box><Box sx={{ flex: 1 }}><Typography variant="subtitle2">AI extracted &amp; tagged {job.rows.length} entries</Typography><Typography variant="caption">{readyRows.length} ready · {reviewCount} need review · {job.rows.filter(row => row.duplicate).length} possible duplicates</Typography></Box>{reviewCount > 0 && <Chip size="small" label={`${reviewCount} to review`} sx={{ bgcolor: c.terracottaTint, fontSize: 10 }} />}</Stack></Card>

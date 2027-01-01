@@ -24,6 +24,7 @@ import {
 import { formatINR } from '@/utils/format';
 import { prekshaColors as c } from '@/theme';
 import { WorkspaceLoader } from '@/components/LoadingStates';
+import { FinancialDataStatus } from '@/components/FinancialDataPanels';
 import { TransactionTable } from '@/components/TransactionTable';
 import {
   transactionCategoryOptions as categoryOptions,
@@ -106,7 +107,7 @@ export function TransactionsPage() {
 
   const visibleAccounts = useMemo(() => data?.accounts.filter(item => ['bank', 'cash', 'credit_card'].includes(item.kind)) ?? [], [data?.accounts]);
   if (loading) return <WorkspaceLoader title="Loading transactions" subtitle="Opening your account activity..." />;
-  if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (error || !data) return <FinancialDataStatus />;
 
   async function saveEdit() {
     if (!data || !editing) return;

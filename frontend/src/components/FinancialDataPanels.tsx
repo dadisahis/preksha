@@ -1,8 +1,10 @@
-import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { Link } from 'react-router-dom';
 import { useFinancialData } from '@/context/FinancialData';
 import { TransactionTable } from '@/components/TransactionTable';
+import { ErrorScreen } from '@/components/ErrorScreen';
+import { WorkspaceLoader } from '@/components/LoadingStates';
 import { prekshaColors } from '@/theme';
 
 const amount = (paise: number, currency = 'INR') =>
@@ -10,9 +12,10 @@ const amount = (paise: number, currency = 'INR') =>
 
 export function FinancialDataStatus() {
   const { loading, error, reload } = useFinancialData();
-  return <Alert severity={loading ? 'info' : 'error'} action={
-    !loading && <Button color="inherit" onClick={reload}>Retry</Button>
-  }>{loading ? 'Loading financial data…' : error}</Alert>;
+  if (loading) return <WorkspaceLoader title="Loading your finances" subtitle="Opening your account activity..." />;
+  return <ErrorScreen title="We couldn't open your finances"
+    description="Your account information is temporarily unavailable. Try again to reload this page."
+    detail={error} onRetry={reload} />;
 }
 
 export function FinancialAccounts() {

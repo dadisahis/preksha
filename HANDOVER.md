@@ -740,3 +740,9 @@ Removed the sidebar language selector in expanded and collapsed layouts. Profile
 When Mayura cannot translate an answer, the backend tries its existing native-language response route and rejects a mismatched-language result instead of returning the English financial answer. Exact saved `@` tag names are appended to the translated planning text after checking against the active user's tags, so a translated question retains the selected tag. No financial query contract changed.
 
 Verification: local desktop browser capture showed the sidebar without the selector. Eleven focused mocked translation/tag tests passed. Frontend typecheck still reports the previously known missing MUI icon declaration errors, with no new errors in these files. A live multilingual provider check and narrow-screen sidebar review remain open; no paid provider call was made.
+
+## Error screens - 1 January 2027
+
+Blocking financial-data, saved Explore scenario, and statement-review fetch failures now use a shared branded error screen with a retry action and optional back navigation. A failed statement-processing job offers a new upload. The shared financial-data retry calls the existing context reload; scenario and import retries refetch their existing resource. Local edit and validation feedback remains inline.
+
+Verification: `git diff --check` passed. Frontend typecheck reports only the existing missing MUI icon declarations outside this change. Production build was blocked by `EPERM` when copying `dist/images/ananya.png`; a build to a fresh temporary output directory was also blocked by `EPERM` creating that directory. Browser review of desktop and narrow error screens remains open.

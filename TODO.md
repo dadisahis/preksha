@@ -554,3 +554,5 @@ These are backlog candidates outside the current Look Back increment.
 - [ ] Check the revised approval card alignment against Adithya's screenshot.
 - [x] Replace statement row Edit text with a pencil icon and label the selection column Add.
 - [ ] Review statement row actions and checkbox clarity with Adithya.
+- [x] Replace blocking frontend load alerts with branded error screens and working retry actions.
+- [ ] Review the error screens at desktop and narrow widths, including retry after a transient failure.

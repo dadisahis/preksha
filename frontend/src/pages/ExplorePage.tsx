@@ -7,6 +7,8 @@ import {
 import { ExploreLanding } from '@/components/ExploreLanding';
 import { LookAheadWorkspace } from '@/components/LookAheadWorkspace';
 import { ExplorePageSkeleton, WorkspaceLoader } from '@/components/LoadingStates';
+import { FinancialDataStatus } from '@/components/FinancialDataPanels';
+import { ErrorScreen } from '@/components/ErrorScreen';
 import { SidePanelResizeHandle } from '@/components/SidePanelResizeHandle';
 import { SpokenReply } from '@/components/SpokenReply';
 import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded';
@@ -59,6 +61,7 @@ export function ExplorePage() {
   const workspace = useAppSelector(state => data ? state.explore.scenarios[data.user.id] : undefined);
   const [opening, setOpening] = useState('');
   const [failure, setFailure] = useState('');
+  const [openRetry, setOpenRetry] = useState(0);
   useEffect(() => {
     setFailure('');
     if (!data || (!id && !custom)) { setOpening(''); return; }
@@ -77,9 +80,9 @@ export function ExplorePage() {
       if (!abort.signal.aborted) { setFailure(cause instanceof Error ? cause.message : 'Unable to open scenario.'); setOpening(''); }
     });
     return () => abort.abort();
-  }, [data?.user.id, id, custom, persona, dispatch]);
+  }, [data?.user.id, id, custom, persona, dispatch, openRetry]);
   if (loading) return <ExplorePageSkeleton />;
-  if (error || !data) return <Alert severity="error" sx={{ m: 3 }}>{error ?? 'Financial context unavailable.'}</Alert>;
+  if (error || !data) return <FinancialDataStatus />;
   if (future) {
     const state = location.state as {
       question?: string;
@@ -100,13 +103,10 @@ export function ExplorePage() {
   if (!id && !custom) return <ExploreLanding key={data.user.id} user={data.user.id} name={data.user.display_name}
     accountCount={data.accounts.filter(a => ['bank','cash','credit_card'].includes(a.kind) && a.currency_code === 'INR').length}
     asOf={data.overview.as_of} />;
-  if (failure) return <Stack spacing={2} sx={{ p: 3 }}><Alert severity="warning">{failure}</Alert><Button onClick={() => navigate('/ask')}>Return to Ask Preksha</Button><Button onClick={() => {
-    const accounts = data.accounts.filter(a => ['bank', 'cash', 'credit_card'].includes(a.kind) && a.currency_code === 'INR');
-    dispatch(forgetScenario(data.user.id));
-    dispatch(initializeWorkspace({ user: data.user.id, persona, draft: initial(data.overview.as_of, accounts) }));
-    setFailure(''); setOpening('');
-    navigate('/explore', { replace: true });
-  }}>Start a new comparison</Button></Stack>;
+  if (failure) return <ErrorScreen title="We couldn't open this scenario"
+    description="Your saved comparison is still available. Try loading it again."
+    detail={failure} onRetry={() => setOpenRetry(value => value + 1)}
+    onBack={() => navigate('/explore', { replace: true })} backLabel="Explore scenarios" />;
   if (opening || !workspace || workspace.persona !== persona || (id && workspace.artifact?.id !== id))
     return <WorkspaceLoader title="Opening simulation" subtitle="Loading your saved scenario..." />;
   return <ExploreWorkspace key={data.user.id} user={data.user.id} name={data.user.display_name}
